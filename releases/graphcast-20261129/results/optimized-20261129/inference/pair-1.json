@@ -1,0 +1,14 @@
+{
+  "control": "control-single-r1",
+  "candidate": "encoder-single-r1",
+  "steps": 1,
+  "pci": "0000:88:00.0",
+  "all_internal_pass": true,
+  "control_gpu_active_s": 0.804090047,
+  "candidate_gpu_active_s": 0.726078221,
+  "gpu_active_reduction_percent": 9.701876834697343,
+  "predictor_reduction_percent": 7.74916972124381,
+  "rollout_reduction_percent": 7.687691198920588,
+  "faster_gpu_active": true,
+  "faster_predictor": true
+}

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "40962_512_512",
+    "M": 40962,
+    "K": 512,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/processor_nodes_0_mesh_nodes_mlp/~/linear_1",
+    "fused": true,
+    "occurrences": 17,
+    "archive_rows": 40962
+  },
+  {
+    "id": "40962_1024_512",
+    "M": 40962,
+    "K": 1024,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/processor_nodes_0_mesh_nodes_mlp/~/linear_0",
+    "fused": true,
+    "occurrences": 17,
+    "archive_rows": 40962
+  },
+  {
+    "id": "327660_4_512",
+    "M": 327660,
+    "K": 4,
+    "N": 512,
+    "layer": "mesh_gnn/~_networks_builder/encoder_edges_mesh_mlp/~/linear_0",
+    "fused": false,
+    "occurrences": 1,
+    "archive_rows": 327660
+  },
+  {
+    "id": "327660_512_512",
+    "M": 327660,
+    "K": 512,
+    "N": 512,
+    "layer": "mesh_gnn/~_networks_builder/encoder_edges_mesh_mlp/~/linear_1",
+    "fused": true,
+    "occurrences": 17,
+    "archive_rows": 327660
+  },
+  {
+    "id": "327660_1536_512",
+    "M": 327660,
+    "K": 1536,
+    "N": 512,
+    "layer": "mesh_gnn/~_networks_builder/processor_edges_0_mesh_mlp/~/linear_0",
+    "fused": true,
+    "occurrences": 16,
+    "archive_rows": 327660
+  },
+  {
+    "id": "1038240_184_512",
+    "M": 1038240,
+    "K": 184,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/encoder_nodes_grid_nodes_mlp/~/linear_0",
+    "fused": true,
+    "occurrences": 1,
+    "archive_rows": 1038240
+  },
+  {
+    "id": "1038240_512_83",
+    "M": 1038240,
+    "K": 512,
+    "N": 83,
+    "layer": "mesh2grid_gnn/~_networks_builder/decoder_nodes_grid_nodes_mlp/~/linear_1",
+    "fused": true,
+    "occurrences": 1,
+    "archive_rows": 1038240
+  },
+  {
+    "id": "1038240_512_512",
+    "M": 1038240,
+    "K": 512,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/encoder_nodes_grid_nodes_mlp/~/linear_1",
+    "fused": true,
+    "occurrences": 5,
+    "archive_rows": 1038240
+  },
+  {
+    "id": "1038240_1024_512",
+    "M": 1038240,
+    "K": 1024,
+    "N": 512,
+    "layer": "mesh2grid_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_0",
+    "fused": true,
+    "occurrences": 1,
+    "archive_rows": 1038240
+  },
+  {
+    "id": "1618746_4_512",
+    "M": 1618746,
+    "K": 4,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_0",
+    "fused": false,
+    "occurrences": 1,
+    "archive_rows": 1618745
+  },
+  {
+    "id": "1618746_512_512",
+    "M": 1618746,
+    "K": 512,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_1",
+    "fused": true,
+    "occurrences": 2,
+    "archive_rows": 1618745
+  },
+  {
+    "id": "1618746_1536_512",
+    "M": 1618746,
+    "K": 1536,
+    "N": 512,
+    "layer": "grid2mesh_gnn/~_networks_builder/processor_edges_0_grid2mesh_mlp/~/linear_0",
+    "fused": true,
+    "occurrences": 1,
+    "archive_rows": 1618745
+  },
+  {
+    "id": "3114720_4_512",
+    "M": 3114720,
+    "K": 4,
+    "N": 512,
+    "layer": "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_0",
+    "fused": false,
+    "occurrences": 1,
+    "archive_rows": 3114720
+  },
+  {
+    "id": "3114720_512_512",
+    "M": 3114720,
+    "K": 512,
+    "N": 512,
+    "layer": "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_1",
+    "fused": true,
+    "occurrences": 2,
+    "archive_rows": 3114720
+  },
+  {
+    "id": "3114720_1536_512",
+    "M": 3114720,
+    "K": 1536,
+    "N": 512,
+    "layer": "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_mlp/~/linear_0",
+    "fused": true,
+    "occurrences": 1,
+    "archive_rows": 3114720
+  }
+]

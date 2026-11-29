@@ -1,0 +1,277 @@
+{
+  "case": "Operational 0.25deg 13 levels b1 accum2",
+  "frozen_reference": "h100-earth-tf32-20261103-v1",
+  "updates": 38,
+  "e2e_s": {
+    "baseline": 6057.616839885712,
+    "replay": 4078.874364376068,
+    "change": -1978.7424755096436,
+    "change_pct": -32.66536210215264
+  },
+  "speedup": 1.4851197410715848,
+  "setup_s": {
+    "baseline": 2356.1511849780145,
+    "replay": 219.26875247698626,
+    "change": -2136.8824325010282,
+    "change_pct": -90.69377407209834
+  },
+  "interstage_s": {
+    "baseline": 89.25804734230042,
+    "replay": 380.18857765197754,
+    "change": 290.9305303096771,
+    "change_pct": 325.94319388813454
+  },
+  "other_in_stage_s": {
+    "baseline": 3612.2076075653968,
+    "replay": 3479.4170342471043,
+    "change": -132.79057331829245,
+    "change_pct": -3.6761611663786
+  },
+  "setup_share_pct": [
+    38.89567873398985,
+    5.375717241796612
+  ],
+  "gpu_active_s": {
+    "baseline": 1350.825863975,
+    "replay": 1350.987190888,
+    "change": 0.16132691300003899,
+    "change_pct": 0.011942835660949669
+  },
+  "sync_s": {
+    "baseline": 1384.6414265899803,
+    "replay": 1389.2520536010124,
+    "change": 4.610627011032193,
+    "change_pct": 0.3329834657906261
+  },
+  "fixed_mfu_pct": {
+    "baseline": 12.451899032375767,
+    "replay": 12.450412100119541,
+    "change": -0.0014869322562258702,
+    "change_pct": -0.011941409518012591
+  },
+  "relative_to_h100_pct": {
+    "baseline": 81.55775136847328,
+    "replay": 81.54801222338868,
+    "change": -0.009739145084594725,
+    "change_pct": -0.011941409518012591
+  },
+  "h100_mfu_pct": 15.26758502219954,
+  "both_met_80_pct": true,
+  "fixed_useful_flops": 28660795243364352,
+  "peak_gib": {
+    "baseline": 137.51911544799805,
+    "replay": 129.7338638305664,
+    "change": -7.785251617431641,
+    "change_pct": -5.661214146171256
+  },
+  "loss_to_h100_pct": [
+    0.20453767900968034,
+    0.11919255685233102
+  ],
+  "h100_loss_pass": true,
+  "loss_to_bw_baseline_pct": 0.08910748821555682,
+  "bw_loss_pass": true,
+  "identical_loss_updates": 0,
+  "max_abs_loss_delta": 0.024433135986328125,
+  "stages": [
+    {
+      "horizon": 1,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "4c1b81f587c63cde202bf4a2b57907b100a3c53022f066c9484b9652644a895b",
+      "gradient_backend_compiles": 0,
+      "setup_s": 15.997643491005874,
+      "deserialize_s": 2.964920220998465,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 2,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "9361d595bc24e6c74da9d3a314529359c79cbe61176e9800982da21ebc32ae01",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.652018291002605,
+      "deserialize_s": 4.541376809997018,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 3,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "0292fd4ff2afec2459338afdb0e5042681f8c0690d18650969b1aa8cc1db1022",
+      "gradient_backend_compiles": 0,
+      "setup_s": 19.06383222299337,
+      "deserialize_s": 4.491767783998512,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 4,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "d57182b41566912f870a69dd62bee7990193df14574e73e56c8c06bbe500a7b2",
+      "gradient_backend_compiles": 0,
+      "setup_s": 19.04539373399166,
+      "deserialize_s": 4.580601451001712,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 5,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "f00694c70ab4afbef707f25ddae839b8ae6931676a2312f0ce8ea99804108970",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.52483845599636,
+      "deserialize_s": 4.537231533991871,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 6,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "377ff2c9a1390aeb7a4359abfc834e6ddcaedcb26deeb771158b41970978799b",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.344451751007,
+      "deserialize_s": 4.356372975002159,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 7,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "78e5f49d82336af7870e1e83c5bba4ef676228d44ead522a66a15c6b20a5c0be",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.159787486991263,
+      "deserialize_s": 4.3269246889976785,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 8,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "0e61f9de22425f0ed5cfc837d98ca56eb51d7682bbc26f3949a6eb464b3af7e0",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.433198461993015,
+      "deserialize_s": 4.434502192001673,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 9,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "15625141fa619bc15ac7178f1b5e545cddd905dcc004179e6ad0aff6c1bb9e76",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.440274787004455,
+      "deserialize_s": 4.359278599004028,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 10,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "2c5b9a56c068401e3d45d16cc60c1c38493a1fcd6708cf6e7ac9ab099a2c081f",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.668188537005335,
+      "deserialize_s": 4.349119667997002,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 11,
+      "mode": "JAX persistent cache hit",
+      "program_sha256": "e096921b89bda63132f2b8a4f3e79260caf13306134472b7487a8af97e0c3046",
+      "gradient_backend_compiles": 0,
+      "setup_s": 18.28996205299336,
+      "deserialize_s": 4.360351071998593,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    },
+    {
+      "horizon": 12,
+      "mode": "checked AOT load",
+      "program_sha256": "e95b3da3eec779792ec3f89f998ec6bf1ea47689892170957bada49ada8adfd6",
+      "gradient_backend_compiles": 0,
+      "setup_s": 17.64916320500197,
+      "deserialize_s": 4.3733228579949355,
+      "flagtree_worker_requests": {
+        "during_load": 0,
+        "after_load": 0,
+        "total": 0
+      },
+      "flagtree_namespace": "gc-two-ln-buffers-r1"
+    }
+  ],
+  "prepare_s": 1982.9855818748474,
+  "all_in_from_first_preparation_s": 6065.305461406708,
+  "startup_to_formal_start_s": 1986.4310970306396,
+  "jax_gradient_hits": 11,
+  "checked_aot_loads": 1,
+  "flagtree_kernels_at_formal_start": 1393,
+  "flagtree_kernels_at_finish": 1393,
+  "changed_prepared_cache_files": [],
+  "new_cache_files": [],
+  "worker_requests_in_gradient_load": 0,
+  "worker_requests_after_gradient_load": 0,
+  "baseline_result_sha256": "b238d53aa2b05bf33cb81ebcd75c9b3505024f55caf00c0b305891e534e0f9d8",
+  "candidate_result_sha256": "a0629dba42d0bd171cf6d3bd99051dbf7da90de7c1a7da5d97b003399660ca63",
+  "resource_interruptions": [
+    {
+      "horizon": 11,
+      "attempt": "formal-buffers-h11-pool87-r1",
+      "actual_exit_code": 137,
+      "from_launch_to_exit_s": 215.88482069969177,
+      "after_failed_exit_to_replacement_s": 95.32732105255127,
+      "from_failed_to_replacement_s": 311.21214175224304,
+      "resource_interruption_ts": 1795887761.5766106
+    }
+  ],
+  "observed_interval_excluding_interruption_s": 3767.662222623825,
+  "successful_job_wall_sum_s": {
+    "baseline": 5968.358792543411,
+    "replay": 3698.6857867240906,
+    "change": -2269.6730058193207,
+    "change_pct": -38.02842765845351
+  }
+}

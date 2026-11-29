@@ -1,0 +1,137 @@
+{
+  "variant": "mesh16-decoder-encoder",
+  "steps": 40,
+  "pci": "0000:88:00.0",
+  "card": 9,
+  "rounds": [
+    {
+      "round": 1,
+      "predictor_seconds": 29.618953825018252,
+      "rollout_seconds": 33.98134494999249,
+      "overall_percent": 0.6183668442492029,
+      "z500_percent": 0.00752973880244256,
+      "reference": "/reference/runs/inference-full40-r1/run/round1-tf32/prediction.nc",
+      "trace": "traces/round-1/plugins/profile/2026_11_29_02_38_29/05ffd2c172cf.xplane.pb",
+      "trace_sha256": "d9917c576ce9965d71ee6f913fc028f3fdac6eef73e129c6daf90855dd6c9ba7",
+      "gpu_active_s": 29.619589152,
+      "physical_kernels": 21421,
+      "actual_routed_kernel_counts": {
+        "mm_kernel": 4680,
+        "tiny_kernel": 120,
+        "round_input_kernel": 0
+      },
+      "memcpy_memset_union_s": 0.240303994,
+      "trace_warnings": []
+    },
+    {
+      "round": 2,
+      "predictor_seconds": 29.43722193800204,
+      "rollout_seconds": 33.627084879000904,
+      "overall_percent": 0.6885755475433305,
+      "z500_percent": 0.008542290029378355,
+      "reference": "/reference/runs/inference-full40-r1/run/round2-tf32/prediction.nc",
+      "trace": "traces/round-2/plugins/profile/2026_11_29_02_39_19/05ffd2c172cf.xplane.pb",
+      "trace_sha256": "7da180b0e6a12a78b501dba5d2c0e89ae870ff84b6a3047fb7d14ee6428aaff1",
+      "gpu_active_s": 29.636592465,
+      "physical_kernels": 21421,
+      "actual_routed_kernel_counts": {
+        "mm_kernel": 4680,
+        "tiny_kernel": 120,
+        "round_input_kernel": 0
+      },
+      "memcpy_memset_union_s": 0.188122474,
+      "trace_warnings": []
+    },
+    {
+      "round": 3,
+      "predictor_seconds": 29.494211604003794,
+      "rollout_seconds": 33.53224379499443,
+      "overall_percent": 0.49885949207469493,
+      "z500_percent": 0.005687010795853643,
+      "reference": "/reference/runs/inference-full40-r1/run/round3-tf32/prediction.nc",
+      "trace": "traces/round-3/plugins/profile/2026_11_29_02_40_09/05ffd2c172cf.xplane.pb",
+      "trace_sha256": "a57547e0fe219959ae7bed54ee617995fc830b4598c402d91c0617ac1e08b691",
+      "gpu_active_s": 29.650707935,
+      "physical_kernels": 21421,
+      "actual_routed_kernel_counts": {
+        "mm_kernel": 4680,
+        "tiny_kernel": 120,
+        "round_input_kernel": 0
+      },
+      "memcpy_memset_union_s": 0.189741355,
+      "trace_warnings": []
+    }
+  ],
+  "logical_linear_per_step": 84,
+  "triton_gemm_per_step": 120,
+  "native_gemm_per_step": 0,
+  "reference": "h100-earth-tf32-20261103-v1",
+  "accuracy": [
+    {
+      "bw": 1,
+      "h100": 1,
+      "overall_percent": 0.6183668442492029,
+      "z500_percent": 0.00752973880244256
+    },
+    {
+      "bw": 1,
+      "h100": 2,
+      "overall_percent": 0.6334011884691397,
+      "z500_percent": 0.007814152827067992
+    },
+    {
+      "bw": 1,
+      "h100": 3,
+      "overall_percent": 0.6836907884810496,
+      "z500_percent": 0.008930901685271912
+    },
+    {
+      "bw": 2,
+      "h100": 1,
+      "overall_percent": 0.6466553888261193,
+      "z500_percent": 0.007504729147208519
+    },
+    {
+      "bw": 2,
+      "h100": 2,
+      "overall_percent": 0.6885755475433305,
+      "z500_percent": 0.008542290029378355
+    },
+    {
+      "bw": 2,
+      "h100": 3,
+      "overall_percent": 0.5852647526292996,
+      "z500_percent": 0.0069766045687748275
+    },
+    {
+      "bw": 3,
+      "h100": 1,
+      "overall_percent": 0.6072701192739192,
+      "z500_percent": 0.0072391181012259765
+    },
+    {
+      "bw": 3,
+      "h100": 2,
+      "overall_percent": 0.7160003446032012,
+      "z500_percent": 0.009213323945860104
+    },
+    {
+      "bw": 3,
+      "h100": 3,
+      "overall_percent": 0.49885949207469493,
+      "z500_percent": 0.005687010795853643
+    }
+  ],
+  "all_internal_pass": true,
+  "max_overall_percent": 0.7160003446032012,
+  "max_z500_percent": 0.009213323945860104,
+  "gpu_active_s": 29.636592465,
+  "predictor_s": 29.494211604003794,
+  "rollout_s": 33.627084879000904,
+  "fixed_flops": 1151397956976640,
+  "own_flops": 805727286886400,
+  "fixed_mfu_percent": 22.800475684355455,
+  "own_mfu_percent": 15.955356965469909,
+  "h100_mfu_percent": 20.27467110840618,
+  "relative_fixed_mfu_percent": 112.45793119130815
+}

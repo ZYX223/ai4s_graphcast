@@ -1,0 +1,71 @@
+{
+  "release": "graphcast-20261129",
+  "previous_delivery": "graphcast-20261114",
+  "previous_delivery_sha256": "ac0babd7117710192a5dea236404c0135cfd54e6a7e1ecf83d22f5b6687559fa",
+  "release_sha256": "92a1ca829d9a542c0a1d225b01096ed261557d29cb96245026709078f03b1098",
+  "gpu_executed_manifest": "5950f6511019ff0c9a7cc34f611584d348d146e75df1a5fc5ea5aa558816cd8b",
+  "gpu_test_this_revision": false,
+  "diff_previous_delivery": {
+    "before": 272,
+    "after": 357,
+    "added": 85,
+    "removed": 0,
+    "changed": 13,
+    "materials_reused": 6,
+    "extra_materials": [
+      "data/runtime/operational-bw1100/linear-20261129",
+      "data/runtime/operational-bw1100/training-20261129"
+    ]
+  },
+  "diff_previous_11_29_gpu_run": [
+    "README.md",
+    "docs/ENVIRONMENT.md",
+    "docs/FULL38.md",
+    "docs/RESULTS.md",
+    "docs/RUN.md",
+    "src/graphcast_bench/delivery/replay.py"
+  ],
+  "checks": {
+    "payload_sha": 357,
+    "locked_materials": 8,
+    "testuser_material_files_readable": 3159,
+    "release_plans": 6,
+    "fixed_and_custom_plans_identical_to_pre_edit": 10,
+    "rewritten_host_scheduler_ast_identical": true,
+    "python_parse": {
+      "python": "3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]",
+      "files": 272
+    }
+  },
+  "old_new": {
+    "infer_full40_median_gpu_active_s": [
+      47.709008421,
+      29.636592465
+    ],
+    "infer_max_overall_pct": [
+      0.6552747247042466,
+      0.7160003446032012
+    ],
+    "infer_max_z500_pct": [
+      0.00830158991445254,
+      0.009213323945860104
+    ],
+    "train_full38_total_gpu_active_s": [
+      1908.937904572,
+      1350.987190888
+    ],
+    "train_mfu_pct": [
+      8.811364281809745,
+      12.450412100119541
+    ],
+    "train_interval_loss_pct": [
+      0.15399142215264688,
+      0.11919255685233102
+    ]
+  },
+  "percentage_less_gpu_active": {
+    "infer_full40_median_gpu_active_s": 37.880510524392065,
+    "train_full38_total_gpu_active_s": 29.22833227564294
+  },
+  "measurement_scope": "Historical BW1100 records from different dates. 11/29 package inference, 11/29 full training experiment, 11/14 release archived measurements. No across-version paired run."
+}

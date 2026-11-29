@@ -1,0 +1,14 @@
+# Maintained code only. Frozen engines, upstream sources and results are excluded.
+root = true
+
+[{scripts/*.py,src/graphcast_bench/*.py}]
+indent_style = space
+indent_size = 4
+
+[src/graphcast_bench/{data,delivery,inference,model,optimizations,platforms,training,validation}/**.py]
+indent_style = space
+indent_size = 4
+
+[kernels/**.{cc,h,hip}]
+indent_style = space
+indent_size = 4

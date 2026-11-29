@@ -1,0 +1,23 @@
+{
+  "HOME": "/tmp",
+  "PYTHONDONTWRITEBYTECODE": "1",
+  "PYTHONNOUSERSITE": "1",
+  "HIP_VISIBLE_DEVICES": "0",
+  "CUDA_VISIBLE_DEVICES": "0",
+  "XLA_MODE": "fl_only",
+  "JAX_PLATFORMS": "rocm",
+  "XLA_FLAGS": "--xla_gpu_enable_command_buffer= --xla_gpu_graph_level=0",
+  "XLA_PYTHON_CLIENT_PREALLOCATE": "true",
+  "JAX_DEFAULT_MATMUL_PRECISION": "tensorfloat32",
+  "OPENBLAS_NUM_THREADS": "2",
+  "XLA_FLAGTREE_LOG": "0",
+  "XLA_FLAGTREE_COMPILE_WORKERS": "2",
+  "XLA_FLAGTREE_PERSISTENT_WORKERS": "2",
+  "GRAPHCAST_STAGE_LOG": "/out/baseline-gemm.jsonl",
+  "GRAPHCAST_STAGE_WEIGHTS": "/release/kernels/xf32_rne/weights.tsv",
+  "GRAPHCAST_FUSED_LAYERS": "/release/configs/runtime/inference/fused_layers.txt",
+  "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.85",
+  "LD_PRELOAD": "/probe/unified/native/libxf32_rne_router.so",
+  "TF_CPP_MIN_LOG_LEVEL": "2",
+  "GC_VARIANT": "mesh16-decoder-encoder"
+}

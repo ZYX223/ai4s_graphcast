@@ -1,0 +1,14 @@
+{
+  "control": "control-full40-r1",
+  "candidate": "encoder-full40-r1",
+  "steps": 40,
+  "pci": "0000:88:00.0",
+  "all_internal_pass": true,
+  "control_gpu_active_s": 32.782717509,
+  "candidate_gpu_active_s": 29.704743676,
+  "gpu_active_reduction_percent": 9.389013684283466,
+  "predictor_reduction_percent": 9.723751126672997,
+  "rollout_reduction_percent": 8.244872564057937,
+  "faster_gpu_active": true,
+  "faster_predictor": true
+}

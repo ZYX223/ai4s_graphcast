@@ -1,0 +1,219 @@
+{
+  "horizons": [
+    {
+      "h": 1,
+      "from_update": 1,
+      "to_update": 16,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 15.997643491005874,
+      "worker_main_s": 337.66705858000205,
+      "launch_to_exit_s": 361.30931878089905,
+      "launch_to_exit_share_pct": 4.427686378248931,
+      "admission_ts": 1795884671.4084728,
+      "container_exit_ts": 1795885032.7177916,
+      "interval_since_prev_s": 0,
+      "cached_loss_programs": [
+        "jit_loss_apply-32f9ec5b608e425dcb09c31fb92cb291c3bb43c65d845d7d8dd8d0f196d86755-cache"
+      ]
+    },
+    {
+      "h": 2,
+      "from_update": 17,
+      "to_update": 18,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.652018291002605,
+      "worker_main_s": 132.5698674699961,
+      "launch_to_exit_s": 154.89650535583496,
+      "launch_to_exit_share_pct": 12.041600453253855,
+      "admission_ts": 1795885043.7865775,
+      "container_exit_ts": 1795885198.6830828,
+      "interval_since_prev_s": 11.068785905838013,
+      "cached_loss_programs": [
+        "jit_loss_apply-5ea4b6350d5b9ab34a1d0c2211770d9b94e4ac6b60038e52ff7da4f665637f0c-cache"
+      ]
+    },
+    {
+      "h": 3,
+      "from_update": 19,
+      "to_update": 20,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 19.06383222299337,
+      "worker_main_s": 159.110528300007,
+      "launch_to_exit_s": 182.94217324256897,
+      "launch_to_exit_share_pct": 10.42068752387456,
+      "admission_ts": 1795885203.7183757,
+      "container_exit_ts": 1795885386.660549,
+      "interval_since_prev_s": 5.035292863845825,
+      "cached_loss_programs": [
+        "jit_loss_apply-738c94018abccbe057aa81c91cf7cecf0a278df0eccfe817d382946560b2f13a-cache"
+      ]
+    },
+    {
+      "h": 4,
+      "from_update": 21,
+      "to_update": 22,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 19.04539373399166,
+      "worker_main_s": 190.0425827930012,
+      "launch_to_exit_s": 213.0411331653595,
+      "launch_to_exit_share_pct": 8.939773015199322,
+      "admission_ts": 1795885391.8051171,
+      "container_exit_ts": 1795885604.8462503,
+      "interval_since_prev_s": 5.144568204879761,
+      "cached_loss_programs": [
+        "jit_loss_apply-dce35a8811b7c01141691923a7702ae1a6cb52a98f395c9d1d3dd6de332122d3-cache"
+      ]
+    },
+    {
+      "h": 5,
+      "from_update": 23,
+      "to_update": 24,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.52483845599636,
+      "worker_main_s": 217.95676689900574,
+      "launch_to_exit_s": 240.52256321907043,
+      "launch_to_exit_share_pct": 7.701912954887208,
+      "admission_ts": 1795885610.3776062,
+      "container_exit_ts": 1795885850.9001694,
+      "interval_since_prev_s": 5.531355857849121,
+      "cached_loss_programs": [
+        "jit_loss_apply-881ad7127d8b6c99a3fb9f82bdedc0bee7939ecf6c45a28777a4862e92fbe6c8-cache"
+      ]
+    },
+    {
+      "h": 6,
+      "from_update": 25,
+      "to_update": 26,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.344451751007,
+      "worker_main_s": 246.67485715101066,
+      "launch_to_exit_s": 269.61503434181213,
+      "launch_to_exit_share_pct": 6.803942441781752,
+      "admission_ts": 1795885856.3832803,
+      "container_exit_ts": 1795886125.9983146,
+      "interval_since_prev_s": 5.4831109046936035,
+      "cached_loss_programs": [
+        "jit_loss_apply-c76a9b8c60dcd46cd976978083042ef2e89f8df9d7aea4b6c95b5730f3fa0776-cache"
+      ]
+    },
+    {
+      "h": 7,
+      "from_update": 27,
+      "to_update": 28,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.159787486991263,
+      "worker_main_s": 272.49311397499696,
+      "launch_to_exit_s": 294.2844970226288,
+      "launch_to_exit_share_pct": 6.170827097832095,
+      "admission_ts": 1795886131.512197,
+      "container_exit_ts": 1795886425.796694,
+      "interval_since_prev_s": 5.513882398605347,
+      "cached_loss_programs": [
+        "jit_loss_apply-25392ea53119c87f388c61e9087ffbd7c3717a78fe122e88087ddf0fc223102b-cache"
+      ]
+    },
+    {
+      "h": 8,
+      "from_update": 29,
+      "to_update": 30,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.433198461993015,
+      "worker_main_s": 313.944030906001,
+      "launch_to_exit_s": 337.2120316028595,
+      "launch_to_exit_share_pct": 5.466352542160214,
+      "admission_ts": 1795886431.5713909,
+      "container_exit_ts": 1795886768.7834225,
+      "interval_since_prev_s": 5.7746968269348145,
+      "cached_loss_programs": [
+        "jit_loss_apply-f2dd5bd1971ef995163b272df2ebcd6eceb05c83c7941762cff129c7cd9a1ea5-cache"
+      ]
+    },
+    {
+      "h": 9,
+      "from_update": 31,
+      "to_update": 32,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.440274787004455,
+      "worker_main_s": 340.60549506000825,
+      "launch_to_exit_s": 364.3677670955658,
+      "launch_to_exit_share_pct": 5.0608962845409895,
+      "admission_ts": 1795886774.8346019,
+      "container_exit_ts": 1795887139.202369,
+      "interval_since_prev_s": 6.0511794090271,
+      "cached_loss_programs": [
+        "jit_loss_apply-e2a9225b4f42f38482071745472c3a12b78a0d5b4277c1ba218507812a7132f5-cache"
+      ]
+    },
+    {
+      "h": 10,
+      "from_update": 33,
+      "to_update": 34,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.668188537005335,
+      "worker_main_s": 374.8758684810018,
+      "launch_to_exit_s": 398.3901216983795,
+      "launch_to_exit_share_pct": 4.685906482174021,
+      "admission_ts": 1795887145.3913915,
+      "container_exit_ts": 1795887543.7815132,
+      "interval_since_prev_s": 6.189022541046143,
+      "cached_loss_programs": [
+        "jit_loss_apply-dca27e4e65cb915492ea77b761582f22f5072f8f4a23527042d30921b9ed3d38-cache"
+      ]
+    },
+    {
+      "h": 11,
+      "from_update": 35,
+      "to_update": 36,
+      "kind": "trace + lower + verified JAX cache load",
+      "compile_phase_s": 18.28996205299336,
+      "worker_main_s": 396.2786450440035,
+      "launch_to_exit_s": 419.0926606655121,
+      "launch_to_exit_share_pct": 4.364180948420621,
+      "admission_ts": 1795887861.6025572,
+      "container_exit_ts": 1795888280.6952178,
+      "interval_since_prev_s": 317.8210439682007,
+      "cached_loss_programs": [
+        "jit_loss_apply-6498f96bc0e117b644d41cc0e63d9ea232fa56ab6be0504801cf4e30d3ae54ab-cache"
+      ]
+    },
+    {
+      "h": 12,
+      "from_update": 37,
+      "to_update": 38,
+      "kind": "trace + lower + checked AOT load",
+      "compile_phase_s": 17.64916320500197,
+      "worker_main_s": 438.20290322399524,
+      "launch_to_exit_s": 463.01198053359985,
+      "launch_to_exit_share_pct": 3.811815665042215,
+      "admission_ts": 1795888287.2708566,
+      "container_exit_ts": 1795888750.2828372,
+      "interval_since_prev_s": 6.575638771057129,
+      "cached_loss_programs": []
+    }
+  ],
+  "sequenced_wall_s": 4078.874364376068,
+  "job_wall_sum_s": 3698.6857867240906,
+  "interstage_s": 380.18857765197754,
+  "compile_phase_total_s": 219.26875247698626,
+  "compile_fraction_of_sequenced_wall_pct": 5.375717241796612,
+  "compile_fraction_of_job_wall_pct": 5.928288184522741,
+  "first11_trace_lower_cache_load_s": 201.6195892719843,
+  "first11_fraction_of_sequenced_wall_pct": 4.9430203350434745,
+  "h12_trace_lower_load_s": 17.64916320500197,
+  "h12_aot_breakdown": {
+    "native_deserialize_intervals": [
+      [
+        75860.601612685,
+        75864.974935543
+      ]
+    ],
+    "signature_s": 0.38939345299149863,
+    "read_and_hash_s": 0.046598649001680315,
+    "unpickle_and_check_s": 4.405425909004407,
+    "executable_load_s": 0.0013580460072262213,
+    "checked_aot_call_s": 4.842776057004812,
+    "invoked_backend_compile": false
+  },
+  "h12_other_trace_lower_and_setup_s": 12.806387147997157,
+  "scope": "Start of first guarded container launch through final training container exit; includes intermediate admission, checkpoint validation, and interruptions between stage containers. GPU active and E2E are separate."
+}

@@ -1,0 +1,439 @@
+{
+  "status": "passed",
+  "release": "graphcast-20261129",
+  "release_sha256": "92a1ca829d9a542c0a1d225b01096ed261557d29cb96245026709078f03b1098",
+  "source_payload_files": 357,
+  "material_manifests_verified": 8,
+  "material_files_readable": 3159,
+  "omitted_other_platform_environments": [],
+  "plans": [
+    {
+      "schema": "graphcast.run_plan.v1",
+      "case": "operational-025deg-13l-b1",
+      "platform": "bw1100",
+      "workload": "infer-single",
+      "run_options": {
+        "workload": "infer-single",
+        "recipe": "single",
+        "kind": "inference",
+        "preset": true,
+        "platform": "bw1100",
+        "inference": {
+          "steps": 1,
+          "warmup_steps": 5,
+          "repeats": 3,
+          "warmup_scope": "per-repeat"
+        }
+      },
+      "kind": "inference",
+      "engine": "bw1100_replay",
+      "cards": 1,
+      "artifacts": {
+        "data": "data/cases/operational-025deg-13l-b1/v1",
+        "model": "data/models/operational-025deg-13l/v1",
+        "reference": "references/h100/operational-025deg-13l-b1/v1",
+        "original_reference": "references/h100/operational-025deg-13l-b1/original-v1",
+        "environment": "environments/bw1100/operational-v1",
+        "linear": "data/runtime/operational-bw1100/linear-20261129"
+      },
+      "steps": 1,
+      "horizons": [],
+      "validation": "Numerical sources frozen; new delivery GPU execution pending"
+    },
+    {
+      "schema": "graphcast.run_plan.v1",
+      "case": "operational-025deg-13l-b1",
+      "platform": "bw1100",
+      "workload": "infer-full40",
+      "run_options": {
+        "workload": "infer-full40",
+        "recipe": "full40",
+        "kind": "inference",
+        "preset": true,
+        "platform": "bw1100",
+        "inference": {
+          "steps": 40,
+          "warmup_steps": 5,
+          "repeats": 3,
+          "warmup_scope": "per-repeat"
+        }
+      },
+      "kind": "inference",
+      "engine": "bw1100_replay",
+      "cards": 1,
+      "artifacts": {
+        "data": "data/cases/operational-025deg-13l-b1/v1",
+        "model": "data/models/operational-025deg-13l/v1",
+        "reference": "references/h100/operational-025deg-13l-b1/v1",
+        "original_reference": "references/h100/operational-025deg-13l-b1/original-v1",
+        "environment": "environments/bw1100/operational-v1",
+        "linear": "data/runtime/operational-bw1100/linear-20261129"
+      },
+      "steps": 40,
+      "horizons": [],
+      "validation": "Numerical sources frozen; new delivery GPU execution pending"
+    },
+    {
+      "schema": "graphcast.run_plan.v1",
+      "case": "operational-025deg-13l-b1",
+      "platform": "bw1100",
+      "workload": "train-full38",
+      "run_options": {
+        "workload": "train-full38",
+        "recipe": "train-full38",
+        "kind": "training",
+        "preset": true,
+        "platform": "bw1100",
+        "training": {
+          "end_stage": 12,
+          "max_updates": 38,
+          "warmup_iters": 1,
+          "resume": null,
+          "save_every": null,
+          "completed_updates": 0,
+          "stages": [
+            {
+              "horizon": 1,
+              "updates": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16
+              ]
+            },
+            {
+              "horizon": 2,
+              "updates": [
+                17,
+                18
+              ]
+            },
+            {
+              "horizon": 3,
+              "updates": [
+                19,
+                20
+              ]
+            },
+            {
+              "horizon": 4,
+              "updates": [
+                21,
+                22
+              ]
+            },
+            {
+              "horizon": 5,
+              "updates": [
+                23,
+                24
+              ]
+            },
+            {
+              "horizon": 6,
+              "updates": [
+                25,
+                26
+              ]
+            },
+            {
+              "horizon": 7,
+              "updates": [
+                27,
+                28
+              ]
+            },
+            {
+              "horizon": 8,
+              "updates": [
+                29,
+                30
+              ]
+            },
+            {
+              "horizon": 9,
+              "updates": [
+                31,
+                32
+              ]
+            },
+            {
+              "horizon": 10,
+              "updates": [
+                33,
+                34
+              ]
+            },
+            {
+              "horizon": 11,
+              "updates": [
+                35,
+                36
+              ]
+            },
+            {
+              "horizon": 12,
+              "updates": [
+                37,
+                38
+              ]
+            }
+          ]
+        }
+      },
+      "kind": "training",
+      "engine": "bw1100_replay",
+      "cards": 1,
+      "artifacts": {
+        "data": "data/cases/operational-025deg-13l-b1/v1",
+        "model": "data/models/operational-025deg-13l/v1",
+        "reference": "references/h100/operational-025deg-13l-b1/v1",
+        "original_reference": "references/h100/operational-025deg-13l-b1/original-v1",
+        "environment": "environments/bw1100/operational-v1",
+        "linear": "data/runtime/operational-bw1100/linear-20261129",
+        "training_programs": "data/runtime/operational-bw1100/training-20261129"
+      },
+      "steps": null,
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "validation": "Numerical sources frozen; new delivery GPU execution pending"
+    },
+    {
+      "schema": "graphcast.run_plan.v1",
+      "case": "operational-025deg-13l-b1",
+      "platform": "h100",
+      "workload": "infer-single",
+      "run_options": {
+        "workload": "infer-single",
+        "recipe": "single",
+        "kind": "inference",
+        "preset": true,
+        "platform": "h100",
+        "inference": {
+          "steps": 1,
+          "warmup_steps": 5,
+          "repeats": 2,
+          "warmup_scope": "per-repeat"
+        }
+      },
+      "kind": "inference",
+      "engine": "operational_h100",
+      "cards": 1,
+      "artifacts": {
+        "data": "data/cases/operational-025deg-13l-b1/v1",
+        "model": "data/models/operational-025deg-13l/v1",
+        "reference": "references/h100/operational-025deg-13l-b1/v1",
+        "original_reference": "references/h100/operational-025deg-13l-b1/original-v1",
+        "environment": "environments/h100/tf32-v1"
+      },
+      "steps": 1,
+      "horizons": [],
+      "validation": "Numerical sources frozen; new delivery GPU execution pending"
+    },
+    {
+      "schema": "graphcast.run_plan.v1",
+      "case": "operational-025deg-13l-b1",
+      "platform": "h100",
+      "workload": "infer-full40",
+      "run_options": {
+        "workload": "infer-full40",
+        "recipe": "full40",
+        "kind": "inference",
+        "preset": true,
+        "platform": "h100",
+        "inference": {
+          "steps": 40,
+          "warmup_steps": 5,
+          "repeats": 3,
+          "warmup_scope": "per-repeat"
+        }
+      },
+      "kind": "inference",
+      "engine": "operational_h100",
+      "cards": 1,
+      "artifacts": {
+        "data": "data/cases/operational-025deg-13l-b1/v1",
+        "model": "data/models/operational-025deg-13l/v1",
+        "reference": "references/h100/operational-025deg-13l-b1/v1",
+        "original_reference": "references/h100/operational-025deg-13l-b1/original-v1",
+        "environment": "environments/h100/tf32-v1"
+      },
+      "steps": 40,
+      "horizons": [],
+      "validation": "Numerical sources frozen; new delivery GPU execution pending"
+    },
+    {
+      "schema": "graphcast.run_plan.v1",
+      "case": "operational-025deg-13l-b1",
+      "platform": "h100",
+      "workload": "train-full38",
+      "run_options": {
+        "workload": "train-full38",
+        "recipe": "train-full38",
+        "kind": "training",
+        "preset": true,
+        "platform": "h100",
+        "training": {
+          "end_stage": 12,
+          "max_updates": 38,
+          "warmup_iters": 1,
+          "resume": null,
+          "save_every": null,
+          "completed_updates": 0,
+          "stages": [
+            {
+              "horizon": 1,
+              "updates": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16
+              ]
+            },
+            {
+              "horizon": 2,
+              "updates": [
+                17,
+                18
+              ]
+            },
+            {
+              "horizon": 3,
+              "updates": [
+                19,
+                20
+              ]
+            },
+            {
+              "horizon": 4,
+              "updates": [
+                21,
+                22
+              ]
+            },
+            {
+              "horizon": 5,
+              "updates": [
+                23,
+                24
+              ]
+            },
+            {
+              "horizon": 6,
+              "updates": [
+                25,
+                26
+              ]
+            },
+            {
+              "horizon": 7,
+              "updates": [
+                27,
+                28
+              ]
+            },
+            {
+              "horizon": 8,
+              "updates": [
+                29,
+                30
+              ]
+            },
+            {
+              "horizon": 9,
+              "updates": [
+                31,
+                32
+              ]
+            },
+            {
+              "horizon": 10,
+              "updates": [
+                33,
+                34
+              ]
+            },
+            {
+              "horizon": 11,
+              "updates": [
+                35,
+                36
+              ]
+            },
+            {
+              "horizon": 12,
+              "updates": [
+                37,
+                38
+              ]
+            }
+          ]
+        }
+      },
+      "kind": "training",
+      "engine": "operational_h100",
+      "cards": 1,
+      "artifacts": {
+        "data": "data/cases/operational-025deg-13l-b1/v1",
+        "model": "data/models/operational-025deg-13l/v1",
+        "reference": "references/h100/operational-025deg-13l-b1/v1",
+        "original_reference": "references/h100/operational-025deg-13l-b1/original-v1",
+        "environment": "environments/h100/tf32-v1"
+      },
+      "steps": null,
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "validation": "Numerical sources frozen; new delivery GPU execution pending"
+    }
+  ],
+  "material_payload_rehashed": false,
+  "gpu_execution": false
+}

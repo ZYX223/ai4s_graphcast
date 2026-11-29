@@ -1,0 +1,14 @@
+{
+  "horizon": 1,
+  "mode": "JAX persistent cache hit",
+  "program_sha256": "4c1b81f587c63cde202bf4a2b57907b100a3c53022f066c9484b9652644a895b",
+  "gradient_backend_compiles": 0,
+  "setup_s": 15.213012599997455,
+  "deserialize_s": 2.88323170899821,
+  "flagtree_worker_requests": {
+    "during_load": 0,
+    "after_load": 0,
+    "total": 0
+  },
+  "flagtree_namespace": "gc-two-ln-buffers-r1"
+}

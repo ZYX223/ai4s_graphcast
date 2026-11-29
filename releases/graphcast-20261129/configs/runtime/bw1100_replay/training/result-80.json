@@ -1,0 +1,112 @@
+{
+  "case": "Operational 0.25deg 13 levels b1 accum2",
+  "measured_updates": 8,
+  "clock": "union of physical compute stream kernel intervals inside train-update; no copies, warmup, compilation, or CPU time",
+  "validated_scopes": [
+    {
+      "horizon": 1,
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_layer_norm",
+        "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_layer_norm"
+      ],
+      "trace_sha256": [
+        "5d324930cb51d8a9c1dd701eadc7c3cdcab953e44ff860dae78229f2f88af8c4"
+      ]
+    },
+    {
+      "horizon": 6,
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_layer_norm",
+        "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_layer_norm"
+      ],
+      "trace_sha256": [
+        "d05218fb204655f147ae7dcb448446e9f40d3e525af044c376450155d3ed7d09"
+      ]
+    },
+    {
+      "horizon": 12,
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_layer_norm",
+        "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_layer_norm"
+      ],
+      "trace_sha256": [
+        "aa206915377a3b485e6246685792c6c16697f9a4e6867545aa19b834d1d7ea7c"
+      ]
+    }
+  ],
+  "reference": "h100-earth-tf32-20261103-v1",
+  "card": 13,
+  "pci": "0000:b3:00.0",
+  "precision": "FlagOS fl_only RNE+XF32",
+  "target_relative_pct": 80,
+  "h100_full38_active_s": 379.46871701,
+  "h100_mfu_pct": 15.26758502219954,
+  "target_bw_mfu_pct": 12.214068017759633,
+  "target_full38_active_s": 1377.128999452202,
+  "fixed_useful_flops": 28660795243364352,
+  "bw_peak": 170393600000000,
+  "h100_peak": 494700000000000,
+  "first_h1_s": 7.187756826,
+  "s1": 7.195057970000001,
+  "s6": 47.494653886500004,
+  "s12": 97.5321463065,
+  "six_predicted_s": 48.25737085022727,
+  "h6_residual_pct": -1.5805191005835173,
+  "pair_spreads_pct": [
+    0.09762870611033632,
+    0.107648770579915,
+    0.038151957492116514
+  ],
+  "valid": true,
+  "samples": [
+    {
+      "update": 1,
+      "h": 1,
+      "gpu_active_s": 7.187756826
+    },
+    {
+      "update": 2,
+      "h": 1,
+      "gpu_active_s": 7.191545749
+    },
+    {
+      "update": 3,
+      "h": 1,
+      "gpu_active_s": 7.198570191
+    },
+    {
+      "update": 4,
+      "h": 6,
+      "gpu_active_s": 47.433899341
+    },
+    {
+      "update": 5,
+      "h": 6,
+      "gpu_active_s": 47.469090181
+    },
+    {
+      "update": 6,
+      "h": 6,
+      "gpu_active_s": 47.520217592
+    },
+    {
+      "update": 7,
+      "h": 12,
+      "gpu_active_s": 97.550751518
+    },
+    {
+      "update": 8,
+      "h": 12,
+      "gpu_active_s": 97.513541095
+    }
+  ],
+  "estimated_full38_gpu_active_s": 1357.4499617539998,
+  "bw_fixed_workload_mfu_pct": 12.391136132048958,
+  "relative_fixed_workload_mfu_pct": 81.1597650449096,
+  "signed_margin_vs80_pp": 1.159765044909605,
+  "signed_seconds_above_target": -19.679037698202137,
+  "required_reduction_pct": 0.0,
+  "reaches_80_estimated": true,
+  "rewritten_useful_flops": 19846192086515712,
+  "rewritten_gemm_mfu_pct": 8.580252772425931
+}

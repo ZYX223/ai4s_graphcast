@@ -1,0 +1,84 @@
+{
+  "release": "graphcast-20261129",
+  "release_sha256": "5950f6511019ff0c9a7cc34f611584d348d146e75df1a5fc5ea5aa558816cd8b",
+  "reference": "h100-earth-tf32-20261103-v1",
+  "files": 357,
+  "material_manifests": 8,
+  "material_files_readable": 3159,
+  "uid_1010_read_check": "passed",
+  "resolved_platform_plans": 6,
+  "source_parse": {
+    "python": "3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]",
+    "files": 272
+  },
+  "gpu": {
+    "platform": "BW1100",
+    "inference": {
+      "single": {
+        "steps": 1,
+        "reference": "h100-earth-tf32-20261103-v1",
+        "variant": "mesh16-decoder-encoder",
+        "logical_linear_per_step": 84,
+        "triton_gemm_per_step": 120,
+        "native_gemm_per_step": 0,
+        "gpu_active_s": 0.724375361,
+        "max_overall_percent": 0.042870441027598634,
+        "max_z500_percent": 0.00012530189458577392,
+        "all_internal_pass": true
+      },
+      "full40": {
+        "steps": 40,
+        "reference": "h100-earth-tf32-20261103-v1",
+        "variant": "mesh16-decoder-encoder",
+        "logical_linear_per_step": 84,
+        "triton_gemm_per_step": 120,
+        "native_gemm_per_step": 0,
+        "gpu_active_s": 29.636592465,
+        "max_overall_percent": 0.7160003446032012,
+        "max_z500_percent": 0.009213323945860104,
+        "all_internal_pass": true
+      },
+      "rounds_per_workload": 3,
+      "comparisons_single": 3,
+      "comparisons_full40": 9,
+      "raw": "/recovery/zhangyuxin/graphcast-release-check-20261129/inference/runs/graphcast-20261129/operational-025deg-13l-b1-infer-full40-d87pjm0g"
+    },
+    "training": {
+      "scope": "h1 only, 16 successive updates from the initial checkpoint",
+      "loss_error_pct": 0.09647218719785702,
+      "peak_gib": 125.37853622436523,
+      "gpu_active_s": 115.05890369499998,
+      "checkpoint_sha256": "1e41139e5b640ab8cfaca5361aa88f232a7a99f68a7860c8dcd304c312c3cdc8",
+      "cache": {
+        "horizon": 1,
+        "mode": "JAX persistent cache hit",
+        "program_sha256": "4c1b81f587c63cde202bf4a2b57907b100a3c53022f066c9484b9652644a895b",
+        "gradient_backend_compiles": 0,
+        "setup_s": 15.213012599997455,
+        "deserialize_s": 2.88323170899821,
+        "flagtree_worker_requests": {
+          "during_load": 0,
+          "after_load": 0,
+          "total": 0
+        },
+        "flagtree_namespace": "gc-two-ln-buffers-r1"
+      },
+      "raw": "/recovery/zhangyuxin/graphcast-release-check-20261129/training/runs/graphcast-20261129/operational-025deg-13l-b1-train-full38-05guq5df"
+    }
+  },
+  "archived_training": {
+    "scope": "Offline recalculation of the preceding complete GPU experiment using the release summary code.",
+    "updates": 38,
+    "bw_active_s": 1350.987190888,
+    "loss_error_pct": 0.11919255685233102,
+    "relative_mfu_pct": 81.54801222338868,
+    "bw_mfu_pct": 12.450412100119541
+  },
+  "timing_note": "Inference and training release checks ran on separate devices on one host. Timings are reported as integration observations.",
+  "evidence_sha256": {
+    "single": "27c83ae4c77d0a049f8f8c4435425bcb61947c9494c3826c4d3fac1dba00a338",
+    "full40": "4849caa74f1d34e66df02cec9b37616a94afed9b87abc57311bc212d84ce807f",
+    "h01": "e9df90586d6347b3a6f186ce2a171916e239d4584382754fe8e93e13dd039581",
+    "h01-cache": "630e0799d3634dbcf97b2c9e49155edea2655dbcf3190c332cc46400c3a48d3b"
+  }
+}

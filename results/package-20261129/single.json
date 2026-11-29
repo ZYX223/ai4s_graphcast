@@ -1,0 +1,99 @@
+{
+  "variant": "mesh16-decoder-encoder",
+  "steps": 1,
+  "pci": "0000:88:00.0",
+  "card": 9,
+  "rounds": [
+    {
+      "round": 1,
+      "predictor_seconds": 1.0166457059967797,
+      "rollout_seconds": 1.0832189960055985,
+      "overall_percent": 0.042870441027598634,
+      "z500_percent": 0.00012530189458577392,
+      "reference": "/reference/runs/inference-single-r1/run/round2-tf32/prediction.nc",
+      "trace": "traces/round-1/plugins/profile/2026_11_29_02_35_41/9636075de435.xplane.pb",
+      "trace_sha256": "4aea7ef91de2efd07d71fcc4fbbad3bbd80201a29bd6b194cd3b194a7ee92d26",
+      "gpu_active_s": 0.721473146,
+      "physical_kernels": 517,
+      "actual_routed_kernel_counts": {
+        "mm_kernel": 117,
+        "tiny_kernel": 3,
+        "round_input_kernel": 0
+      },
+      "memcpy_memset_union_s": 0.133408298,
+      "trace_warnings": []
+    },
+    {
+      "round": 2,
+      "predictor_seconds": 0.7823496430064552,
+      "rollout_seconds": 0.8465201599901775,
+      "overall_percent": 0.042869467488179026,
+      "z500_percent": 0.00012322986494864204,
+      "reference": "/reference/runs/inference-single-r1/run/round2-tf32/prediction.nc",
+      "trace": "traces/round-2/plugins/profile/2026_11_29_02_35_50/9636075de435.xplane.pb",
+      "trace_sha256": "6e48a1d33bd55c57806b8c146034e071b3fb4eaf640ae6fb58188c123d9f5993",
+      "gpu_active_s": 0.724375361,
+      "physical_kernels": 517,
+      "actual_routed_kernel_counts": {
+        "mm_kernel": 117,
+        "tiny_kernel": 3,
+        "round_input_kernel": 0
+      },
+      "memcpy_memset_union_s": 0.027272793,
+      "trace_warnings": []
+    },
+    {
+      "round": 3,
+      "predictor_seconds": 0.7957882269984111,
+      "rollout_seconds": 0.8537896049965639,
+      "overall_percent": 0.04285420757535897,
+      "z500_percent": 0.00012320019343007438,
+      "reference": "/reference/runs/inference-single-r1/run/round2-tf32/prediction.nc",
+      "trace": "traces/round-3/plugins/profile/2026_11_29_02_35_59/9636075de435.xplane.pb",
+      "trace_sha256": "6e55d299cd8058c0d1de65a0521fa60527ef9b8adc10b3ed592188d9d15a50e6",
+      "gpu_active_s": 0.724905275,
+      "physical_kernels": 517,
+      "actual_routed_kernel_counts": {
+        "mm_kernel": 117,
+        "tiny_kernel": 3,
+        "round_input_kernel": 0
+      },
+      "memcpy_memset_union_s": 0.027486711,
+      "trace_warnings": []
+    }
+  ],
+  "logical_linear_per_step": 84,
+  "triton_gemm_per_step": 120,
+  "native_gemm_per_step": 0,
+  "reference": "h100-earth-tf32-20261103-v1",
+  "accuracy": [
+    {
+      "bw": 1,
+      "h100": 2,
+      "overall_percent": 0.042870441027598634,
+      "z500_percent": 0.00012530189458577392
+    },
+    {
+      "bw": 2,
+      "h100": 2,
+      "overall_percent": 0.042869467488179026,
+      "z500_percent": 0.00012322986494864204
+    },
+    {
+      "bw": 3,
+      "h100": 2,
+      "overall_percent": 0.04285420757535897,
+      "z500_percent": 0.00012320019343007438
+    }
+  ],
+  "all_internal_pass": true,
+  "max_overall_percent": 0.042870441027598634,
+  "max_z500_percent": 0.00012530189458577392,
+  "gpu_active_s": 0.724375361,
+  "predictor_s": 0.7957882269984111,
+  "rollout_s": 0.8537896049965639,
+  "fixed_flops": 28784948924416,
+  "own_flops": 20143182172160,
+  "fixed_mfu_percent": 23.321072272962933,
+  "own_mfu_percent": 16.319660961633357
+}
