@@ -1,0 +1,6 @@
+{
+  "model": "810e",
+  "inference_weights": "/path/to/google_graphcast_operational_25km_compat_state.pt",
+  "stats": "/path/to/stats",
+  "flaggems_root": "/path/to/FlagGems"
+}

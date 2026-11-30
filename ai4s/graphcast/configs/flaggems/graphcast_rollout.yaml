@@ -1,0 +1,49 @@
+# TF32/HF32 rollout registration list. Apply the backend exclusions below first.
+# In inference_sources.json, rollout_bindings identifies the registered function's
+# file. implementation_files lists additional source files checked for that operator.
+# The dry run shows every request, including sources resolved only at startup.
+version: 2
+profile: graphcast_rollout
+scope: inference
+ops:
+  # Model forward and autoregressive feedback
+  - addmm
+  - cat
+  - native_layer_norm
+  - index_add_
+  - silu
+  - index
+  - add
+  - mul
+  # Conditional checks and helpers; execution depends on backend decomposition.
+  - all
+  - abs
+  - eq
+  - ne
+  - ne_scalar
+  - zero_
+  - isfinite
+exclude_ops_by_backend:
+  metax:
+    - zero_
+    - isfinite
+  hygon:
+    - zero_
+    - isfinite
+  mthreads:
+    - isfinite
+  ascend:
+    - abs
+    - eq
+    - ne
+    - ne_scalar
+# These registrations also require an observed frontend call in the model run.
+required_dispatch:
+  - addmm
+  - cat
+  - native_layer_norm
+  - index_add_
+  - silu
+  - index
+  - add
+  - mul

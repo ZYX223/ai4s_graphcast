@@ -661,3 +661,54 @@ def test_quickstart_training_keeps_explicit_legacy_recipe(quickstart_module, mon
     assert command[command.index("--optimizer") + 1] == "sgd"
     assert command[command.index("--steps") + 1] == "2"
     assert "legacy" in capsys.readouterr().out.lower()
+
+
+def test_launch_catalog_matches_runtime_profiles(backend_module, monkeypatch):
+    monkeypatch.syspath_prepend(str(GRAPHCAST_ROOT / "scripts"))
+    import platform_catalog as catalog
+
+    assert set(catalog.CATALOG["platforms"]) == set(catalog.PLATFORMS)
+    configs = [catalog.default_operator_config("inference"), GRAPHCAST_ROOT / "configs/flaggems/graphcast_rollout.yaml"]
+    for name in ("810e_rollout.yaml", "810e_np26_inference.yaml"):
+        path = GRAPHCAST_ROOT / "configs/flaggems" / name
+        assert catalog.operators_from_file(path, "ptg") == list(backend_module._load_flaggems_ops(path, "ptg"))
+    for platform, fields in catalog.PLATFORMS.items():
+        vendor = fields[1]
+        row = catalog.CATALOG["platforms"][platform]
+        assert set(row["backend_aliases"]) == {
+            alias for alias, target in backend_module.BACKEND_ALIASES.items() if target == vendor
+        }
+        for path in configs:
+            assert catalog.operators_from_file(path, vendor) == list(backend_module._load_flaggems_ops(path, vendor))
+
+
+def test_rollout_dispatch_distinguishes_overloads_and_optional_helpers(backend_module, tmp_path):
+    path = tmp_path / "record.log"
+    path.write_text("op: GEMS_ASCEND MUL\nop: GEMS MUL_\nop: GEMS ALL DIM\n"
+                    "op: GEMS NE SCALAR\nop: GEMS ZERO_\nop: GEMS ISFINITE\n")
+    ops = ("mul", "all", "ne_scalar", "ne", "zero_", "isfinite")
+    report = backend_module.audit_flaggems_dispatch(path, ops, ("mul",))
+    assert report.counts == dict(mul=1, all=0, ne_scalar=1, ne=0, zero_=1, isfinite=1)
+    assert report.status == "passed"
+    assert backend_module.audit_flaggems_dispatch(path, ops).missing_ops == ("all", "ne")
+    with pytest.raises(ValueError):
+        backend_module.audit_flaggems_dispatch(path, ops, ("addmm",))
+
+
+def test_ptg_copy_and_fill_match_exact_overloads(backend_module, tmp_path):
+    from types import SimpleNamespace
+
+    record = tmp_path / "dispatch.log"
+    ops = ("copy_", "fill_scalar_")
+    state = SimpleNamespace(mode="flaggems", requested_ops=ops, registered_ops=("copy_", "fill_.Tensor"),
+                            record_path=str(record))
+    runtime = SimpleNamespace(flagos=state)
+    record.write_text("op: GEMS COPY (functional)\nop: GEMS FILL_TENSOR_\nop: GEMS FILL_SCALAR_OUT\n")
+    with pytest.raises(RuntimeError, match="not registered.*fill_scalar_"):
+        backend_module.require_complete_flaggems_dispatch(runtime)
+    state.registered_ops = ("copy_", "fill_.Scalar")
+    with pytest.raises(RuntimeError, match="not observed.*copy_.*fill_scalar_"):
+        backend_module.require_complete_flaggems_dispatch(runtime)
+    with record.open("a") as log:
+        log.write("op: GEMS COPY_\nop: GEMS FILL_SCALAR_\n")
+    assert backend_module.require_complete_flaggems_dispatch(runtime).counts == dict.fromkeys(ops, 1)

@@ -2,7 +2,7 @@
 
 PyTorch-based implementation of Google DeepMind's GraphCast global weather forecasting
 model (0.25 deg resolution). The shared model and backend routing cover NVIDIA H100,
-Huawei Ascend 910C, Hygon BW3000, T-Head PPU-ZW810E, Moore Threads S5000, and
+Huawei Ascend 910C, Hygon BW1101, T-Head PPU-ZW810E, Moore Threads S5000, and
 MetaX C550.
 
 This directory is the canonical GraphCast workspace for training and inference. All
@@ -32,6 +32,63 @@ For the subsequently accepted C550 training version, see the
 sources, continuous 38-update training, conditional eight-update MFU prediction,
 CP36 recovery and zero-update CP38 validation. The guide separates historical
 hardware acceptance from CPU-only checks of the newly packaged launch tooling.
+
+## Five-platform inference retest
+
+See the [handoff guide](docs/inference-retest.md) for machine configuration, the H100 Native reference and the three acceptance metrics.
+
+### Inference entry
+
+From the model directory, preview a 40-lead forecast with the same launcher:
+
+```bash
+bash scripts/infer.sh --platform BW1101 --mode rollout --case rollout.json --dry-run
+```
+
+Use this case format (paths are relative to the case file):
+
+```json
+{"inputs":"inputs.nc","target_template":"target_template.nc","rollout_forcings":"rollout_forcings.nc"}
+```
+
+The public rollout defaults to 40 dependent six-hour leads, three warmup calls,
+one device and TF32/HF32. For a different length, set `--steps` and supply
+that many forcing leads. H100 defaults
+to Native and the baseline model layout. C550, BW1101, S5000, 910C and 810E
+use the domestic model layout and default to FlagGems. Pass `--backend native`
+for a comparison. The model identifier for Hygon inference is `BW1101`.
+The public rollout writes a prediction NetCDF and a JSON report. Smoke and
+single-step forecast retain their existing inputs, worker and Markdown report.
+
+For the five-platform retest, follow the [inference measurement guide](docs/inference-retest.md) for absolute and H100-relative MFU, final-frame accuracy and paired device coverage.
+
+[Platform defaults](configs/platforms.json) select the operator list by model
+and workload. [TF32 rollout operators](configs/flaggems/graphcast_rollout.yaml)
+include feedback multiplication and backend-specific finite checks. Conditional
+helper overloads must register; their log hits are reported individually.
+The 910C TF32 profile supplies the batch-one, two-dimensional feedback view
+used by the pinned Ascend Mul implementation. The [810E TF32 rollout list](configs/flaggems/810e_rollout.yaml)
+requests the 15 registrations from the [October device audit](../../docs/graphcast-inference-operator-coverage-20261021.md).
+Their implementation files are pinned to the 173 source snapshot. The audit found
+13 of 14 Native operator types fully covered on the historical candidate. Measuring
+coverage for this combination requires its own device trace.
+To reproduce the seven-operator selection on 173, pass
+`--flaggems-config configs/flaggems/810e_np26_inference.yaml` from the GraphCast directory.
+The 810E Native and FlagGems backends use the same CF-unit forcing time decoder. Both bundled FlagGems TF32 lists also enable model-scoped LayerNorm routing.
+Other precisions default to the ordinary inference list, including its
+810E AddMM exclusion. For a deliberate comparison, pass `--flaggems-config`;
+it replaces the operator selection. Supply the actual implementation tree via
+`--flaggems-source-root` or the machine setting `flaggems_root`.
+
+**Tracing an operator.** In a dry run, inspect
+`platform_selection.requested_operators` and `platform_selection.operator_sources`.
+The [source catalog](configs/flaggems/inference_sources.json) records upstream
+revisions, project revisions and frozen snapshots by path and SHA-256.
+The rollout report's `runtime.registered_operator_sources` identifies the registered
+callable by ATen schema, module, file and digest. A pinned default checks the
+registered file before model construction. Unmatched files retain their digest
+and unresolved origin. The dispatch log records frontend hits. Actual device
+coverage requires a separate matched Native and FlagGems device trace.
 
 ## Quick Start
 
@@ -224,23 +281,13 @@ Inference and training use independent checked-in profiles:
 - `configs/flaggems/graphcast_inference.yaml` controls inference operators;
 - `configs/flaggems/graphcast_training.yaml` controls training-forward operators.
 
-The inference profile starts from one platform-independent seven-operator request:
-`addmm`, `cat`, `native_layer_norm`, `index_add_`, `silu`, `index`, and `add`.
-The only checked-in correctness exclusion is PTG/810E `addmm`; the validated
-production route therefore requires 7/7 on C550, BW3000, S5000 and 910C, and
-6/7 on 810E with `addmm` left Native. Formal FlagGems runs record implementation
-entry logs and refuse to publish unless every effective requested operator was
-registered and observed. The training profile does not claim backward coverage.
-Backward correctness and performance must be validated separately. A non-empty
-`GRAPHCAST_FLAGGEMS_OPS` overrides the selected YAML profile.
-
-The default 810E exclusion above preserves the previously accepted strict-FP32
-route. The separately validated TF32 7/7 route requires the RNE-v2 AddMM patch
-from `flagos-common:zyx/flaggems-op-prcheck/patches/flaggems/wip-addmm`,
-the compatible v5.3.5 runtime, and an explicit seven-op override when invoking
-the autoregressive Python entry point:
-`GRAPHCAST_FLAGGEMS_OPS=addmm,cat,native_layer_norm,index_add_,silu,index,add`.
-Do not infer 7/7 from enabling FlagGems alone; check the observed dispatch report.
+For smoke and single-step inference, the base profile requests seven operators
+and excludes AddMM on 810E. For the 40-step TF32 retest, the public launcher
+selects a separate rollout profile for each model, including the 810E
+candidate-v2 operator list. See the [rollout source manifest](configs/flaggems/inference_sources.json)
+for implementation revisions and [the retest guide](docs/inference-retest.md)
+for device-based coverage. The training profile governs training-forward routing.
+An explicit `GRAPHCAST_FLAGGEMS_OPS` overrides the selected YAML.
 
 ### Formal autoregressive inference
 

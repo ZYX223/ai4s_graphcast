@@ -170,22 +170,33 @@ def _dispatch_op_from_record_line(line: str) -> str | None:
         return "index"
     if message == "GEMS ADD":
         return "add"
+    # Match whole records; MUL_, ALL DIM and EQ SCALAR are other overloads.
+    prefix, _, operation = message.partition(" ")
+    if prefix == "GEMS" or prefix.startswith("GEMS_"):
+        if operation == "NE SCALAR":
+            return "ne_scalar"
+        if operation in {"MUL", "ALL", "ABS", "EQ", "NE", "ISFINITE", "ZERO_", "COPY_", "FILL_SCALAR_"}:
+            return operation.lower()
     return None
 
 
 def audit_flaggems_dispatch(
     record_path: Path,
     requested_ops: tuple[str, ...],
+    required_ops: tuple[str, ...] | None = None,
 ) -> FlagGemsDispatchAudit:
     requested = tuple(dict.fromkeys(requested_ops))
+    required = requested if required_ops is None else required_ops
+    if not required or not set(required).issubset(requested):
+        raise ValueError("required dispatch list must be a nonempty subset of the requested operators")
     counts = dict.fromkeys(requested, 0)
     if not record_path.is_file():
         return FlagGemsDispatchAudit(
             status="failed_missing_record",
             requested_ops=requested,
-            required_observed_ops=requested,
+            required_observed_ops=required,
             observed_ops=(),
-            missing_ops=requested,
+            missing_ops=required,
             counts=counts,
             record_path=str(record_path),
         )
@@ -196,12 +207,12 @@ def audit_flaggems_dispatch(
             counts[op] += 1
 
     observed = tuple(op for op in requested if counts[op] > 0)
-    missing = tuple(op for op in requested if counts[op] == 0)
+    missing = tuple(op for op in required if counts[op] == 0)
     status = "failed_missing_ops" if missing else "passed"
     return FlagGemsDispatchAudit(
         status=status,
         requested_ops=requested,
-        required_observed_ops=requested,
+        required_observed_ops=required,
         observed_ops=observed,
         missing_ops=missing,
         counts=counts,
@@ -217,13 +228,22 @@ def require_complete_flaggems_dispatch(
 
     requested = runtime.flagos.requested_ops
     registered = {name.split(".", 1)[0] for name in runtime.flagos.registered_ops}
+    if "ne.Scalar" in runtime.flagos.registered_ops:
+        registered.add("ne_scalar")
+    if "fill_.Scalar" in runtime.flagos.registered_ops:
+        registered.add("fill_scalar_")
     missing_registered = tuple(op for op in requested if op not in registered)
     if missing_registered:
         raise RuntimeError("FlagGems operators not registered: " + ", ".join(missing_registered))
 
     if not runtime.flagos.record_path:
         raise RuntimeError("FlagGems dispatch record path is required for formal runs")
-    audit = audit_flaggems_dispatch(Path(runtime.flagos.record_path), requested)
+    required = None
+    config = os.environ.get("GRAPHCAST_FLAGGEMS_CONFIG")
+    if (config and not os.environ.get("GRAPHCAST_FLAGGEMS_OPS")
+            and Path(config).resolve() == DEFAULT_FLAGGEMS_CONFIG.with_name("graphcast_rollout.yaml")):
+        required = tuple(yaml.safe_load(Path(config).read_text())["required_dispatch"])
+    audit = audit_flaggems_dispatch(Path(runtime.flagos.record_path), requested, required)
     if not audit.status.startswith("passed"):
         raise RuntimeError(
             "FlagGems operators not observed in the model run: " + ", ".join(audit.missing_ops)

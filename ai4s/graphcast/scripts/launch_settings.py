@@ -1,0 +1,46 @@
+"""CPU-only options shared by the public GraphCast training and inference launchers."""
+import json
+from pathlib import Path
+
+from platform_catalog import MODEL_NAMES, resolve_hardware
+from training.training_platform import PLATFORMS
+
+
+def add_launch_options(parser):
+    parser.add_argument("--settings", type=Path, help="Machine JSON; asset paths are relative to this file")
+    parser.add_argument("--platform", type=str.lower, choices=sorted(PLATFORMS.keys() | MODEL_NAMES.keys()),
+                        help="Exact model for automatic defaults, or a platform family for generic settings")
+    parser.add_argument("--backend", choices=("native", "flaggems"), help="Operator implementation")
+    parser.add_argument("--physical-devices", help="Visible-device mask in the current container or shell")
+    parser.add_argument("--flaggems-source-root", help="Explicit FlagGems source tree")
+    parser.add_argument("--dry-run", action="store_true", help="Print the requested launch without starting a worker")
+
+
+def read_path_config(file, path_fields, *, machine=False):
+    file = Path(file).resolve()
+    config = json.loads(file.read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError(f"{file}: expected a JSON object")
+    unknown = config.keys() - set(path_fields) - ({"platform", "model"} if machine else set())
+    if unknown:
+        raise ValueError(f"{file}: unknown settings {sorted(unknown)}")
+    for key, value in config.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{file}: {key} must be a non-empty string")
+        if key in path_fields:
+            config[key] = str((file.parent / Path(value).expanduser()).resolve())
+    return config
+
+
+def machine_settings(args):
+    values = {}
+    if args.settings:
+        paths = ("flaggems_root", "corpus", "stats", "cache_seed", "diagnostic_runtime",
+                 "initial_checkpoint", "inference_weights")
+        values = read_path_config(args.settings, paths, machine=True)
+    model = values.get("model")
+    if model and model.lower() not in MODEL_NAMES:
+        raise ValueError(f"{args.settings}: unknown model {model!r}")
+    args.platform, args.hardware_model = resolve_hardware(args.platform, getattr(args, "hardware_model", None),
+                                                         values.get("platform"), model)
+    return values

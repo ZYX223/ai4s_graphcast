@@ -116,6 +116,21 @@ def test_prepare_and_advance_keep_history_and_forcings_on_device() -> None:
     torch.testing.assert_close(state, torch.tensor([[[20.0, 21.0, 40.0, 50.0]]]))
 
 
+def test_ascend_2d_feedback_matches_ordinary_feedback_on_strided_inputs():
+    residual = torch.arange(72, dtype=torch.float32).view(1, 6, 12)[:, ::2, ::2]
+    state = torch.arange(36, dtype=torch.float32).view(1, 3, 12)
+    update = FeedbackUpdate("state", slice(0, 3), slice(3, 6), slice(1, 4),
+                            torch.tensor([0.5, 1.0, 2.0]))
+    prepared = SimpleNamespace(feedback_updates=(update,), forcing_updates=())
+    left, right = state.clone(), state.clone()
+    def advance(buffer, use_view):
+        return advance_device_rollout(buffer, torch.empty(0), residual, prepared,
+                                      advance_state=True, return_absolute_output=True,
+                                      feedback_mul_2d=use_view)
+    assert torch.equal(advance(left, False), advance(right, True))
+    assert torch.equal(left, right)
+
+
 def test_final_normalized_output_preserves_target_units_without_mutating_template() -> None:
     _, target, _, stats, _ = _datasets()
     target["state"].attrs["units"] = "K"

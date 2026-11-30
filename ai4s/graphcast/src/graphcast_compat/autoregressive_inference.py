@@ -240,6 +240,7 @@ def advance_device_rollout(
     *,
     advance_state: bool,
     return_absolute_output: bool | None = None,
+    feedback_mul_2d: bool = False,
 ) -> torch.Tensor | None:
     """Apply residual feedback and forcing updates in normalized tensor space."""
 
@@ -248,7 +249,14 @@ def advance_device_rollout(
     normalized_absolute = prediction.clone() if return_absolute_output else None
     for update in prepared.feedback_updates:
         current = state[..., update.input_current]
-        predicted = current + prediction[..., update.output] * update.residual_to_absolute
+        residual = prediction[..., update.output]
+        if feedback_mul_2d:
+            if residual.ndim != 3 or residual.shape[0] != 1:
+                raise ValueError("2D feedback multiplication requires [1, nodes, channels]")
+            scaled = (residual.squeeze(0) * update.residual_to_absolute).unsqueeze(0)
+        else:
+            scaled = residual * update.residual_to_absolute
+        predicted = current + scaled
         if normalized_absolute is not None:
             normalized_absolute[..., update.output] = predicted
         if advance_state:

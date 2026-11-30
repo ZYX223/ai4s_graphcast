@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import time
+import uuid
 from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
@@ -25,6 +26,9 @@ GRAPHCAST_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = GRAPHCAST_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
+
+sys.path.insert(0, str(GRAPHCAST_ROOT / "scripts"))
+from inference.operator_sources import operator_identity, runtime_sources
 
 from graphcast_compat import (  # noqa: E402
     GoogleSmallCompatibleModel,
@@ -371,11 +375,11 @@ class ModelExecutionProfile:
         }
 
 
-DOMESTIC_PLATFORMS = frozenset(("c550", "bw3000", "s5000", "910c", "810e"))
+DOMESTIC_PLATFORMS = frozenset(("c550", "bw1101", "s5000", "910c", "810e"))
 PLATFORM_RUNTIME_BACKENDS = {
     "h100": "nvidia",
     "c550": "metax",
-    "bw3000": "hygon",
+    "bw1101": "hygon",
     "s5000": "mthreads",
     "910c": "ascend",
     "810e": "ptg",
@@ -501,6 +505,8 @@ def run_tensor_resident_rollout(
     precision_policy: InferencePrecisionPolicy | None = None,
     device_type: str | None = None,
     trajectory_callback: Callable[[int, torch.Tensor], None] | None = None,
+    feedback_mul_2d: bool = False,
+    capture_context: Any = None,
 ) -> RolloutMeasurement:
     """Warm up outside the timer, then measure all dependent rollout steps."""
 
@@ -546,46 +552,48 @@ def run_tensor_resident_rollout(
             del warmup
         synchronize()
 
-        started = clock()
-        normalized_output: torch.Tensor | None = None
-        final_output: torch.Tensor | None = None
-        finite = True
-        for step_index in range(steps):
-            forcing = prepared.forcing_features[step_index]
-            forward = run_precision_forward(
-                model,
-                state,
-                forcing,
-                policy=policy,
-                device_type=resolved_device_type,
-            )
-            observe_forward(forward)
-            prediction = forward.prediction
-            final_step = step_index + 1 == steps
-            normalized_output = advance_device_rollout(
-                state,
-                forcing,
-                prediction,
-                prepared,
-                advance_state=not final_step,
-                return_absolute_output=final_step or trajectory_callback is not None,
-            )
-            if normalized_output is not None and trajectory_callback is not None:
-                finite = finite and bool(torch.isfinite(normalized_output).all().item())
-                captured = normalized_output.detach().to(
-                    device="cpu", dtype=torch.float32
+        with capture_context if capture_context is not None else nullcontext():
+            started = clock()
+            normalized_output: torch.Tensor | None = None
+            final_output: torch.Tensor | None = None
+            finite = True
+            for step_index in range(steps):
+                forcing = prepared.forcing_features[step_index]
+                forward = run_precision_forward(
+                    model,
+                    state,
+                    forcing,
+                    policy=policy,
+                    device_type=resolved_device_type,
                 )
-                trajectory_callback(step_index, captured)
-                if final_step:
-                    final_output = captured
-            del forward, prediction
-        if normalized_output is None:
-            raise RuntimeError("the final rollout step did not produce an absolute output")
-        finite = finite and bool(torch.isfinite(normalized_output).all().item())
-        if final_output is None:
-            final_output = normalized_output.detach().to(device="cpu", dtype=torch.float32)
-        synchronize()
-        e2e_seconds = clock() - started
+                observe_forward(forward)
+                prediction = forward.prediction
+                final_step = step_index + 1 == steps
+                normalized_output = advance_device_rollout(
+                    state,
+                    forcing,
+                    prediction,
+                    prepared,
+                    advance_state=not final_step,
+                    feedback_mul_2d=feedback_mul_2d,
+                    return_absolute_output=final_step or trajectory_callback is not None,
+                )
+                if normalized_output is not None and trajectory_callback is not None:
+                    finite = finite and bool(torch.isfinite(normalized_output).all().item())
+                    captured = normalized_output.detach().to(
+                        device="cpu", dtype=torch.float32
+                    )
+                    trajectory_callback(step_index, captured)
+                    if final_step:
+                        final_output = captured
+                del forward, prediction
+            if normalized_output is None:
+                raise RuntimeError("the final rollout step did not produce an absolute output")
+            finite = finite and bool(torch.isfinite(normalized_output).all().item())
+            if final_output is None:
+                final_output = normalized_output.detach().to(device="cpu", dtype=torch.float32)
+            synchronize()
+            e2e_seconds = clock() - started
 
     return RolloutMeasurement(
         steps=steps,
@@ -842,7 +850,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument(
         "--platform",
-        choices=("h100", "c550", "bw3000", "s5000", "910c", "810e"),
+        choices=tuple(PLATFORM_RUNTIME_BACKENDS),
         required=True,
     )
     parser.add_argument(
@@ -851,6 +859,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         choices=("baseline", "domestic-v1"),
         required=True,
     )
+    parser.add_argument("--feedback-mul-2d", action="store_true", help="910C batch-one TF32 feedback view")
+    parser.add_argument("--np26-compat", action="store_true",
+                        help="Enable the NP-26 FlagGems model LayerNorm route")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
     parser.add_argument(
@@ -869,8 +880,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Diagnostic-only NetCDF containing every autoregressive lead",
     )
     parser.add_argument("--step-hours", type=int, default=6)
+    parser.add_argument(
+        "--coverage-dir", type=Path,
+        help="Fresh directory for diagnostic-only full device trace; disables performance eligibility",
+    )
+    parser.add_argument(
+        "--coverage-record-shapes", action="store_true",
+        help="Opt-in profiler shape retention (may increase memory usage)",
+    )
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
+    if args.coverage_record_shapes and args.coverage_dir is None:
+        parser.error("--coverage-record-shapes requires --coverage-dir")
+    if args.coverage_dir is not None:
+        if args.device_count != 1:
+            parser.error("inference coverage currently requires --device-count 1")
+        if args.trajectory_output is not None:
+            parser.error("coverage and trajectory export require separate runs")
     try:
         args.model_execution_profile = resolve_model_execution_profile(
             args.platform, args.model_execution_profile_name
@@ -880,8 +906,42 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def load_rollout_forcings(path, steps, step_hours, *, platform):
+    """Decode the case on the same lead-time axis for both backends."""
+    if platform != "810e":
+        return xr.open_dataset(path).load()
+
+    # NP-26 forcing time is encoded via CF units. Scope the option to this read.
+    import inspect
+    from xarray.coding.times import CFTimedeltaCoder
+
+    parameters = inspect.signature(CFTimedeltaCoder).parameters
+    options = {"decode_via_units": True, "decode_via_dtype": False}
+    supported = {key: value for key, value in options.items() if key in parameters}
+    decoder = CFTimedeltaCoder(**supported) if supported else True
+    with xr.open_dataset(path, decode_timedelta=decoder) as dataset:
+        forcings = dataset.load()
+    times = np.asarray(forcings.coords["time"].values)
+    expected = np.arange(1, steps + 1) * np.timedelta64(step_hours, "h")
+    if times.dtype.kind != "m" or not np.array_equal(times[:steps], expected):
+        raise ValueError("NP-26 forcing lead times differ from the requested rollout")
+    return forcings
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.feedback_mul_2d and (args.platform != "910c" or args.precision != "tf32"):
+        raise ValueError("2D feedback requires the 910C TF32 rollout")
+    if args.np26_compat:
+        if args.platform != "810e" or args.precision != "tf32":
+            raise ValueError("NP-26 compatibility requires the 810E TF32 rollout")
+        from graphcast_compat.training_layernorm_routing import ModelLayerNormRouting
+        with ModelLayerNormRouting(model_type=GoogleSmallCompatibleModel) as route:
+            return _run(args, route)
+    return _run(args)
+
+
+def _run(args, layernorm_route=None):
     if args.step_hours <= 0:
         raise ValueError("step hours must be positive")
     if not math.isfinite(args.peak_tflops_per_device) or args.peak_tflops_per_device < 0:
@@ -904,6 +964,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.trajectory_output is not None:
         output_paths["trajectory"] = args.trajectory_output
     _require_distinct_paths({**input_paths, **output_paths})
+    if args.coverage_dir is not None:
+        coverage_root = args.coverage_dir.resolve()
+        if coverage_root.exists():
+            raise FileExistsError(f"coverage directory must be fresh: {coverage_root}")
+        if any(path.resolve().is_relative_to(coverage_root)
+               for path in (*input_paths.values(), *output_paths.values())):
+            raise ValueError("coverage directory must be separate from inputs and prediction/report")
     if args.output.exists() and not args.overwrite:
         raise FileExistsError(f"output already exists: {args.output}")
     if args.report.exists() and not args.overwrite:
@@ -930,6 +997,9 @@ def main(argv: list[str] | None = None) -> int:
         expected_profile=model_execution_profile.runtime_backend,
     )
     validate_runtime_platform(args.platform, runtime.profile.name)
+    if args.np26_compat and runtime.flagos.mode != "flaggems":
+        raise ValueError("NP-26 LayerNorm routing requires FlagGems")
+    operator_sources = runtime_sources(runtime, os.environ.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"))
     precision_policy = resolve_inference_precision(args.precision)
     float32_math_mode = configure_float32_math(
         precision_policy.fast_float32_math,
@@ -941,7 +1011,7 @@ def main(argv: list[str] | None = None) -> int:
         mesh2grid=model_execution_profile.mesh2grid_edge_chunk_size,
     )
     inputs = xr.open_dataset(args.inputs).load()
-    forcings = xr.open_dataset(args.rollout_forcings).load()
+    forcings = load_rollout_forcings(args.rollout_forcings, args.steps, args.step_hours, platform=args.platform)
     target_template = xr.open_dataset(args.target_template).load()
     stats = load_normalization_stats(args.stats_dir)
     validate_normalization_stats(
@@ -1013,6 +1083,35 @@ def main(argv: list[str] | None = None) -> int:
     staged_report: Path | None = None
     publication_started = False
     output_backups: dict[Path, Path] = {}
+    from graphcast_compat.inference_coverage import source_fingerprint
+    project_source = source_fingerprint(GRAPHCAST_ROOT)
+    runtime_metadata = {**runtime.to_metadata(), "flagos_mode": runtime.flagos.mode}
+    if args.platform == "h100":
+        runtime_metadata["device_name"] = torch.cuda.get_device_name(runtime.device)
+    runtime_metadata.update(torch_version=str(torch.__version__),
+                            operator_identity=operator_identity(runtime_metadata, operator_sources,
+                                                                layernorm=args.np26_compat, feedback=args.feedback_mul_2d))
+    coverage = None
+    if args.coverage_dir is not None:
+        from graphcast_compat.inference_coverage import InferenceCoverage
+
+        coverage = InferenceCoverage(
+            args.coverage_dir, device_type=runtime.device.type,
+            mode="native" if runtime.flagos.mode == "off" else "flagos",
+            runtime=runtime_metadata, record_shapes=args.coverage_record_shapes,
+            contract={
+                "platform": args.platform, "device": str(runtime.device),
+                "steps": args.steps, "step_hours": args.step_hours,
+                "warmup_calls": args.warmup_calls, "precision": args.precision,
+                "float32_math_mode": float32_math_mode,
+                "execution_profile": model_execution_metadata(model, profile=model_execution_profile),
+                "inputs": {key: value["sha256"] for key, value in source_identities.items()},
+                "source_sha256": project_source,
+                "torch_version": str(torch.__version__),
+                "gather_backend": runtime.to_metadata().get("gather_backend"),
+                "record_shapes": args.coverage_record_shapes,
+            },
+        )
     try:
         trajectory_callback = capture_trajectory if trajectory_writer is not None else None
         if static_index_add_contract is None:
@@ -1025,6 +1124,8 @@ def main(argv: list[str] | None = None) -> int:
                 precision_policy=precision_policy,
                 device_type=runtime.device.type,
                 trajectory_callback=trajectory_callback,
+                capture_context=coverage,
+                feedback_mul_2d=args.feedback_mul_2d,
             )
         else:
             trusted_scope = (
@@ -1042,11 +1143,19 @@ def main(argv: list[str] | None = None) -> int:
                     precision_policy=precision_policy,
                     device_type=runtime.device.type,
                     trajectory_callback=trajectory_callback,
+                    capture_context=coverage,
+                    feedback_mul_2d=args.feedback_mul_2d,
                 )
             model.verify_static_index_add(static_index_add_contract)
             static_runtime_evidence = runtime_evidence
 
-        dispatch_audit = require_complete_flaggems_dispatch(runtime)
+        try:
+            dispatch_audit = require_complete_flaggems_dispatch(runtime)
+            dispatch_metadata = dispatch_audit.to_metadata() if dispatch_audit is not None else {"status": "not_requested"}
+        except RuntimeError as error:
+            if coverage is None:
+                raise
+            dispatch_metadata = {"status": "incomplete", "error": str(error)}
         prediction = normalized_output_to_prediction(
             measurement.final_output,
             target_template,
@@ -1072,11 +1181,13 @@ def main(argv: list[str] | None = None) -> int:
             device_count=args.device_count,
         )
         passed = measurement.finite and physical_finite
-        performance_eligible = trajectory_writer is None and passed
+        performance_eligible = trajectory_writer is None and coverage is None and passed
         report = {
             "schema": "graphcast.operational_rollout.v2",
+            "execution_id": str(uuid.uuid4()),
             "status": "passed" if passed else "failed_nonfinite",
             "source": {
+                "project_sha256": project_source,
                 "config": source_identities["config"]["path"],
                 "config_sha256": source_identities["config"]["sha256"],
                 "weights": source_identities["weights"]["path"],
@@ -1094,12 +1205,11 @@ def main(argv: list[str] | None = None) -> int:
                 },
             },
             "runtime": {
-                **runtime.to_metadata(),
-                "flaggems_dispatch": (
-                    dispatch_audit.to_metadata()
-                    if dispatch_audit is not None
-                    else {"status": "not_requested"}
-                ),
+                **runtime_metadata,
+                "registered_operator_sources": operator_sources,
+                "feedback_mul_2d": args.feedback_mul_2d,
+                "layernorm_routing": layernorm_route.metadata() if layernorm_route else None,
+                "flaggems_dispatch": dispatch_metadata,
             },
             "precision": precision_metadata(
                 precision_policy,
@@ -1109,6 +1219,7 @@ def main(argv: list[str] | None = None) -> int:
                 float32_math_mode=float32_math_mode,
             ),
             "workload": {
+                "forcing_time_decode": "cf_lead_units" if args.platform == "810e" else "xarray_default",
                 "steps": measurement.steps,
                 "step_hours": args.step_hours,
                 "warmup_calls": measurement.warmup_calls,
@@ -1162,6 +1273,14 @@ def main(argv: list[str] | None = None) -> int:
             },
             "output": str(args.output.resolve()),
         }
+        if source_fingerprint(GRAPHCAST_ROOT) != project_source:
+            raise RuntimeError("Source changed during rollout")
+        if coverage is not None:
+            report["diagnostics"]["coverage"] = coverage.finalize(passed=passed)
+        if not performance_eligible:
+            report["measurement"].update(effective_tflops=None, mfu=None)
+        fraction = report["measurement"]["mfu"]
+        report["measurement"]["mfu_percent"] = None if fraction is None else 100 * fraction
         staged_report = _stage_json(args.report, report)
         if args.overwrite:
             output_backups = _backup_existing_outputs(outputs)

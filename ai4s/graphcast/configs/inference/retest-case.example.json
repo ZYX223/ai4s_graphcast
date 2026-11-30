@@ -1,0 +1,5 @@
+{
+  "inputs": "/path/to/inputs.nc",
+  "target_template": "/path/to/target_template.nc",
+  "rollout_forcings": "/path/to/rollout_forcings.nc"
+}

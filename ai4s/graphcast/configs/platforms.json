@@ -1,0 +1,126 @@
+{
+  "inference": {
+    "operator_config": "configs/flaggems/graphcast_inference.yaml",
+    "modes": [
+      "smoke",
+      "forecast",
+      "rollout"
+    ]
+  },
+  "models": {
+    "H100": {
+      "rollout_platform": "h100",
+      "platform": "h100",
+      "backend": "native"
+    },
+    "C550": {
+      "rollout_platform": "c550",
+      "inference_operator_configs": {
+        "rollout": "configs/flaggems/graphcast_rollout.yaml"
+      },
+      "platform": "metax",
+      "backend": "flaggems"
+    },
+    "BW1101": {
+      "rollout_platform": "bw1101",
+      "inference_operator_configs": {
+        "rollout": "configs/flaggems/graphcast_rollout.yaml"
+      },
+      "platform": "hygon",
+      "backend": "flaggems"
+    },
+    "PPU-ZW810E": {
+      "rollout_platform": "810e",
+      "inference_operator_configs": {
+        "rollout": "configs/flaggems/810e_rollout.yaml"
+      },
+      "platform": "thead",
+      "aliases": [
+        "810e"
+      ],
+      "backend": "flaggems"
+    },
+    "S5000": {
+      "rollout_platform": "s5000",
+      "inference_operator_configs": {
+        "rollout": "configs/flaggems/graphcast_rollout.yaml"
+      },
+      "platform": "mthreads",
+      "backend": "flaggems"
+    },
+    "910C": {
+      "rollout_platform": "910c",
+      "inference_operator_configs": {
+        "rollout": "configs/flaggems/graphcast_rollout.yaml"
+      },
+      "platform": "ascend910c",
+      "backend": "flaggems"
+    }
+  },
+  "platforms": {
+    "h100": {
+      "model": "H100",
+      "backend_aliases": [
+        "cuda",
+        "native_cuda",
+        "nvidia_flagos",
+        "flagos_cuda",
+        "flagos_nvidia"
+      ]
+    },
+    "metax": {
+      "model": "C550",
+      "backend_aliases": [
+        "c550",
+        "native_metax",
+        "metax_native",
+        "metax_flagos",
+        "flagos_metax"
+      ]
+    },
+    "hygon": {
+      "model": null,
+      "backend_aliases": [
+        "bw1000",
+        "hip",
+        "native_hygon",
+        "hygon_native",
+        "hygon_flagos",
+        "flagos_hygon"
+      ]
+    },
+    "thead": {
+      "model": "PPU-ZW810E",
+      "backend_aliases": [
+        "810e",
+        "pingtouge",
+        "native_ptg",
+        "ptg_native",
+        "ptg_flagos",
+        "flagos_ptg",
+        "flagos_pingtouge"
+      ]
+    },
+    "mthreads": {
+      "model": "S5000",
+      "backend_aliases": [
+        "musa",
+        "s5000",
+        "native_mthreads",
+        "mthreads_native",
+        "mthreads_flagos",
+        "flagos_mthreads"
+      ]
+    },
+    "ascend910c": {
+      "model": "910C",
+      "backend_aliases": [
+        "npu",
+        "native_npu",
+        "ascend_native",
+        "flagos_ascend",
+        "flagos"
+      ]
+    }
+  }
+}

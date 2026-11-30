@@ -14,6 +14,7 @@ self-check and still writes a prediction NetCDF plus a report.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from dataclasses import replace
@@ -27,6 +28,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = REPO_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from inference.operator_sources import runtime_sources
 
 from graphcast_compat import (  # noqa: E402
     GoogleSmallCompatibleModel,
@@ -334,6 +338,9 @@ def main(argv: list[str] | None = None) -> int:
         normalization_mode=normalization_mode,
     )
     report_path.parent.mkdir(parents=True, exist_ok=True)
+    if runtime.flagos.mode == "flaggems":
+        report += "\n## Registered operator sources\n\n```json\n" + json.dumps(
+            runtime_sources(runtime), indent=2, sort_keys=True) + "\n```\n"
     report_path.write_text(report, encoding="utf-8")
 
     print(f"data_mode: {data_mode}", flush=True)

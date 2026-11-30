@@ -10,6 +10,30 @@ from typing import Any
 import torch
 
 
+def device_profiler(device_type: str, *, record_shapes: bool = False):
+    """Select a vendor collector explicitly; never silently request CPU only."""
+    if device_type == "npu":
+        import torch_npu
+
+        api = torch_npu.profiler
+        activities = [api.ProfilerActivity.CPU, api.ProfilerActivity.NPU]
+    else:
+        if device_type == "musa":
+            # Import the vendor before resolving its patched profiler API.
+            import torch_musa  # noqa: F401
+        api = torch.profiler
+        activity_name = {"cuda": "CUDA", "musa": "PrivateUse1", "cpu": "CPU"}
+        if device_type not in activity_name:
+            raise ValueError(f"Unsupported coverage profiler device: {device_type}")
+        name = activity_name[device_type]
+        if device_type == "musa" and hasattr(api.ProfilerActivity, "MUSA"):
+            name = "MUSA"
+        activities = list(dict.fromkeys([api.ProfilerActivity.CPU,
+                                        getattr(api.ProfilerActivity, name)]))
+    return api.profile(activities=activities, record_shapes=record_shapes,
+                       profile_memory=False, with_stack=False)
+
+
 def _normalized_operator_name(name: str) -> str:
     return name.replace("aten::", "", 1).removeprefix("aten.")
 

@@ -1,0 +1,266 @@
+{
+  "evidence": "docs/graphcast-inference-operator-coverage-20261021.md",
+  "source_table": {
+    "artifact": "graphcast-inference-five-platform-report-20261021/operator_sources.csv",
+    "sha256": "fad4b1c178eb89aa2a6abee15fc8ac6a728f0bb86e8e3c0c9aa562e81f699322"
+  },
+  "references": {
+    "upstream-5.3.5": {
+      "repository": "https://github.com/flagos-ai/FlagGems",
+      "commit": "a7620cc191a0b42e040194622c5758b22a7a25dc",
+      "prefix": "",
+      "files": {
+        "src/flag_gems/ops/abs.py": "b7cf2a18414e159822c0c98c41aad61434184765aebc625b8f016eeee15fb930",
+        "src/flag_gems/ops/add.py": "fb8c3c3b146e209e8ec330a18e4fbe83fa345fed94f659dfa294e4f287dc2bb9",
+        "src/flag_gems/ops/addmm.py": "b77faf83fa473972198feda4c903f1514db1a7610303269e8117db5f67ed117d",
+        "src/flag_gems/ops/all.py": "65c571605a363269680374ff9a4ae4f8affb90c2aa29f9a16901f5751972b680",
+        "src/flag_gems/ops/cat.py": "0ccc55b9dac8a171ffcf2c51d5ceffa32a0ae43896db22b49007b3f9bb302ee6",
+        "src/flag_gems/ops/eq.py": "05d88838b1c7382a56620eea7c093ebaef8897f1c7df30a522dc6a5afe4686e3",
+        "src/flag_gems/ops/index.py": "47a7108bcf8424a96651021703f8731f1866a0e2eff88a1ac647e574ccf7e61d",
+        "src/flag_gems/ops/index_add.py": "b22e596e0d0e2f1a18986580f1f61ad7e77c78a6b55541485121e5d66858fbfa",
+        "src/flag_gems/ops/isfinite.py": "2a5be05ed1a9565366bf6563589500d8e61547a13566a199b85dd8dfe7b3100b",
+        "src/flag_gems/ops/layernorm.py": "cb0a5cb9f656b210a62e649aa4c690716bbd9d80d800ecd0bc45f1dbc134d843",
+        "src/flag_gems/ops/mul.py": "17feb7d088c41935686ca10398ff96181120a5ea2d3518527b3c8c25fd87e586",
+        "src/flag_gems/ops/native_layer_norm.py": "7917832a4671a01df5902e112fd4556593c875a404412c2148b906eb0d067d10",
+        "src/flag_gems/ops/ne.py": "cc64d86ae652296c756b12c1b06429549ace650505e892e378b6573b50065cdc",
+        "src/flag_gems/ops/silu.py": "99c9080625c6c42b4fb9d844172d29d61cb62537374fce4ff11e4dca8c8dcba9",
+        "src/flag_gems/ops/zeros.py": "ef6ee0ed2217edf2e49441ebd03ede9221b59d0a95e8ca2f7884dd28b64ae543",
+        "src/flag_gems/runtime/backend/_ascend/ops/addmm.py": "e6122f8040e03729226f93b98f80b19b2663af7a27c0197d2555506b78c1e7c5",
+        "src/flag_gems/runtime/backend/_ascend/ops/all.py": "8f72b1df9b8cf312e0da5e620834d402ec4f34c0cd4239d0b4cc7ce78ddb70df",
+        "src/flag_gems/runtime/backend/_ascend/ops/cat.py": "bdae90c2c55ffd117a67ed59c632b8a79b73b0893bab57ae06b5acf81f0b6216",
+        "src/flag_gems/runtime/backend/_ascend/ops/index.py": "c96a7975f8e72d0534d63736107b3622d6c204bc4d47de62ff4fc32e3e349301",
+        "src/flag_gems/runtime/backend/_ascend/ops/index_add.py": "c6138ff8a20fd1b5743ae5b59733487475fa2d893b1afcbb16ab04e3ff9055c9",
+        "src/flag_gems/runtime/backend/_ascend/ops/layernorm.py": "5eda716ccfc76cc69c6765c942f041f77447fec6d336f395c9fff0d4e3a96f25",
+        "src/flag_gems/runtime/backend/_ascend/ops/zeros.py": "934b0c38e66676de6395dce1643b2ec275dfaece0f7314d7f8b61545c49ebf0e",
+        "src/flag_gems/runtime/backend/_hygon/ops/all.py": "53de36a891a0cc411a2d6a313a5a1d11c454a0f773d30dc5a313efdca122f425",
+        "src/flag_gems/runtime/backend/_hygon/ops/index_add.py": "fbc0e4e1f64cde91447e3f462fe807277d4ff62e59d6e35207da1f99def00085",
+        "src/flag_gems/runtime/backend/_hygon/ops/mul.py": "e698e29ca6e4e9c6c1bd8f055c4b179faeee90dc374345d501b39f9f560a0e1b",
+        "src/flag_gems/runtime/backend/_hygon/ops/silu.py": "13676ba7d9df99a47c01007fd723bf2798765f097cb43cb5872c163b9a48c0df",
+        "src/flag_gems/runtime/backend/_metax/ops/addmm.py": "a786904ffc2e4ae2d4766e669a54838e54af32fbce5f4ff6e281d1d63456107a",
+        "src/flag_gems/runtime/backend/_metax/ops/index.py": "e567f150aa3a353ca2550381b8485d4ef3b49cf07f35b5ab3e4717ae1d449f9c",
+        "src/flag_gems/runtime/backend/_metax/ops/layernorm.py": "57e37c607ce258e797167e6760f9e1fca12ef3e130a2d15121aff013c47bd812",
+        "src/flag_gems/runtime/backend/_metax/ops/zeros.py": "66f22398bee55bae12833f3ed3ef41f59344e588df358fa3084994e23914a2ea",
+        "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py": "dd02becd1bd7c045030d5838d433e63cee034e8c194f67e51830bf2cf5aa68cf",
+        "src/flag_gems/runtime/backend/_mthreads/ops/all.py": "5d57d239ef4a5faae15c227e13b9c13182a647960a21b3f97f2d2f26175d9f2d",
+        "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py": "0b6d27101a981ae98d8b5b6c5dad7ff86f9876ad6a49dd27e03857995e9c2871",
+        "src/flag_gems/runtime/backend/_mthreads/ops/mul.py": "e86f666c56e6a0a0772cd9d455d2bef426a59bf95f6f444cadf7317a4b0c5f75",
+        "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py": "7bbf6aa0f3fd0d9cc174eda0469228836eb620c63702251824e551debb5cd094"
+      },
+      "kind": "official"
+    },
+    "upstream-ascend-mul": {
+      "repository": "https://github.com/flagos-ai/FlagGems",
+      "commit": "367d19367880eaf8843449abe11db4cfb7d47e03",
+      "prefix": "",
+      "files": {
+        "src/flag_gems/runtime/backend/_ascend/ops/mul.py": "3d4269688e13ba1f3dda7160a95223010c39cbbcd9fd47ce3dfe0bcb4721519b"
+      },
+      "kind": "official"
+    },
+    "project-ascend-add": {
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "486c3d6c09dfc9645b9f2093645db6dfd585b573",
+      "prefix": "patches/flaggems/wip-add-ascend-triton-only/files/",
+      "files": {
+        "src/flag_gems/runtime/backend/_ascend/ops/add.py": "8bd5da9c6fc3f8e78ddc866c949df516ac50662c95b50c838a5f87e3e14d0636"
+      },
+      "kind": "project_patch"
+    },
+    "project-metax-silu": {
+      "kind": "project_patch",
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "486c3d6c09dfc9645b9f2093645db6dfd585b573",
+      "prefix": "patches/flaggems/wip-silu-metax/files/",
+      "files": {
+        "src/flag_gems/runtime/backend/_metax/ops/silu.py": "21d42e0b2cff6af4be7ba53287655fba2026b979c299d682dc5c69d20bd2d226"
+      }
+    },
+    "upstream-5.4.0": {
+      "repository": "https://github.com/flagos-ai/FlagGems",
+      "commit": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "prefix": "",
+      "files": {
+        "src/flag_gems/ops/native_layer_norm.py": "7917832a4671a01df5902e112fd4556593c875a404412c2148b906eb0d067d10",
+        "src/flag_gems/runtime/backend/_metax/ops/silu.py": "21d42e0b2cff6af4be7ba53287655fba2026b979c299d682dc5c69d20bd2d226",
+        "src/flag_gems/ops/cat.py": "0ccc55b9dac8a171ffcf2c51d5ceffa32a0ae43896db22b49007b3f9bb302ee6",
+        "src/flag_gems/ops/index_add.py": "b22e596e0d0e2f1a18986580f1f61ad7e77c78a6b55541485121e5d66858fbfa",
+        "src/flag_gems/ops/silu.py": "99c9080625c6c42b4fb9d844172d29d61cb62537374fce4ff11e4dca8c8dcba9",
+        "src/flag_gems/ops/index.py": "88faa12ea63a30663cd155f5b8097aece39e6dffe5d130897921c28f99fc36cd",
+        "src/flag_gems/ops/add.py": "fb8c3c3b146e209e8ec330a18e4fbe83fa345fed94f659dfa294e4f287dc2bb9"
+      },
+      "kind": "official"
+    },
+    "upstream-layernorm-4916": {
+      "repository": "https://github.com/flagos-ai/FlagGems",
+      "commit": "7f97e605a179b3017326f981f0da9e59e49e4df4",
+      "prefix": "",
+      "files": {
+        "src/flag_gems/ops/layernorm.py": "78ff9b1465ba3af3aa68713abc8789e9869305b1a3e923b7f17e248297ee188a"
+      },
+      "kind": "official"
+    },
+    "810e-source-rows": {
+      "snapshot": "training-index-rows-r1-20261102-attempt002/source-rows",
+      "evidence": "ptg-173-inference-v2-evidence/infer40-002/round-001/actual-imports.json",
+      "files": {
+        "src/flag_gems/ops/copy.py": "7bffb1675c120a6293e3e057325520db911494cfd7aeb1abcf25ff0cde3ce5a2",
+        "src/flag_gems/ops/fill.py": "842c4f86c00fc36d9839f0aba9756542c0fe922c8780c6c7f6b39b407be5a37f",
+        "src/flag_gems/ops/mul.py": "df1d9068fbe35596b74bad406446b39901deb6777e2439cc09bb2b6d1de0f348",
+        "src/flag_gems/ops/abs.py": "b7cf2a18414e159822c0c98c41aad61434184765aebc625b8f016eeee15fb930",
+        "src/flag_gems/ops/eq.py": "05d88838b1c7382a56620eea7c093ebaef8897f1c7df30a522dc6a5afe4686e3",
+        "src/flag_gems/ops/ne.py": "cc64d86ae652296c756b12c1b06429549ace650505e892e378b6573b50065cdc",
+        "src/flag_gems/ops/all.py": "d015b94c112bcc9f66bdc3e4268f02b4e7ca9d5b6b407314e9f90c42ef71794a",
+        "src/flag_gems/ops/zeros.py": "ef6ee0ed2217edf2e49441ebd03ede9221b59d0a95e8ca2f7884dd28b64ae543",
+        "src/flag_gems/ops/addmm.py": "411863b6552d988f654f1306f103cee1969c1335ba84176a20c2fe66e9db75a9",
+        "src/flag_gems/ops/cat.py": "0ccc55b9dac8a171ffcf2c51d5ceffa32a0ae43896db22b49007b3f9bb302ee6",
+        "src/flag_gems/ops/layernorm.py": "78ff9b1465ba3af3aa68713abc8789e9869305b1a3e923b7f17e248297ee188a",
+        "src/flag_gems/ops/index_add.py": "b22e596e0d0e2f1a18986580f1f61ad7e77c78a6b55541485121e5d66858fbfa",
+        "src/flag_gems/ops/silu.py": "99c9080625c6c42b4fb9d844172d29d61cb62537374fce4ff11e4dca8c8dcba9",
+        "src/flag_gems/ops/index.py": "88faa12ea63a30663cd155f5b8097aece39e6dffe5d130897921c28f99fc36cd",
+        "src/flag_gems/ops/add.py": "fb8c3c3b146e209e8ec330a18e4fbe83fa345fed94f659dfa294e4f287dc2bb9",
+        "src/flag_gems/ops/native_layer_norm.py": "7917832a4671a01df5902e112fd4556593c875a404412c2148b906eb0d067d10"
+      },
+      "kind": "run_snapshot",
+      "evidence_sha256": "5d7d3d4fc352a91f04a836101fd712872f50e6041d25417a7c6d962f432aaf12"
+    },
+    "project-flaggems-0518e51": {
+      "repository": "https://github.com/YUANXIGUREN/FlagGems",
+      "commit": "0518e51f320e1fde35e88246eff91a06e9d6698a",
+      "prefix": "",
+      "files": {
+        "src/flag_gems/runtime/backend/_ascend/ops/addmm.py": "9c104d1ef586cb2ed170c4e6959bd2de9e24a5700b23fcd487305b71d2c9a586",
+        "src/flag_gems/runtime/backend/_hygon/ops/addmm.py": "61654a070c16bbf85f31bd6eddb3e74f3deb07f31f445d3bf0546826d40d68af",
+        "src/flag_gems/runtime/backend/_hygon/ops/index_add.py": "0cdde73f6f77f2831b9349b159e283d883c4dff5b212c24b606f7e6cfabd9573",
+        "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py": "2eb487d4ccae8dbf38e265616b831fec9972718506c08a810d56574eed2acedb"
+      },
+      "kind": "project_fork"
+    },
+    "candidate-v2": {
+      "kind": "run_snapshot",
+      "snapshot": "graphcast-tf32-rne-20260906/candidate-v2",
+      "evidence": "graphcast-inference-five-platform-report-20261021/operator_sources.csv",
+      "files": {
+        "src/flag_gems/runtime/backend/_metax/ops/addmm.py": "f5e80dd32c199d93ac1dfbfccb23ce4f641434be9c78271d862b59a0b08b317c",
+        "src/flag_gems/runtime/backend/_metax/ops/index_add.py": "877be585b7932f042e9bf636906631cb2ff80c77b18409a211be37e239019964",
+        "src/flag_gems/runtime/backend/_metax/ops/silu.py": "21d42e0b2cff6af4be7ba53287655fba2026b979c299d682dc5c69d20bd2d226",
+        "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py": "b842bffa001f2b8e0d1052bca31dcff47e87045057d7fecd8aecc2d32d7a4281",
+        "src/flag_gems/runtime/backend/_ascend/ops/index_add.py": "0b21c5143d56712b6a4acb946532656970b761f04b79a9bebf7ba9b0aef0ca04"
+      }
+    }
+  },
+  "rollout_bindings": {
+    "C550": {
+      "addmm": ["candidate-v2", "src/flag_gems/runtime/backend/_metax/ops/addmm.py"],
+      "cat": ["upstream-5.3.5", "src/flag_gems/ops/cat.py"],
+      "native_layer_norm": ["upstream-5.3.5", "src/flag_gems/ops/native_layer_norm.py"],
+      "index_add_": ["candidate-v2", "src/flag_gems/runtime/backend/_metax/ops/index_add.py"],
+      "silu": ["candidate-v2", "src/flag_gems/runtime/backend/_metax/ops/silu.py"],
+      "index": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_metax/ops/index.py"],
+      "add": ["upstream-5.3.5", "src/flag_gems/ops/add.py"],
+      "mul": ["upstream-5.3.5", "src/flag_gems/ops/mul.py"],
+      "all": ["upstream-5.3.5", "src/flag_gems/ops/all.py"],
+      "abs": ["upstream-5.3.5", "src/flag_gems/ops/abs.py"],
+      "eq": ["upstream-5.3.5", "src/flag_gems/ops/eq.py"],
+      "ne": ["upstream-5.3.5", "src/flag_gems/ops/ne.py"],
+      "ne_scalar": ["upstream-5.3.5", "src/flag_gems/ops/ne.py"]
+    },
+    "S5000": {
+      "addmm": ["project-flaggems-0518e51", "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py"],
+      "cat": ["upstream-5.3.5", "src/flag_gems/ops/cat.py"],
+      "native_layer_norm": ["upstream-5.3.5", "src/flag_gems/ops/native_layer_norm.py"],
+      "index_add_": ["candidate-v2", "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py"],
+      "silu": ["upstream-5.3.5", "src/flag_gems/ops/silu.py"],
+      "index": ["upstream-5.3.5", "src/flag_gems/ops/index.py"],
+      "add": ["upstream-5.3.5", "src/flag_gems/ops/add.py"],
+      "mul": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_mthreads/ops/mul.py"],
+      "all": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_mthreads/ops/all.py"],
+      "abs": ["upstream-5.3.5", "src/flag_gems/ops/abs.py"],
+      "eq": ["upstream-5.3.5", "src/flag_gems/ops/eq.py"],
+      "ne": ["upstream-5.3.5", "src/flag_gems/ops/ne.py"],
+      "ne_scalar": ["upstream-5.3.5", "src/flag_gems/ops/ne.py"],
+      "zero_": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py"]
+    },
+    "BW1101": {
+      "addmm": ["project-flaggems-0518e51", "src/flag_gems/runtime/backend/_hygon/ops/addmm.py"],
+      "cat": ["upstream-5.3.5", "src/flag_gems/ops/cat.py"],
+      "native_layer_norm": ["upstream-5.3.5", "src/flag_gems/ops/native_layer_norm.py"],
+      "index_add_": ["project-flaggems-0518e51", "src/flag_gems/runtime/backend/_hygon/ops/index_add.py"],
+      "silu": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_hygon/ops/silu.py"],
+      "index": ["upstream-5.3.5", "src/flag_gems/ops/index.py"],
+      "add": ["upstream-5.3.5", "src/flag_gems/ops/add.py"],
+      "mul": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_hygon/ops/mul.py"],
+      "all": ["upstream-5.3.5", "src/flag_gems/ops/all.py"],
+      "abs": ["upstream-5.3.5", "src/flag_gems/ops/abs.py"],
+      "eq": ["upstream-5.3.5", "src/flag_gems/ops/eq.py"],
+      "ne": ["upstream-5.3.5", "src/flag_gems/ops/ne.py"],
+      "ne_scalar": ["upstream-5.3.5", "src/flag_gems/ops/ne.py"]
+    },
+    "910C": {
+      "addmm": ["project-flaggems-0518e51", "src/flag_gems/runtime/backend/_ascend/ops/addmm.py"],
+      "cat": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_ascend/ops/cat.py"],
+      "native_layer_norm": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_ascend/ops/layernorm.py"],
+      "index_add_": ["candidate-v2", "src/flag_gems/runtime/backend/_ascend/ops/index_add.py"],
+      "silu": ["upstream-5.3.5", "src/flag_gems/ops/silu.py"],
+      "add": ["project-ascend-add", "src/flag_gems/runtime/backend/_ascend/ops/add.py"],
+      "mul": ["upstream-ascend-mul", "src/flag_gems/runtime/backend/_ascend/ops/mul.py"],
+      "all": ["upstream-5.3.5", "src/flag_gems/runtime/backend/_ascend/ops/all.py"],
+      "zero_": ["upstream-5.3.5", "src/flag_gems/ops/zeros.py"],
+      "isfinite": ["upstream-5.3.5", "src/flag_gems/ops/isfinite.py"]
+    },
+    "PPU-ZW810E": {
+      "addmm": ["810e-source-rows", "src/flag_gems/ops/addmm.py"],
+      "cat": ["810e-source-rows", "src/flag_gems/ops/cat.py"],
+      "native_layer_norm": ["810e-source-rows", "src/flag_gems/ops/native_layer_norm.py"],
+      "index_add_": ["810e-source-rows", "src/flag_gems/ops/index_add.py"],
+      "silu": ["810e-source-rows", "src/flag_gems/ops/silu.py"],
+      "index": ["810e-source-rows", "src/flag_gems/ops/index.py"],
+      "add": ["810e-source-rows", "src/flag_gems/ops/add.py"],
+      "copy_": ["810e-source-rows", "src/flag_gems/ops/copy.py"],
+      "fill_scalar_": ["810e-source-rows", "src/flag_gems/ops/fill.py"],
+      "mul": ["810e-source-rows", "src/flag_gems/ops/mul.py"],
+      "abs": ["810e-source-rows", "src/flag_gems/ops/abs.py"],
+      "eq": ["810e-source-rows", "src/flag_gems/ops/eq.py"],
+      "ne_scalar": ["810e-source-rows", "src/flag_gems/ops/ne.py"],
+      "all": ["810e-source-rows", "src/flag_gems/ops/all.py"],
+      "zero_": ["810e-source-rows", "src/flag_gems/ops/zeros.py"]
+    }
+  },
+  "implementation_files": {
+    "C550": {
+      "native_layer_norm": [
+        ["upstream-5.3.5", "src/flag_gems/ops/layernorm.py"]
+      ]
+    },
+    "S5000": {
+      "native_layer_norm": [
+        ["upstream-5.3.5", "src/flag_gems/ops/layernorm.py"]
+      ],
+      "mul": [
+        ["upstream-5.3.5", "src/flag_gems/ops/mul.py"]
+      ]
+    },
+    "BW1101": {
+      "native_layer_norm": [
+        ["upstream-5.3.5", "src/flag_gems/ops/layernorm.py"]
+      ]
+    },
+    "910C": {
+      "native_layer_norm": [
+        ["upstream-5.3.5", "src/flag_gems/ops/layernorm.py"]
+      ],
+      "index": [
+        ["upstream-5.3.5", "src/flag_gems/runtime/backend/_ascend/ops/index.py"]
+      ]
+    },
+    "PPU-ZW810E": {
+      "native_layer_norm": [
+        ["810e-source-rows", "src/flag_gems/ops/layernorm.py"]
+      ]
+    }
+  },
+  "unresolved": {
+    "910C": {
+      "index": "GraphCast can register its dim-1 gather adapter for index.Tensor. Resolve the callable at startup and check the underlying Ascend index.py."
+    }
+  }
+}

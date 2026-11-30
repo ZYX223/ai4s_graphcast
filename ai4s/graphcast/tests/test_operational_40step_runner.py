@@ -137,7 +137,7 @@ def test_h100_baseline_expands_to_the_conservative_reference_path() -> None:
     }
 
 
-@pytest.mark.parametrize("platform", ("c550", "bw3000", "s5000", "910c", "810e"))
+@pytest.mark.parametrize("platform", ("c550", "bw1101", "s5000", "910c", "810e"))
 def test_domestic_v1_selects_only_the_s5000_trusted_index_path(platform: str) -> None:
     profile = _profile_resolver()(platform, "domestic-v1")
 
@@ -162,7 +162,7 @@ def test_domestic_v1_selects_only_the_s5000_trusted_index_path(platform: str) ->
     (
         ("h100", "domestic-v1"),
         ("c550", "baseline"),
-        ("bw3000", "baseline"),
+        ("bw1101", "baseline"),
         ("s5000", "baseline"),
         ("910c", "baseline"),
         ("810e", "baseline"),
@@ -180,7 +180,7 @@ def test_model_execution_profile_rejects_cross_platform_use(
     (
         ("h100", "baseline"),
         ("c550", "domestic-v1"),
-        ("bw3000", "domestic-v1"),
+        ("bw1101", "domestic-v1"),
         ("s5000", "domestic-v1"),
         ("910c", "domestic-v1"),
         ("810e", "domestic-v1"),
@@ -218,7 +218,7 @@ def test_formal_cli_requires_platform_and_model_execution_profile(
     (
         ("h100", "nvidia"),
         ("c550", "metax"),
-        ("bw3000", "hygon"),
+        ("bw1101", "hygon"),
         ("s5000", "mthreads"),
         ("910c", "ascend"),
         ("810e", "ptg"),
@@ -1144,3 +1144,24 @@ def test_operational_model_builder_threads_full_grid_fast_path() -> None:
     )
 
     assert model.mesh2grid_full_grid_fast_path is True
+
+
+def test_removed_hygon_model_is_rejected_by_worker():
+    with pytest.raises(ValueError, match="not valid"):
+        _profile_resolver()("bw3000", "domestic-v1")
+    with pytest.raises(SystemExit):
+        parse_args(_profiled_cli_args(platform="bw3000", profile="domestic-v1"))
+
+
+def test_np26_forcing_units_decode_and_bad_leads(tmp_path):
+    path = tmp_path / "forcing.nc"
+    def save(leads):
+        ds = xr.Dataset(coords={"time": ("time", leads, {"units": "hours"})})
+        ds.to_netcdf(path, engine="scipy")
+    save([6, 12, 18])
+    before = path.read_bytes()
+    result = operational_runner.load_rollout_forcings(path, 2, 6, platform="810e")
+    assert result.time.dtype.kind == "m" and path.read_bytes() == before
+    save([6, 18, 24])
+    with pytest.raises(ValueError, match="lead times"):
+        operational_runner.load_rollout_forcings(path, 2, 6, platform="810e")
