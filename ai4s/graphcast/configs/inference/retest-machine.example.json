@@ -1,6 +1,7 @@
 {
-  "model": "810e",
+  "platform": "810e",
+  "inference_case_file": "retest-case.example.json",
   "inference_weights": "/path/to/google_graphcast_operational_25km_compat_state.pt",
-  "stats": "/path/to/stats",
-  "flaggems_root": "/path/to/FlagGems"
+  "stats_dir": "/path/to/stats",
+  "flaggems_source_root": "/path/to/FlagGems"
 }

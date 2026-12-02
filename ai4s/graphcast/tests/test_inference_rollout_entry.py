@@ -42,8 +42,17 @@ def test_public_rollout(tmp_path, model, worker, backend):
         assert all(selection["operator_sources"][op]["reference"] == "810e-source-rows" for op in ops)
         assert "--np26-compat" in cmd
     else:
-        assert {"mul", "all", "addmm"} <= set(ops)
+        helpers = {
+            "c550": ["mul", "all", "abs", "eq", "ne", "ne_scalar"],
+            "bw1101": ["mul", "all", "abs", "eq", "ne", "ne_scalar"],
+            "s5000": ["mul", "all", "abs", "eq", "ne", "ne_scalar", "zero_"],
+            "910c": ["mul", "all", "zero_", "isfinite"],
+        }
+        assert ops == PTG_CORE + helpers[worker]
     if ops:
+        assert Path(selection["operator_config"]) == ROOT / "configs/flaggems/graphcast_rollout.yaml"
+        assert selection["required_observed_operators"] == PTG_CORE + ["mul"]
+        assert selection.get("historical_observed_operators", []) == (PTG_ROLLOUT if worker == "810e" else [])
         sources = selection["operator_sources"]
         assert set(sources) == set(ops)
         catalog = json.loads((ROOT / "configs/flaggems/inference_sources.json").read_text())
@@ -55,6 +64,35 @@ def test_public_rollout(tmp_path, model, worker, backend):
         assert {op for op in ops if sources[op]["status"] == "pinned"} == pinned
         assert all(sources[op]["status"] == "resolve_at_runtime" for op in set(ops) - pinned)
     assert not (tmp_path / "outputs").exists()
+
+
+def test_settings_only_matches_explicit_rollout(tmp_path):
+    case_dir = tmp_path / "cases"
+    case_dir.mkdir()
+    case = case_dir / "weather.json"
+    case.write_text(json.dumps(dict(inputs="inputs.nc", rollout_forcings="future.nc", target_template="target.nc")))
+    machine = tmp_path / "machine.json"
+    machine.write_text(json.dumps(dict(model="810e", inference_case="cases/weather.json")))
+    base = ["bash", str(ROOT / "scripts/infer.sh"), "--settings", str(machine), "--dry-run"]
+
+    def preview(*args):
+        return json.loads(subprocess.check_output([*base, *args], text=True, cwd=case_dir))
+
+    short = preview()
+    assert short == preview("--platform", "810e", "--mode", "rollout", "--case", str(case))
+    assert short["mode"] == "rollout" and short["platform_selection"]["requested_operators"] == PTG_ROLLOUT
+    assert short["inputs"]["rollout_forcings"] == str(case_dir / "future.nc")
+    assert preview("--smoke")["mode"] == "smoke"
+    assert preview("in.nc", "template.nc", "f.nc")["mode"] == "forecast"
+    alternate = case_dir / "one-step.json"
+    alternate.write_text(json.dumps(dict(inputs="in.nc", forcings="step.nc", target_template="t.nc")))
+    assert preview("--case", str(alternate))["inputs"]["forcings"] == str(case_dir / "step.nc")
+    for flags in (["--mode", "forecast"], ["--mode", "rollout", "--case", str(alternate)]):
+        assert subprocess.run([*base, *flags], capture_output=True).returncode != 0
+    ambiguous = json.loads(case.read_text())
+    ambiguous["forcings"] = "also.nc"
+    case.write_text(json.dumps(ambiguous))
+    assert subprocess.run(base, capture_output=True).returncode != 0
 
 
 def test_rollout_errors_and_override(tmp_path):
@@ -88,6 +126,8 @@ def test_ptg_seven_operator_control_keeps_same_worker_and_inputs(tmp_path):
         assert control["environment"]["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] == "PPU-ZW810E"
         selection = control["platform_selection"]
         assert selection["requested_operators"] == expected
+        assert selection["required_observed_operators"] == (PTG_CORE if expected == PTG_CORE else PTG_CORE + ["mul"])
+        assert selection.get("historical_observed_operators", []) == ([] if expected == PTG_CORE else PTG_ROLLOUT)
         assert all(selection["operator_sources"][op]["reference"] == "810e-source-rows" for op in expected)
 
     custom = tmp_path / "810e_np26_inference.yaml"

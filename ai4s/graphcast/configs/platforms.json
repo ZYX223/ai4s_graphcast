@@ -32,7 +32,7 @@
     "PPU-ZW810E": {
       "rollout_platform": "810e",
       "inference_operator_configs": {
-        "rollout": "configs/flaggems/810e_rollout.yaml"
+        "rollout": "configs/flaggems/graphcast_rollout.yaml"
       },
       "platform": "thead",
       "aliases": [

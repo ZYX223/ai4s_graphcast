@@ -32,6 +32,7 @@ def backend_module(monkeypatch: pytest.MonkeyPatch):
     # Runtime helpers write environment keys directly; isolate those side effects
     # as well as the keys explicitly changed through monkeypatch in each test.
     monkeypatch.setattr(os, "environ", os.environ.copy())
+    monkeypatch.syspath_prepend(str(GRAPHCAST_ROOT / "src"))
     torch_stub = types.ModuleType("torch")
     torch_stub.__version__ = "test"
     torch_stub.version = types.SimpleNamespace(cuda=None, hip=None)
@@ -159,7 +160,7 @@ def test_inference_profile_uses_one_shared_operator_contract(
 ) -> None:
     path = GRAPHCAST_ROOT / "configs/flaggems/graphcast_inference.yaml"
 
-    assert backend_module._load_flaggems_ops(path, platform) == expected_ops
+    assert backend_module._load_flaggems_selection(path, platform).requested == expected_ops
     profile = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert profile == {
         "version": 2,
@@ -350,14 +351,14 @@ def test_v2_profile_rejects_an_exclusion_not_in_shared_ops(
     )
 
     with pytest.raises(ValueError, match="is not present in shared ops"):
-        backend_module._load_flaggems_ops(path, "ptg")
+        backend_module._load_flaggems_selection(path, "ptg").requested
 
 
 def test_training_profile_is_independent_and_marks_forward_scope(backend_module) -> None:
     inference_path = GRAPHCAST_ROOT / "configs/flaggems/graphcast_inference.yaml"
     training_path = GRAPHCAST_ROOT / "configs/flaggems/graphcast_training.yaml"
 
-    assert backend_module._load_flaggems_ops(training_path, "ascend") == (
+    assert backend_module._load_flaggems_selection(training_path, "ascend").requested == (
         "addmm",
         "silu",
         "layer_norm",
@@ -668,10 +669,12 @@ def test_launch_catalog_matches_runtime_profiles(backend_module, monkeypatch):
     import platform_catalog as catalog
 
     assert set(catalog.CATALOG["platforms"]) == set(catalog.PLATFORMS)
-    configs = [catalog.default_operator_config("inference"), GRAPHCAST_ROOT / "configs/flaggems/graphcast_rollout.yaml"]
+    configs = [GRAPHCAST_ROOT / "configs/flaggems/graphcast_training.yaml", catalog.default_operator_config("inference")]
+    configs.append(GRAPHCAST_ROOT / "configs/flaggems/graphcast_training_full.yaml")
+    configs.append(GRAPHCAST_ROOT / "configs/flaggems/graphcast_rollout.yaml")
     for name in ("810e_rollout.yaml", "810e_np26_inference.yaml"):
         path = GRAPHCAST_ROOT / "configs/flaggems" / name
-        assert catalog.operators_from_file(path, "ptg") == list(backend_module._load_flaggems_ops(path, "ptg"))
+        assert catalog.operators_from_file(path, "ptg") == list(backend_module._load_flaggems_selection(path, "ptg").requested)
     for platform, fields in catalog.PLATFORMS.items():
         vendor = fields[1]
         row = catalog.CATALOG["platforms"][platform]
@@ -679,7 +682,7 @@ def test_launch_catalog_matches_runtime_profiles(backend_module, monkeypatch):
             alias for alias, target in backend_module.BACKEND_ALIASES.items() if target == vendor
         }
         for path in configs:
-            assert catalog.operators_from_file(path, vendor) == list(backend_module._load_flaggems_ops(path, vendor))
+            assert catalog.operators_from_file(path, vendor) == list(backend_module._load_flaggems_selection(path, vendor).requested)
 
 
 def test_rollout_dispatch_distinguishes_overloads_and_optional_helpers(backend_module, tmp_path):
@@ -700,7 +703,8 @@ def test_ptg_copy_and_fill_match_exact_overloads(backend_module, tmp_path):
 
     record = tmp_path / "dispatch.log"
     ops = ("copy_", "fill_scalar_")
-    state = SimpleNamespace(mode="flaggems", requested_ops=ops, registered_ops=("copy_", "fill_.Tensor"),
+    state = SimpleNamespace(mode="flaggems", requested_ops=ops, required_observed_ops=None, historical_observed_ops=(),
+                            registered_ops=("copy_", "fill_.Tensor"),
                             record_path=str(record))
     runtime = SimpleNamespace(flagos=state)
     record.write_text("op: GEMS COPY (functional)\nop: GEMS FILL_TENSOR_\nop: GEMS FILL_SCALAR_OUT\n")
@@ -712,3 +716,65 @@ def test_ptg_copy_and_fill_match_exact_overloads(backend_module, tmp_path):
     with record.open("a") as log:
         log.write("op: GEMS COPY_\nop: GEMS FILL_SCALAR_\n")
     assert backend_module.require_complete_flaggems_dispatch(runtime).counts == dict.fromkeys(ops, 1)
+
+
+@pytest.mark.parametrize("vendor", ["ptg", "metax", "hygon", "mthreads", "ascend"])
+def test_shared_rollout_dispatch_at_registration(backend_module, tmp_path, monkeypatch, vendor):
+    from dataclasses import replace
+
+    profile = backend_module.BACKEND_PROFILES[vendor]
+    path = GRAPHCAST_ROOT / "configs/flaggems/graphcast_rollout.yaml"
+    # Moving the config must preserve its dispatch requirements.
+    portable = tmp_path / "operators.yaml"
+    portable.write_bytes(path.read_bytes())
+    record = tmp_path / "calls.log"
+    monkeypatch.setenv("GRAPHCAST_FLAGGEMS_CONFIG", str(portable))
+    monkeypatch.setenv("GRAPHCAST_FLAGOS_MODE", "flaggems")
+    monkeypatch.delenv("GRAPHCAST_FLAGGEMS_OPS", raising=False)
+
+    def register(profile, ops, strict, variant):
+        return backend_module.FlagOSState("flaggems", strict, ops, "enabled_only_enable",
+                                          record_path=str(record), registered_ops=ops)
+
+    monkeypatch.setattr(backend_module, "_enable_flaggems", register)
+
+    def configured_runtime():
+        return backend_module.RuntimeBackend(profile, "test", backend_module._configure_flagos(profile), {})
+
+    def log_calls(ops):
+        record.write_text("".join(f"op: GEMS {op.upper().replace('NE_SCALAR', 'NE SCALAR')}\n" for op in ops))
+
+    runtime = configured_runtime()
+    requested = runtime.flagos.requested_ops
+    core = INFERENCE_OPS + ("mul",)
+    assert ("copy_" in requested) == (vendor == "ptg")
+    log_calls(requested)
+    complete = backend_module.require_complete_flaggems_dispatch(runtime).to_metadata()
+    assert complete["required_observed_ops"] == list(core)
+    assert complete["active_coverage"] == "8/8"
+    if vendor == "ptg":
+        assert complete["historical_dispatch"] == dict(status="passed", hits=15, total=15, missing_ops=[])
+        log_calls(op for op in requested if op != "copy_")
+        partial = backend_module.require_complete_flaggems_dispatch(runtime).to_metadata()
+        assert partial["status"] == "passed" and partial["counts"]["copy_"] == 0
+        assert partial["historical_dispatch"] == dict(status="failed_missing_ops", hits=14, total=15,
+                                                     missing_ops=["copy_"])
+    else:
+        assert "historical_dispatch" not in complete
+        log_calls(core)
+        assert backend_module.require_complete_flaggems_dispatch(runtime).counts["all"] == 0
+
+    log_calls(op for op in requested if op != "mul")
+    with pytest.raises(RuntimeError, match="not observed.*mul"):
+        backend_module.require_complete_flaggems_dispatch(runtime)
+
+    log_calls(requested)
+    unregistered = replace(runtime.flagos, registered_ops=tuple(op for op in requested if op != "all"))
+    with pytest.raises(RuntimeError, match="not registered.*all"):
+        backend_module.require_complete_flaggems_dispatch(replace(runtime, flagos=unregistered))
+
+    # An explicit operator selection requires an observed call for every request.
+    monkeypatch.setenv("GRAPHCAST_FLAGGEMS_OPS", "mul,all")
+    log_calls(("mul",))
+    with pytest.raises(RuntimeError, match="not observed.*all"):
+        backend_module.require_complete_flaggems_dispatch(configured_runtime())

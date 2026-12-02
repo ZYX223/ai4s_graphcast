@@ -37,6 +37,7 @@ def source_fingerprint(project):
     paths.extend(project / name for name in (
         "scripts/inference/run_operational_40step_inference.py",
         "scripts/inference/operator_sources.py",
+        "scripts/inference/rollout_adapters.py",
         "configs/flaggems/inference_sources.json",
     ))
     files = {str(path.relative_to(project)): file_sha256(path) for path in paths}

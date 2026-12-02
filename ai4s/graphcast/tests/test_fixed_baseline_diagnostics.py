@@ -283,6 +283,25 @@ def test_cli_batches_runs_and_preserves_detailed_metrics(tmp_path):
                           "--baseline-metadata", str(manifest), "--output-dir", str(output)]) == 2
 
 
+def test_cli_shows_required_and_historical_frontend_hits(tmp_path, capsys):
+    baseline, manifest, run, _ = fixture(tmp_path)
+    path = run / "report.json"
+    report = json.loads(path.read_text())
+    dispatch = report["runtime"]["flaggems_dispatch"]
+    report["runtime"]["chip"] = "810E"
+    dispatch["counts"].update(dict.fromkeys(["fill_scalar_", "mul", "abs", "eq", "ne_scalar", "all", "zero_"], 1))
+    dispatch["counts"]["copy_"] = 0
+    dispatch.update(status="passed", active_coverage="8/8",
+                    historical_dispatch=dict(status="failed_missing_ops", hits=14, total=15,
+                                             missing_ops=["copy_"]))
+    path.write_text(json.dumps(report))
+    assert module().main(["--run-dir", str(run), "--baseline", str(baseline),
+                          "--baseline-metadata", str(manifest), "--output-dir", str(tmp_path / "out")]) == 0
+    output = capsys.readouterr().out
+    assert "required frontend calls=8/8" in output
+    assert "historical frontend calls=14/15" in output and "copy_" in output
+
+
 def test_cli_bad_input_has_nonzero_exit_and_no_false_pass(tmp_path):
     baseline, manifest, run, _ = fixture(tmp_path)
     (run / "prediction.nc").unlink()

@@ -39,13 +39,16 @@ See the [handoff guide](docs/inference-retest.md) for machine configuration, the
 
 ### Inference entry
 
-From the model directory, preview a 40-lead forecast with the same launcher:
+Set the exact model and `"inference_case_file": "rollout.json"` in
+[`machine.json`](configs/inference/retest-machine.example.json). From the model directory:
 
 ```bash
-bash scripts/infer.sh --platform BW1101 --mode rollout --case rollout.json --dry-run
+bash scripts/infer.sh --settings machine.json --dry-run
 ```
 
-Use this case format (paths are relative to the case file):
+The case path is relative to the machine file. Use `--case other.json` to change
+the input for one run. The case's forcing field selects the mode: `forcings` for
+a single forecast, `rollout_forcings` for a multi-step forecast. For example:
 
 ```json
 {"inputs":"inputs.nc","target_template":"target_template.nc","rollout_forcings":"rollout_forcings.nc"}
@@ -63,25 +66,33 @@ single-step forecast retain their existing inputs, worker and Markdown report.
 For the five-platform retest, follow the [inference measurement guide](docs/inference-retest.md) for absolute and H100-relative MFU, final-frame accuracy and paired device coverage.
 
 [Platform defaults](configs/platforms.json) select the operator list by model
-and workload. [TF32 rollout operators](configs/flaggems/graphcast_rollout.yaml)
-include feedback multiplication and backend-specific finite checks. Conditional
-helper overloads must register; their log hits are reported individually.
-The 910C TF32 profile supplies the batch-one, two-dimensional feedback view
-used by the pinned Ascend Mul implementation. The [810E TF32 rollout list](configs/flaggems/810e_rollout.yaml)
-requests the 15 registrations from the [October device audit](../../docs/graphcast-inference-operator-coverage-20261021.md).
-Their implementation files are pinned to the 173 source snapshot. The audit found
-13 of 14 Native operator types fully covered on the historical candidate. Measuring
-coverage for this combination requires its own device trace.
+and workload. All five domestic TF32/HF32 rollout profiles use
+[one operator configuration](configs/flaggems/graphcast_rollout.yaml).
+Start with `ops`, append the backend's ordered list from
+`additional_ops_by_backend` (or `default`), then apply `exclude_ops_by_backend`.
+Every selected operator must register. All five profiles require the same eight
+frontend calls in the rollout log: the seven model operators in `ops` and the
+feedback `mul`. The 810E (`ptg`) profile also checks all 15 registrations for
+historical comparison. This diagnostic uses the same counters, lists missing
+calls and is reported separately from the eight required calls and device coverage.
+The 910C TF32 profile uses a batch-one, two-dimensional view for feedback Mul.
+The 810E order and sources match the [historical candidate](../../docs/graphcast-inference-operator-coverage-20261021.md)
+with implementation files pinned to the 173 snapshot. Its historical device
+coverage was 13 of 14 Native operator types. Current coverage requires a paired device trace.
 To reproduce the seven-operator selection on 173, pass
 `--flaggems-config configs/flaggems/810e_np26_inference.yaml` from the GraphCast directory.
-The 810E Native and FlagGems backends use the same CF-unit forcing time decoder. Both bundled FlagGems TF32 lists also enable model-scoped LayerNorm routing.
+The 810E Native and FlagGems backends use the same CF-unit forcing time decoder. The shared default and seven-operator 810E control both enable model-scoped LayerNorm routing.
+Existing 810E commands that name `810e_rollout.yaml` can use that path as an alias.
 Other precisions default to the ordinary inference list, including its
 810E AddMM exclusion. For a deliberate comparison, pass `--flaggems-config`;
 it replaces the operator selection. Supply the actual implementation tree via
-`--flaggems-source-root` or the machine setting `flaggems_root`.
+`--flaggems-source-root` or the machine setting `flaggems_source_root`.
 
 **Tracing an operator.** In a dry run, inspect
-`platform_selection.requested_operators` and `platform_selection.operator_sources`.
+`platform_selection.requested_operators`, `required_observed_operators` and
+`operator_sources` under the same key. The 810E rollout also lists
+`historical_observed_operators`. After execution, its hit count and missing
+names are in `report.json` under `runtime.flaggems_dispatch.historical_dispatch`.
 The [source catalog](configs/flaggems/inference_sources.json) records upstream
 revisions, project revisions and frozen snapshots by path and SHA-256.
 The rollout report's `runtime.registered_operator_sources` identifies the registered
@@ -283,8 +294,7 @@ Inference and training use independent checked-in profiles:
 
 For smoke and single-step inference, the base profile requests seven operators
 and excludes AddMM on 810E. For the 40-step TF32 retest, the public launcher
-selects a separate rollout profile for each model, including the 810E
-candidate-v2 operator list. See the [rollout source manifest](configs/flaggems/inference_sources.json)
+selects the shared rollout YAML with platform-specific registrations. See the [rollout source manifest](configs/flaggems/inference_sources.json)
 for implementation revisions and [the retest guide](docs/inference-retest.md)
 for device-based coverage. The training profile governs training-forward routing.
 An explicit `GRAPHCAST_FLAGGEMS_OPS` overrides the selected YAML.
@@ -474,7 +484,7 @@ rollout report similarly binds the prediction and optional trajectory hashes.
 
 The formal runner uses one required platform/profile pair. `h100/baseline`
 keeps concatenated edge projection, the configured edge chunks, no full-grid
-fast path and inline `index_add`. `c550`, `bw3000`, `s5000`, `910c` and `810e`
+fast path and inline `index_add`. `c550`, `bw1101`, `s5000`, `910c` and `810e`
 must use `domestic-v1`, which selects factorized edge projection, 131072-edge
 grid2mesh and mesh2grid chunks, the full-grid mesh2grid fast path and inline
 `index_add`. The mapping is identical for FP32 and BF16, and a mismatched pair

@@ -1165,3 +1165,40 @@ def test_np26_forcing_units_decode_and_bad_leads(tmp_path):
     save([6, 18, 24])
     with pytest.raises(ValueError, match="lead times"):
         operational_runner.load_rollout_forcings(path, 2, 6, platform="810e")
+
+
+@pytest.mark.parametrize("platform,precision,flag,expected", [
+    ("810e", "tf32", "np26_compat", "norm"),
+    ("910c", "tf32", "feedback_mul_2d", "feedback"),
+    ("h100", "tf32", None, "default"),
+    ("810e", "tf32", None, "default"),
+    ("910c", "fp32", "feedback_mul_2d", "2D feedback requires"),
+    ("810e", "tf32", "feedback_mul_2d", "2D feedback requires"),
+    ("910c", "tf32", "np26_compat", "NP-26 compatibility requires"),
+    ("810e", "bf16", "np26_compat", "NP-26 compatibility requires"),
+])
+def test_worker_scopes_platform_adapter(monkeypatch, platform, precision, flag, expected):
+    from graphcast_compat.training_layernorm_routing import ModelLayerNormRouting
+
+    args = SimpleNamespace(platform=platform, precision=precision,
+                           feedback_mul_2d=flag == "feedback_mul_2d",
+                           np26_compat=flag == "np26_compat")
+    monkeypatch.setattr(operational_runner, "parse_args", lambda argv: args)
+    observed = []
+    monkeypatch.setattr(operational_runner, "_run", lambda opts, scope: observed.append((opts, scope)))
+    model = operational_runner.GoogleSmallCompatibleModel
+    original_init = model.__init__
+    if "requires" in expected:
+        with pytest.raises(ValueError, match=expected):
+            operational_runner.main([])
+        assert not observed
+    else:
+        operational_runner.main([])
+        [(worker_args, scope)] = observed
+        assert worker_args is args
+        if expected == "norm":
+            assert isinstance(scope, ModelLayerNormRouting)
+        else:
+            assert scope is None
+        assert worker_args.feedback_mul_2d == (expected == "feedback")
+    assert model.__init__ is original_init

@@ -29,6 +29,7 @@ if str(SRC_ROOT) not in sys.path:
 
 sys.path.insert(0, str(GRAPHCAST_ROOT / "scripts"))
 from inference.operator_sources import operator_identity, runtime_sources
+from inference.rollout_adapters import load_rollout_forcings, rollout_adapter
 
 from graphcast_compat import (  # noqa: E402
     GoogleSmallCompatibleModel,
@@ -906,39 +907,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def load_rollout_forcings(path, steps, step_hours, *, platform):
-    """Decode the case on the same lead-time axis for both backends."""
-    if platform != "810e":
-        return xr.open_dataset(path).load()
-
-    # NP-26 forcing time is encoded via CF units. Scope the option to this read.
-    import inspect
-    from xarray.coding.times import CFTimedeltaCoder
-
-    parameters = inspect.signature(CFTimedeltaCoder).parameters
-    options = {"decode_via_units": True, "decode_via_dtype": False}
-    supported = {key: value for key, value in options.items() if key in parameters}
-    decoder = CFTimedeltaCoder(**supported) if supported else True
-    with xr.open_dataset(path, decode_timedelta=decoder) as dataset:
-        forcings = dataset.load()
-    times = np.asarray(forcings.coords["time"].values)
-    expected = np.arange(1, steps + 1) * np.timedelta64(step_hours, "h")
-    if times.dtype.kind != "m" or not np.array_equal(times[:steps], expected):
-        raise ValueError("NP-26 forcing lead times differ from the requested rollout")
-    return forcings
-
-
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    if args.feedback_mul_2d and (args.platform != "910c" or args.precision != "tf32"):
-        raise ValueError("2D feedback requires the 910C TF32 rollout")
-    if args.np26_compat:
-        if args.platform != "810e" or args.precision != "tf32":
-            raise ValueError("NP-26 compatibility requires the 810E TF32 rollout")
-        from graphcast_compat.training_layernorm_routing import ModelLayerNormRouting
-        with ModelLayerNormRouting(model_type=GoogleSmallCompatibleModel) as route:
-            return _run(args, route)
-    return _run(args)
+    with rollout_adapter(args.platform).model_scope(args, GoogleSmallCompatibleModel) as route:
+        return _run(args, route)
 
 
 def _run(args, layernorm_route=None):
@@ -997,7 +969,7 @@ def _run(args, layernorm_route=None):
         expected_profile=model_execution_profile.runtime_backend,
     )
     validate_runtime_platform(args.platform, runtime.profile.name)
-    if args.np26_compat and runtime.flagos.mode != "flaggems":
+    if layernorm_route is not None and runtime.flagos.mode != "flaggems":
         raise ValueError("NP-26 LayerNorm routing requires FlagGems")
     operator_sources = runtime_sources(runtime, os.environ.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"))
     precision_policy = resolve_inference_precision(args.precision)
@@ -1219,7 +1191,7 @@ def _run(args, layernorm_route=None):
                 float32_math_mode=float32_math_mode,
             ),
             "workload": {
-                "forcing_time_decode": "cf_lead_units" if args.platform == "810e" else "xarray_default",
+                "forcing_time_decode": rollout_adapter(args.platform).forcing_time_decode,
                 "steps": measurement.steps,
                 "step_hours": args.step_hours,
                 "warmup_calls": measurement.warmup_calls,

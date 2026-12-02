@@ -3,11 +3,16 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 
 from training.training_platform import PLATFORMS
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+from graphcast_operator_config import resolve_operator_selection
+
 CATALOG = json.loads((ROOT / "configs/platforms.json").read_text())
 MODEL_NAMES = {alias.lower(): name for name, spec in CATALOG["models"].items()
                for alias in (name, *spec.get("aliases", ()))}
@@ -77,13 +82,14 @@ def _bundled_lists(text):
     return data
 
 
-def operators_from_file(path, vendor, *, expected_sha256=None):
+def operator_selection_from_file(path, vendor, *, expected_sha256=None):
     content = path.read_bytes()
     if expected_sha256 is not None and hashlib.sha256(content).hexdigest() != expected_sha256:
         raise ValueError(f"operator config SHA256 mismatch: {path}")
     text = content.decode("utf-8")
-    if path in (default_operator_config("inference"),
-                ROOT / "configs/flaggems/graphcast_rollout.yaml", ROOT / "configs/flaggems/810e_rollout.yaml",
+    if path.resolve() in (default_operator_config("inference"), ROOT / "configs/flaggems/graphcast_training.yaml",
+                ROOT / "configs/flaggems/graphcast_training_full.yaml",
+                ROOT / "configs/flaggems/graphcast_rollout.yaml",
                 ROOT / "configs/flaggems/810e_np26_inference.yaml"):
         data = _bundled_lists(text)
     else:
@@ -98,38 +104,11 @@ def operators_from_file(path, vendor, *, expected_sha256=None):
                 data = yaml.safe_load(text)
             except yaml.YAMLError as error:
                 raise ValueError(str(error)) from error
-    if not isinstance(data, dict):
-        raise ValueError("operator profile must be a mapping")
-    if data.get("version") == 1:
-        variants = data.get("platform_ops", {})
-        if not isinstance(variants, dict):
-            raise ValueError("invalid platform operator lists")
-        if vendor is None and variants:
-            raise ValueError("backend selection is deferred to the worker")
-        ops = variants.get(vendor, data.get("default_ops"))
-        excluded = {}
-    elif data.get("version") == 2:
-        excluded = data.get("exclude_ops_by_backend", {})
-        if vendor is None and excluded:
-            raise ValueError("backend selection is deferred to the worker")
-        ops = data.get("ops")
-    else:
-        raise ValueError("unsupported operator profile version")
-    if not isinstance(ops, list) or not ops or not all(isinstance(op, str) and op.strip() for op in ops):
-        raise ValueError("expected a nonempty operator list")
-    ordered = dict.fromkeys(op.strip() for op in ops)
-    if not isinstance(excluded, dict):
-        raise ValueError("invalid backend exclusions")
-    for name, names in excluded.items():
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("invalid backend name in exclusions")
-        if not isinstance(names, list) or any(not isinstance(op, str) or op.strip() not in ordered for op in names):
-            raise ValueError("invalid excluded operator")
-    omit = {op.strip() for op in excluded.get(vendor, [])}
-    operators = [op for op in ordered if op not in omit]
-    if not operators:
-        raise ValueError("empty operator list after exclusions")
-    return operators
+    return resolve_operator_selection(data, vendor)
+
+
+def operators_from_file(path, vendor, *, expected_sha256=None):
+    return list(operator_selection_from_file(path, vendor, expected_sha256=expected_sha256).requested)
 
 
 def platform_selection(task, plan, *, selected_platform):
@@ -162,6 +141,8 @@ def platform_selection(task, plan, *, selected_platform):
         result["requested_operators"] = list(dict.fromkeys(explicit))
         if task == "inference":
             from inference.operator_sources import expected_sources
+            if plan.get("mode") == "rollout":
+                result["required_observed_operators"] = result["requested_operators"]
             result["operator_sources"] = expected_sources(result["requested_operators"], vendor=vendor)
         return result
     try:
@@ -177,9 +158,14 @@ def platform_selection(task, plan, *, selected_platform):
                 and path == default_operator_config(task, platform, model=plan.get("hardware_model"), mode=default_mode)):
             result["operator_policy"] = task + "-default"
         known_vendor = vendor if platform or vendor == "cpu" else None
-        result["requested_operators"] = operators_from_file(path, known_vendor)
+        selection = operator_selection_from_file(path, known_vendor)
+        result["requested_operators"] = list(selection.requested)
         if task == "inference":
             from inference.operator_sources import expected_sources
+            if plan.get("mode") == "rollout":
+                result["required_observed_operators"] = list(selection.required_observed)
+                if selection.historical_observed:
+                    result["historical_observed_operators"] = list(selection.historical_observed)
             result["operator_sources"] = expected_sources(
                 result["requested_operators"], env.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"), vendor=vendor)
             result["operator_config_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()

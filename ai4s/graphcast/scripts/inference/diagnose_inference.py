@@ -300,7 +300,17 @@ def main(argv: list[str] | None = None) -> int:
             result = {"run_dir": str(run_dir.resolve()), "status": "invalid_inputs",
                       "acceptance_passed": False, "error": str(error), "comparisons": []}
         runs.append(result)
-        print(f"{run_dir.name}: {result['status']}; core coverage={result.get('core_operator_coverage')}")
+        fields = [f"{run_dir.name}: {result['status']}"]
+        dispatch = result.get("runtime", {}).get("flaggems_dispatch", {})
+        if "active_coverage" in dispatch:
+            fields.append(f"required frontend calls={dispatch['active_coverage']}")
+        elif result.get("core_operator_coverage"):
+            fields.append(f"legacy core calls={result['core_operator_coverage']}")
+        if history := dispatch.get("historical_dispatch"):
+            fields.append(f"historical frontend calls={history['hits']}/{history['total']} ({history['status']})")
+            if history["missing_ops"]:
+                fields.append("missing=" + ", ".join(history["missing_ops"]))
+        print("; ".join(fields))
     details = args.output_dir / "details.csv"
     columns = ["run_dir", "reference", "variable", "label", "level_hpa", "relative_error_percent",
                "mae", "rmse", "max_abs", "bias", "reference_mean_abs"]

@@ -735,6 +735,13 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     op_id = "b"*64
     runtime = dict(flagos_mode="flaggems", backend="thead", device="cuda:0",
                    gather_backend="default", operator_identity=op_id, torch_version="fixture")
+    core = ["addmm", "cat", "native_layer_norm", "index_add_", "silu", "index", "add", "mul"]
+    all_ops = core + ["copy_", "fill_scalar_", "abs", "eq", "ne_scalar", "all", "zero_"]
+    counts = dict.fromkeys(all_ops, 1)
+    counts["copy_"] = 0
+    history = dict(status="failed_missing_ops", hits=14, total=15, missing_ops=["copy_"])
+    runtime["flaggems_dispatch"] = dict(status="passed", counts=counts, required_observed_ops=core,
+                                         historical_dispatch=history)
     timing, diagnostics = [], []
     for i, seconds in enumerate((81, 100, 96)):
         directory = tmp_path / f"r{i}"
@@ -767,6 +774,9 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     result = retest.summarize(args)
     assert result["passed"]
     assert result["coverage"]["full_coverage_percent"] == 100
+    for row in result["frontend_dispatch"]:
+        assert row["common"] == dict(status="passed", hits=8, total=8, missing_ops=[])
+        assert row["historical_dispatch"] == history
     perf = result["performance"]
     assert perf["median_e2e_seconds"] == 96
     assert perf["mfu_percent"] == pytest.approx(100 * 28.857094475776 * 40 / 96 / 59.81)
@@ -828,6 +838,29 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     evidence = json.loads(accuracy.read_text())
     evidence["runs"] = diagnostics
     assert not retest.accuracy_rows(evidence, measured)[0]["passed"]
+    # Recount from the same raw counters, even for older/manual reports claiming a pass.
+    report["runtime"]["flaggems_dispatch"]["counts"]["mul"] = 0
+    check = retest.frontend_dispatch([report], "810e")[0]
+    assert check["common"]["missing_ops"] == ["mul"]
+    assert check["common"]["status"] == "failed_missing_ops"
+    legacy = copy.deepcopy(report)
+    legacy["runtime"]["flaggems_dispatch"] = None
+    unknown = retest.frontend_dispatch([legacy], "810e")[0]
+    assert unknown["common"]["status"] == unknown["historical_dispatch"]["status"] == "unverified"
+    # Losing a core call fails acceptance even when the device trace and both other metrics pass.
+    path = timing[-1] / "report.json"
+    path.write_text(json.dumps(report))
+    original_accuracy = json.loads(accuracy.read_text())
+    original_accuracy["runs"][-1]["inputs"]["run_report_sha256"] = coverage.sha256(path)
+    accuracy.write_text(json.dumps(original_accuracy))
+    candidate_manifest.write_text(json.dumps(meta))
+    args.output = tmp_path / "missing-core"
+    failed = retest.summarize(args)
+    assert failed["coverage"]["coverage_passed"] and failed["performance"]["passed"]
+    assert all(row["passed"] for row in failed["accuracy"])
+    assert not failed["passed"]
+    assert failed["frontend_dispatch"][-1]["common"] == check["common"]
+
     report["measurement"]["performance_eligible"] = False
     with pytest.raises(ValueError, match="unprofiled"):
         retest.run_contract(report)

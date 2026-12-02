@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src/graphcast_compat"))
 from operator_coverage import build_report, sha256
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from platform_catalog import PLATFORMS, default_operator_config, operator_selection_from_file, resolve_hardware
+from graphcast_operator_config import frontend_call_check
+
 POLICY = json.loads((ROOT / "configs/inference/rollout_metrics.json").read_text())
 H100 = POLICY["h100_native_reference"]
 
@@ -65,6 +69,23 @@ def run_contract(report, *, h100_native=False):
                     source_sha256=source["project_sha256"])
     require(runtime["operator_identity"] and contract["source_sha256"], "missing code or operator identity")
     return contract, runtime["operator_identity"]
+
+
+def frontend_dispatch(reports, platform):
+    """Recheck each timing run against the shared rollout policy, including older reports."""
+    family, model = resolve_hardware(platform)
+    path = default_operator_config("inference", family, model=model, mode="rollout")
+    selection = operator_selection_from_file(path, PLATFORMS[family][1])
+    rows = []
+    for report in reports:
+        dispatch = report["runtime"].get("flaggems_dispatch")
+        counts = dispatch.get("counts") if isinstance(dispatch, dict) else None
+        row = dict(execution_id=report["execution_id"],
+                   common=frontend_call_check(selection.required_observed, counts))
+        if selection.historical_observed:
+            row["historical_dispatch"] = frontend_call_check(selection.historical_observed, counts)
+        rows.append(row)
+    return rows
 
 
 def timing_result(times, platform, reference):
@@ -162,9 +183,11 @@ def summarize(args):
     accuracy = accuracy_rows(diagnostics, measured)
     performance = timing_result([r["measurement"]["e2e_seconds"] for r in reports], contract["platform"], reference)
     coverage = build_report(args.native, args.flaggems, args.output / "coverage", rules=args.rules)
-    passed = all(row["passed"] for row in accuracy) and performance["passed"] and coverage["coverage_passed"] is True
+    dispatch = frontend_dispatch(reports, contract["platform"])
+    passed = (all(row["common"]["status"] == "passed" for row in dispatch)
+              and all(row["passed"] for row in accuracy) and performance["passed"] and coverage["coverage_passed"] is True)
     result = dict(platform=contract["platform"], model_source_sha256=contract["source_sha256"],
-                  operator_identity=operator, performance=performance, accuracy=accuracy,
+                  operator_identity=operator, performance=performance, accuracy=accuracy, frontend_dispatch=dispatch,
                   accuracy_summary_sha256=sha256(args.accuracy), coverage={key: coverage[key] for key in
                   ("covered_type_count", "denominator_count", "full_coverage_percent", "partial_type_count",
                    "presence_coverage_percent", "acceptance_status", "coverage_passed", "unattributed_kernels")},

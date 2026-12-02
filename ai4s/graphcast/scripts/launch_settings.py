@@ -6,6 +6,13 @@ from platform_catalog import MODEL_NAMES, resolve_hardware
 from training.training_platform import PLATFORMS
 
 
+MACHINE_PATH_ALIASES = {
+    "inference_case": "inference_case_file",
+    "stats": "stats_dir",
+    "flaggems_root": "flaggems_source_root",
+}
+
+
 def add_launch_options(parser):
     parser.add_argument("--settings", type=Path, help="Machine JSON; asset paths are relative to this file")
     parser.add_argument("--platform", type=str.lower, choices=sorted(PLATFORMS.keys() | MODEL_NAMES.keys()),
@@ -35,9 +42,15 @@ def read_path_config(file, path_fields, *, machine=False):
 def machine_settings(args):
     values = {}
     if args.settings:
-        paths = ("flaggems_root", "corpus", "stats", "cache_seed", "diagnostic_runtime",
-                 "initial_checkpoint", "inference_weights")
+        paths = ("corpus", "cache_seed", "diagnostic_runtime", "initial_checkpoint", "inference_weights",
+                 *MACHINE_PATH_ALIASES, *MACHINE_PATH_ALIASES.values())
         values = read_path_config(args.settings, paths, machine=True)
+        for old, current in MACHINE_PATH_ALIASES.items():
+            if old in values:
+                value = values.pop(old)
+                if current in values and values[current] != value:
+                    raise ValueError(f"{args.settings}: conflicting paths for {old} and {current}")
+                values[current] = value
     model = values.get("model")
     if model and model.lower() not in MODEL_NAMES:
         raise ValueError(f"{args.settings}: unknown model {model!r}")

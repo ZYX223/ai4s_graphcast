@@ -17,12 +17,14 @@ import os
 import sys
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import torch
 import yaml
+
+from graphcast_operator_config import OperatorSelection, frontend_call_check, resolve_operator_selection
 
 DEFAULT_FLAGGEMS_CONFIG = (
     Path(__file__).resolve().parents[2] / "configs/flaggems/graphcast_inference.yaml"
@@ -89,6 +91,8 @@ class FlagOSState:
     error: str | None = None
     patched_ops: tuple[str, ...] = ()
     registered_ops: tuple[str, ...] = ()
+    required_observed_ops: tuple[str, ...] | None = None
+    historical_observed_ops: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -100,9 +104,10 @@ class FlagGemsDispatchAudit:
     missing_ops: tuple[str, ...]
     counts: dict[str, int]
     record_path: str
+    historical_observed_ops: tuple[str, ...] = ()
 
     def to_metadata(self) -> dict[str, Any]:
-        return {
+        result = {
             "status": self.status,
             "requested_ops": list(self.requested_ops),
             "required_observed_ops": list(self.required_observed_ops),
@@ -116,6 +121,9 @@ class FlagGemsDispatchAudit:
             "counts": dict(self.counts),
             "record_path": self.record_path,
         }
+        if self.historical_observed_ops:
+            result["historical_dispatch"] = frontend_call_check(self.historical_observed_ops, self.counts)
+        return result
 
 
 @dataclass(frozen=True)
@@ -238,17 +246,13 @@ def require_complete_flaggems_dispatch(
 
     if not runtime.flagos.record_path:
         raise RuntimeError("FlagGems dispatch record path is required for formal runs")
-    required = None
-    config = os.environ.get("GRAPHCAST_FLAGGEMS_CONFIG")
-    if (config and not os.environ.get("GRAPHCAST_FLAGGEMS_OPS")
-            and Path(config).resolve() == DEFAULT_FLAGGEMS_CONFIG.with_name("graphcast_rollout.yaml")):
-        required = tuple(yaml.safe_load(Path(config).read_text())["required_dispatch"])
-    audit = audit_flaggems_dispatch(Path(runtime.flagos.record_path), requested, required)
+    audit = audit_flaggems_dispatch(Path(runtime.flagos.record_path), requested,
+                                    runtime.flagos.required_observed_ops)
     if not audit.status.startswith("passed"):
         raise RuntimeError(
             "FlagGems operators not observed in the model run: " + ", ".join(audit.missing_ops)
         )
-    return audit
+    return replace(audit, historical_observed_ops=runtime.flagos.historical_observed_ops)
 
 
 BACKEND_PROFILES: dict[str, BackendProfile] = {
@@ -579,8 +583,8 @@ def _parse_ops(value: str | None) -> tuple[str, ...]:
     return tuple(dict.fromkeys(op.strip() for op in value.split(",") if op.strip()))
 
 
-def _load_flaggems_ops(config_path: Path, platform: str) -> tuple[str, ...]:
-    """Load the operator allowlist for one physical platform."""
+def _load_flaggems_selection(config_path: Path, platform: str) -> OperatorSelection:
+    """Read registration and dispatch requirements together at startup."""
 
     try:
         config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -589,74 +593,27 @@ def _load_flaggems_ops(config_path: Path, platform: str) -> tuple[str, ...]:
     except yaml.YAMLError as exc:
         raise ValueError(f"invalid FlagGems operator profile: {config_path}: {exc}") from exc
 
-    if not isinstance(config, dict):
-        raise ValueError(f"FlagGems operator profile must be a mapping: {config_path}")
-
-    version = config.get("version")
-    exclusions = None
-    if version == 2:
-        ops = config.get("ops")
-        exclusions = config.get("exclude_ops_by_backend", {})
-        if not isinstance(exclusions, dict):
-            raise ValueError(f"FlagGems exclude_ops_by_backend must be a mapping: {config_path}")
-    elif version == 1:
-        # Training remains on the legacy per-platform schema until its separate
-        # device validation is complete.
-        platform_ops = config.get("platform_ops", {})
-        if not isinstance(platform_ops, dict):
-            raise ValueError(f"FlagGems platform_ops must be a mapping: {config_path}")
-        ops = platform_ops.get(platform, config.get("default_ops"))
-    else:
-        raise ValueError(
-            f"unsupported FlagGems operator profile version {version!r}: {config_path}"
-        )
-    if not isinstance(ops, list) or not ops:
-        raise ValueError(
-            f"FlagGems operator profile has no non-empty list for {platform}: {config_path}"
-        )
-    if any(not isinstance(op, str) or not op.strip() for op in ops):
-        raise ValueError(
-            f"FlagGems operator profile entries must be non-empty strings: {config_path}"
-        )
-    normalized = tuple(dict.fromkeys(op.strip() for op in ops))
-    if exclusions is None:
-        return normalized
-
-    for backend_name, excluded_ops in exclusions.items():
-        if not isinstance(backend_name, str) or not backend_name.strip():
-            raise ValueError(
-                f"FlagGems exclusion backend names must be non-empty strings: {config_path}"
-            )
-        if not isinstance(excluded_ops, list):
-            raise ValueError(
-                f"FlagGems exclusions for {backend_name} must be a list: {config_path}"
-            )
-        for excluded_op in excluded_ops:
-            if not isinstance(excluded_op, str) or not excluded_op.strip():
-                raise ValueError(f"FlagGems exclusions must be non-empty strings: {config_path}")
-            if excluded_op.strip() not in normalized:
-                raise ValueError(
-                    f"FlagGems exclusion {excluded_op!r} for {backend_name} "
-                    f"is not present in shared ops: {config_path}"
-                )
-
-    platform_exclusions = {op.strip() for op in exclusions.get(platform, ())}
-    resolved = tuple(op for op in normalized if op not in platform_exclusions)
-    if not resolved:
-        raise ValueError(f"FlagGems exclusions remove every operator for {platform}: {config_path}")
-    return resolved
+    try:
+        return resolve_operator_selection(config, platform)
+    except ValueError as exc:
+        raise ValueError(f"{config_path}: {exc}") from exc
 
 
-def _resolve_flaggems_ops(profile: BackendProfile) -> tuple[str, ...]:
+def _resolve_flaggems_selection(profile: BackendProfile) -> OperatorSelection:
     explicit_ops = _parse_ops(os.environ.get("GRAPHCAST_FLAGGEMS_OPS"))
     if explicit_ops:
-        return explicit_ops
+        return OperatorSelection(explicit_ops, explicit_ops)
 
     config_path = Path(
         os.environ.get("GRAPHCAST_FLAGGEMS_CONFIG", str(DEFAULT_FLAGGEMS_CONFIG))
     ).expanduser()
     os.environ["GRAPHCAST_FLAGGEMS_CONFIG"] = str(config_path)
-    return _load_flaggems_ops(config_path, profile.name)
+    return _load_flaggems_selection(config_path, profile.name)
+
+
+def _resolve_flaggems_ops(profile: BackendProfile) -> tuple[str, ...]:
+    """Training and release-trace callers only need the registration list."""
+    return _resolve_flaggems_selection(profile).requested
 
 
 def _flagos_mode() -> str:
@@ -915,8 +872,10 @@ def _configure_flagos(profile: BackendProfile) -> FlagOSState:
         ops = _parse_ops(os.environ.get("GRAPHCAST_FLAGGEMS_OPS"))
         return FlagOSState(mode, strict, ops, "disabled", variant=variant)
     if mode == "flaggems":
-        ops = _resolve_flaggems_ops(profile)
-        return _enable_flaggems(profile, ops, strict, variant)
+        selection = _resolve_flaggems_selection(profile)
+        state = _enable_flaggems(profile, selection.requested, strict, variant)
+        return replace(state, required_observed_ops=selection.required_observed,
+                       historical_observed_ops=selection.historical_observed)
 
     ops = _parse_ops(os.environ.get("GRAPHCAST_FLAGGEMS_OPS"))
     message = "FlagTree is planned but not wired into the 25km package yet"
