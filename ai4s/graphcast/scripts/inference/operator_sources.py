@@ -44,10 +44,7 @@ def expected_sources(ops, profile=None, *, vendor=None):
     for op in ops:
         if op in bindings:
             ref, path = bindings[op]
-            pinned = file_reference(ref, path)
-            equivalents = [file_reference(name, path) for name, other in data["references"].items()
-                           if name != ref and other["files"].get(path) == pinned["sha256"]]
-            result[op] = {"status": "pinned", **pinned, "identical_reference_files": equivalents}
+            result[op] = {"status": "pinned", **_pinned_reference(ref, path)}
         else:
             hint = data["unresolved"].get(profile, {}).get(op)
             result[op] = {"status": "resolve_at_runtime",
@@ -55,8 +52,17 @@ def expected_sources(ops, profile=None, *, vendor=None):
             if hint:
                 result[op]["historical_note"] = hint
         if op in implementations:
-            result[op]["implementation_files"] = [file_reference(ref, path) for ref, path in implementations[op]]
+            result[op]["implementation_files"] = [_pinned_reference(ref, path) for ref, path in implementations[op]]
     return result
+
+
+def _pinned_reference(ref, path):
+    pinned = file_reference(ref, path)
+    pinned["identical_reference_files"] = [
+        file_reference(name, path) for name, other in catalog()["references"].items()
+        if name != ref and other["files"].get(path) == pinned["sha256"]
+    ]
+    return pinned
 
 
 def registered_sources(flag_gems, ops, *, profile=None, vendor=None):

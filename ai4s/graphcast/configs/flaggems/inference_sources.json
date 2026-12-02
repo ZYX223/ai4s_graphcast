@@ -5,6 +5,33 @@
     "sha256": "fad4b1c178eb89aa2a6abee15fc8ac6a728f0bb86e8e3c0c9aa562e81f699322"
   },
   "references": {
+    "project-inference-archive-s5000": {
+      "kind": "project_archive",
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "095a531f9a1ec58de6f2ada19ac945f1a1ed2cd0",
+      "prefix": "patches/flaggems/wip-graphcast-inference-snapshot-ops/s5000/files/",
+      "files": {
+        "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py": "b842bffa001f2b8e0d1052bca31dcff47e87045057d7fecd8aecc2d32d7a4281"
+      }
+    },
+    "project-inference-archive-910c": {
+      "kind": "project_archive",
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "095a531f9a1ec58de6f2ada19ac945f1a1ed2cd0",
+      "prefix": "patches/flaggems/wip-graphcast-inference-snapshot-ops/910c/files/",
+      "files": {
+        "src/flag_gems/runtime/backend/_ascend/ops/index_add.py": "0b21c5143d56712b6a4acb946532656970b761f04b79a9bebf7ba9b0aef0ca04"
+      }
+    },
+    "project-inference-archive-810e-173": {
+      "kind": "project_archive",
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "095a531f9a1ec58de6f2ada19ac945f1a1ed2cd0",
+      "prefix": "patches/flaggems/wip-graphcast-inference-snapshot-ops/810e-173/files/",
+      "files": {
+        "src/flag_gems/ops/addmm.py": "411863b6552d988f654f1306f103cee1969c1335ba84176a20c2fe66e9db75a9"
+      }
+    },
     "upstream-5.3.5": {
       "repository": "https://github.com/flagos-ai/FlagGems",
       "commit": "a7620cc191a0b42e040194622c5758b22a7a25dc",
@@ -48,6 +75,24 @@
       },
       "kind": "official"
     },
+    "project-metax-addmm-f04db4f": {
+      "kind": "project_patch",
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "f04db4f82152dda8d47acb88268b6e6107fbe10c",
+      "prefix": "patches/flaggems/wip-addmm/files/",
+      "files": {
+        "src/flag_gems/runtime/backend/_metax/ops/addmm.py": "f5e80dd32c199d93ac1dfbfccb23ce4f641434be9c78271d862b59a0b08b317c"
+      }
+    },
+    "project-inference-v535-d77b3b6": {
+      "kind": "project_patch",
+      "repository": "https://github.com/flagos-adaptation-lab/flagos-common",
+      "commit": "d77b3b657559d38df11f029694c0bd617068bc37",
+      "prefix": "patches/flaggems/wip-graphcast-inference-v535/files/",
+      "files": {
+        "src/flag_gems/runtime/backend/_metax/ops/index_add.py": "877be585b7932f042e9bf636906631cb2ff80c77b18409a211be37e239019964"
+      }
+    },
     "upstream-ascend-mul": {
       "repository": "https://github.com/flagos-ai/FlagGems",
       "commit": "367d19367880eaf8843449abe11db4cfb7d47e03",
@@ -80,6 +125,10 @@
       "commit": "6ed2f39071ef85db26b7e64f0652a162f434959c",
       "prefix": "",
       "files": {
+        "src/flag_gems/ops/copy.py": "7bffb1675c120a6293e3e057325520db911494cfd7aeb1abcf25ff0cde3ce5a2",
+        "src/flag_gems/ops/fill.py": "842c4f86c00fc36d9839f0aba9756542c0fe922c8780c6c7f6b39b407be5a37f",
+        "src/flag_gems/ops/mul.py": "df1d9068fbe35596b74bad406446b39901deb6777e2439cc09bb2b6d1de0f348",
+        "src/flag_gems/ops/all.py": "d015b94c112bcc9f66bdc3e4268f02b4e7ca9d5b6b407314e9f90c42ef71794a",
         "src/flag_gems/ops/native_layer_norm.py": "7917832a4671a01df5902e112fd4556593c875a404412c2148b906eb0d067d10",
         "src/flag_gems/runtime/backend/_metax/ops/silu.py": "21d42e0b2cff6af4be7ba53287655fba2026b979c299d682dc5c69d20bd2d226",
         "src/flag_gems/ops/cat.py": "0ccc55b9dac8a171ffcf2c51d5ceffa32a0ae43896db22b49007b3f9bb302ee6",
@@ -101,6 +150,8 @@
     },
     "810e-source-rows": {
       "snapshot": "training-index-rows-r1-20261102-attempt002/source-rows",
+      "manifest_file": "retest-source-manifest.json",
+      "manifest_sha256": "6cf9136492a2577d6acb3381ff5173345540f7939e2b70ecf7d7c2cc7c912974",
       "evidence": "ptg-173-inference-v2-evidence/infer40-002/round-001/actual-imports.json",
       "files": {
         "src/flag_gems/ops/copy.py": "7bffb1675c120a6293e3e057325520db911494cfd7aeb1abcf25ff0cde3ce5a2",

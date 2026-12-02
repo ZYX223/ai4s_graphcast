@@ -245,3 +245,23 @@ def test_peak_override_is_precision_specific(tmp_path):
         assert launch(tmp_path, "810e", "--peak-tflops-per-device", peak).returncode != 0
     cmd = json.loads(launch(tmp_path, "810e", "--precision", "fp32", "--peak-tflops-per-device", "11").stdout)["launch_command"]
     assert float(cmd[cmd.index("--peak-tflops-per-device")+1]) == 11
+
+
+@pytest.mark.parametrize("model", ["S5000", "C550", "910C", "BW1101", "810e"])
+def test_rollout_pinned_operator_files_have_repository_sources(tmp_path, model):
+    response = launch(tmp_path, model)
+    assert response.returncode == 0, response.stderr
+    rows = json.loads(response.stdout)["platform_selection"]["operator_sources"]
+    for op, binding in rows.items():
+        pins = list(binding.get("implementation_files", ()))
+        if binding["status"] == "pinned":
+            pins.append(binding)
+        else:
+            assert (model, op) == ("910C", "index") and pins
+        for pin in pins:
+            assert any(
+                copy.get("url") and len(copy["commit"]) == 40
+                and "/blob/" + copy["commit"] + "/" in copy["url"]
+                and copy["sha256"] == pin["sha256"] and copy["path"] == pin["path"]
+                for copy in (pin, *pin.get("identical_reference_files", ()))
+            ), (model, op, pin["path"])
