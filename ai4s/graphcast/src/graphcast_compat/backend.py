@@ -828,6 +828,9 @@ def _enable_flaggems(
         if not hasattr(flag_gems, "only_enable"):
             raise RuntimeError("the selected FlagGems runtime does not provide only_enable")
         flag_gems.only_enable(include=list(ops), **record_kwargs)
+        if os.environ.get("GRAPHCAST_OPERATOR_LOCK_FILE"):
+            from graphcast_operator_guard import verify_loaded_modules
+            verify_loaded_modules(os.environ, sys.modules)
         status = "enabled_only_enable"
 
         _bind_flaggems_record_loggers(flag_gems, ops)

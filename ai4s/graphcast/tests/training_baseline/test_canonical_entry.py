@@ -58,6 +58,8 @@ def test_topology_maps_local_microbatch_to_canonical_global_batch(mp, dp):
     ("--dp", "2", "--global-batch-size", "3"),
     ("--global-batch-size", "6", "--dp", "2", "--micro-batch-size", "2"),
     ("--curriculum-updates", "12"),
+    ("--warmup-updates", "1000", "--one-step-updates", "299000", "--curriculum-updates", "11000"),
+    ("--max-updates", "39"),
     ("--device-type", "npu", "--platform", "hygon"),
     ("--peak-tflops-per-device", "nan"),
     ("--peak-tflops-per-device", "100"),
@@ -93,7 +95,7 @@ def test_mesh_projection_experiment_is_opt_in_and_forwarded_to_engine():
 
 
 @pytest.mark.parametrize("platform,label,backend", [
-    ("hygon", "Hygon BW3000", "hygon"),
+    ("hygon", "Hygon", "hygon"),
     ("metax", "MetaX C550", "metax"),
     ("thead", "T-Head PPU-ZW810E", "ptg"),
 ])
@@ -219,7 +221,7 @@ def test_formal_entry_keeps_prepared_flaggems_source_paths(variable, tmp_path):
 
 @pytest.mark.parametrize("dp,local_micro,global_micro,accumulation", [(1, 1, 1, 16), (1, 2, 2, 8), (2, 1, 2, 8), (2, 2, 4, 4)])
 def test_explicit_per_rank_microbatch_preserves_effective_batch(dp, local_micro, global_micro, accumulation):
-    result = run("--device-type", "npu", "--dp", str(dp),
+    result = run("--device-type", "npu", "--mp", "2", "--dp", str(dp),
                  "--global-batch-size", "16", "--micro-batch-size-per-rank", str(local_micro))
     assert result.returncode == 0, result.stderr
     row = json.loads(result.stdout)

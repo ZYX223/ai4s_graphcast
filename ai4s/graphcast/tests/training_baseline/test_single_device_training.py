@@ -56,6 +56,12 @@ def test_single_device_recipe_reaches_engine_without_platform_drift(platform, vi
         grid2mesh_stage_checkpoint="enabled", mesh2grid_stage_checkpoint="enabled",
         single_step_rollout_checkpoint="enabled",
     )
+    if platform in ("h100", "thead"):
+        # Both archived formal commands used these chunk sizes and staged graph inputs.
+        expected.update(edge_chunk_size=131072, mesh_edge_chunk_size=524288,
+                        grid_node_chunk_size=16384, mesh2grid_stage_checkpoint="disabled")
+        assert (args.seed, args.edge_gather_group_size, args.resident_training_inputs) == (27, 4, "enabled")
+        assert args.init_mode == "checkpoint"
     for key, value in expected.items():
         assert row["execution"][key] == value, key
         assert getattr(args, key) == value, key

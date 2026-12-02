@@ -25,14 +25,16 @@ def test_public_contract_is_accepted_by_actual_source_parser():
             native = runner_module.parse_args(metadata["engine_argv"])
             schedule, _ = runner_module.resolve_training_schedule(native)
             assert schedule.to_dict() == metadata["schedule"]
-            assert schedule.value_for_update(300000).rollout_steps == 2
+            assert schedule.total_updates == 38
+            rollouts = [schedule.value_for_update(i).rollout_steps for i in range(38)]
+            assert rollouts == [1] * 16 + [r for r in range(2, 13) for _ in range(2)]
 
 
 def test_source_batch_aliases_keep_global_units_and_schedule_identity():
     module = runner()
     import run_training
     contract = run_training.resolve_contract(run_training.parser().parse_args([
-        "--device-type", "npu", "--dp", "2", "--global-batch-size", "16", "--micro-batch-size", "2",
+        "--device-type", "npu", "--mp", "4", "--dp", "2", "--global-batch-size", "16", "--micro-batch-size", "2",
     ]))
     # Strip either spelling so this test runs against both old and new adapters.
     batch_flags = {"--batch-size", "--micro-batch-size", "--global-batch-size", "--global-micro-batch-size"}

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -13,7 +16,8 @@ GRAPHCAST_ROOT = Path(__file__).resolve().parents[1]
 if str(GRAPHCAST_ROOT) not in sys.path:
     sys.path.insert(0, str(GRAPHCAST_ROOT))
 
-from tools.prepare_flaggems_runtime import PreparationError, prepare_runtime  # noqa: E402
+from tools import prepare_flaggems_runtime  # noqa: E402
+from tools.prepare_flaggems_runtime import PreparationError, prepare_pinned_recipe, prepare_runtime  # noqa: E402
 
 COMMON_BRANCH = "zyx/flaggems-op-prcheck"
 
@@ -53,6 +57,84 @@ def _init_repo(path: Path, branch: str) -> None:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("alter_published_bytes", [False, True])
+def test_pinned_training_overlay_uses_commit_and_rejects_drift(tmp_path, monkeypatch, alter_published_bytes):
+    repo = tmp_path / "repo"
+    _init_repo(repo, "main")
+    mm = "src/flag_gems/mm.py"
+    base = "src/flag_gems/base.py"
+    _write(repo / base, "base = 1\n")
+    rev = _commit(repo, "base")
+    file = repo / "overlay" / mm
+    _write(file, "optimized = 1\n")
+    records = {base: _sha256(repo / base), mm: _sha256(file)}
+    _write(repo / "manifest.json", json.dumps(records))
+    if alter_published_bytes:
+        _write(file, "optimized = 2\n")
+    ref = _commit(repo, "overlay")
+    _write(file, "dirty = True\n")
+    url = repo.as_uri() + ".git"
+    policy = dict(accepted_manifest_sha256=_sha256(repo / "manifest.json"), files=2,
+                  source_provenance=dict(base=dict(repository=url, commit=rev, matching_files=1),
+                                         overlays=[dict(repository=url, commit=ref, snapshot="overlay",
+                                                        manifest="manifest.json", files=[mm])]))
+    monkeypatch.setattr(prepare_flaggems_runtime, "_training_checks",
+                        lambda: SimpleNamespace(load_profile=lambda _: ({}, policy)))
+    out = tmp_path / "built"
+    if alter_published_bytes:
+        with pytest.raises(PreparationError, match="source SHA256 mismatch"):
+            prepare_pinned_recipe("s5000-0e8", tmp_path, out, True)
+        assert not out.exists()
+    else:
+        prepare_pinned_recipe("s5000-0e8", tmp_path, out, True)
+        assert _sha256(out / mm) == records[mm]
+        assert _sha256(out / base) == records[base]
+        assert (out / "retest-source-manifest.json").read_bytes() == (repo / "manifest.json").read_bytes()
+
+
+def test_pinned_recipe_fetches_each_commit_in_empty_cache_and_replays_offline(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    _init_repo(source, "main")
+    _write(source / "base.py", "original\n")
+    base = _commit(source, "base")
+    _write(source / "base.py", "later base\n")
+    _write(source / "patch.py", "original patch\n")
+    overlay = _commit(source, "overlay")
+    records = {"base.py": hashlib.sha256(b"original\n").hexdigest(), "patch.py": _sha256(source / "patch.py")}
+    common = tmp_path / "common"
+    _init_repo(common, "main")
+    _write(common / "manifest.json", json.dumps(records))
+    lock = _commit(common, "manifest")
+    policy = dict(accepted_manifest_sha256=_sha256(common / "manifest.json"), files=2,
+        source_provenance=dict(base=dict(repository=source.as_uri(), commit=base, matching_files=1),
+            overlays=[dict(repository=source.as_uri(), commit=overlay, files=["patch.py"]),
+                      dict(repository=common.as_uri(), commit=lock, manifest="manifest.json", files=[])]))
+    monkeypatch.setattr(prepare_flaggems_runtime, "_training_checks",
+                        lambda: SimpleNamespace(load_profile=lambda _: ({}, policy)))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    # Pre-existing shallow developer checkout lacks the base. Its HEAD and edits must survive fetching.
+    _git(cache, "clone", "--depth=1", source.as_uri(), "source")
+    _write(cache / "source" / "patch.py", "developer edit\n")
+    original_status = _git(cache / "source", "status", "--porcelain")
+    with pytest.raises(PreparationError, match="offline"):
+        prepare_pinned_recipe("s5000-0e8", cache, tmp_path / "missing", offline=True)
+    assert not (tmp_path / "missing").exists()
+    # Concurrent first writers share the initially empty immutable cache.
+    def run(i):
+        return prepare_pinned_recipe("s5000-0e8", cache, tmp_path / f"online-{i}", offline=False)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        results = list(workers.map(run, [0, 1]))
+    assert all(Path(result["destination"], "base.py").read_text() == "original\n" for result in results)
+    assert _git(cache / "source", "status", "--porcelain") == original_status
+    assert _git(cache / "source", "rev-parse", "HEAD") == overlay
+    source.rename(tmp_path / "unavailable-source")
+    common.rename(tmp_path / "unavailable-common")
+    out = tmp_path / "offline"
+    prepare_pinned_recipe("s5000-0e8", cache, out, offline=True)
+    assert {name: _sha256(out / name) for name in records} == records
 
 
 def _write_overlay(common: Path, name: str, files: dict[str, str]) -> None:
@@ -152,6 +234,37 @@ def test_first_prepare_builds_matched_official_and_internal_trees(
     assert "FLAGGEMS_OVERLAYS=op-a" in provenance
     assert f"FLAGGEMS_OFFICIAL_SOURCE_ROOT={destination.resolve()}/official/FlagGems" in provenance
     assert f"FLAGGEMS_INTERNAL_SOURCE_ROOT={destination.resolve()}/internal/FlagGems" in provenance
+
+
+def test_cli_runtime_lock_replays_full_commits_after_branches_advance(runtime_repositories, tmp_path):
+    repos = runtime_repositories
+    first = _prepare(repos)
+    recorded = repos["dest"] / "runtime-lock.json"
+    locked = json.loads(recorded.read_text())
+    assert locked["common"]["commit"] == first["common_commit"]
+    assert locked["upstream"]["commit"] == first["upstream_commit"]
+    _write(repos["upstream"] / "src/flag_gems/ops/base.py", "BASE = 99\n")
+    _commit(repos["upstream"], "advance upstream")
+    _write_overlay(repos["common"], "op-a", {"src/flag_gems/ops/a.py": "A = 99\n"})
+    _commit(repos["common"], "advance common")
+    out = tmp_path / "locked-runtime"
+    command = [sys.executable, str(GRAPHCAST_ROOT / "tools/prepare_flaggems_runtime.py"),
+               "--runtime-lock", str(recorded), "--cache-root", str(tmp_path / "new-cache"),
+               "--destination", str(out)]
+    subprocess.run(command, check=True, capture_output=True, text=True)
+    assert (out / "official/FlagGems/src/flag_gems/ops/base.py").read_text() == "BASE = 1\n"
+    assert (out / "internal/FlagGems/src/flag_gems/ops/a.py").read_text() == "A = 1\n"
+    assert (out / "runtime-lock.json").read_bytes() == recorded.read_bytes()
+    shutil.rmtree(repos["common"])
+    shutil.rmtree(repos["upstream"])
+    subprocess.run(command + ["--offline"], check=True, capture_output=True, text=True)
+    for invalid in ("master", first["upstream_commit"][:8], "0" * 40):
+        locked["upstream"]["commit"] = invalid
+        recorded.write_text(json.dumps(locked))
+        result = subprocess.run(command + ["--offline"], capture_output=True, text=True)
+        assert result.returncode == 2
+        assert "Traceback" not in result.stderr
+        assert (out / "official/FlagGems/src/flag_gems/ops/base.py").read_text() == "BASE = 1\n"
 
 
 def test_online_prepare_fetches_new_remote_commits(

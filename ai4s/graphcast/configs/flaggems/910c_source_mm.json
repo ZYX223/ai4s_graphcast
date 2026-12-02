@@ -1,0 +1,81 @@
+{
+  "source_provenance": {
+    "base": {
+      "repository": "https://github.com/flagos-ai/FlagGems.git",
+      "tag": "v5.4.0",
+      "commit": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "matching_files": 2964
+    },
+    "overlays": [
+      {
+        "repository": "https://github.com/flagos-adaptation-lab/flagos-graphcast-adaptation.git",
+        "commit": "9569bdbcdc48a641cdc68c133305cd159a9c3065",
+        "snapshot": "patches/flaggems/v1/overlay",
+        "files": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ]
+      },
+      {
+        "repository": "https://github.com/flagos-ai/FlagGems.git",
+        "commit": "7f97e605a179b3017326f981f0da9e59e49e4df4",
+        "files": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_ascend/heuristics_config_utils.py",
+          "src/flag_gems/runtime/backend/_ascend/tune_configs.yaml"
+        ]
+      },
+      {
+        "repository": "https://github.com/flagos-adaptation-lab/flagos-common.git",
+        "commit": "f2a276f3741026f1234574f3beccde55c5bb5f8c",
+        "snapshot": "patches/flaggems/wip-index-select-ascend-rows/files",
+        "files": [
+          "src/flag_gems/runtime/backend/_ascend/ops/index_select.py"
+        ]
+      },
+      {
+        "repository": "https://github.com/flagos-adaptation-lab/flagos-common.git",
+        "commit": "9a2d2ff91649bd49e4dd39c46f99823103591e27",
+        "snapshot": "patches/flaggems/wip-ascend-910c-training-source-mm/files",
+        "manifest": "patches/flaggems/wip-ascend-910c-training-source-mm/retest-source-manifest.json",
+        "files": [
+          "src/flag_gems/ops/mul.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/cat.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/index_put.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/utils/libentry.py"
+        ]
+      }
+    ]
+  },
+  "operator_config": "configs/flaggems/graphcast_training_full.yaml",
+  "operator_config_sha256": "edfa15d619a4c43672af9613a319dd124c69e189d57d87d55e7150e273a343ed",
+  "accepted_manifest_sha256": "aba8ba04e45b14d2720620cda14524ffba5743b006a37b6d395d257805391dc8",
+  "files": 2985,
+  "device_name": "Ascend910_9382",
+  "operator_imports": {
+    "layer_norm_backward": {
+      "file": "src/flag_gems/ops/layernorm.py",
+      "sha256": "78ff9b1465ba3af3aa68713abc8789e9869305b1a3e923b7f17e248297ee188a"
+    },
+    "mm": {
+      "file": "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+      "sha256": "04856738390c48eac5ffcc8a7aaf6b4f941d2181222cb6bafc789654647ac493"
+    }
+  },
+  "scoped_operators": {
+    "copy": [
+      "copy_"
+    ]
+  }
+}

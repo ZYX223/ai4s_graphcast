@@ -7,17 +7,34 @@ import importlib.util
 import json
 import math
 import os
-import subprocess
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from training_platform import PLATFORMS, platform_policy
+from platform_catalog import default_operator_config, platform_selection, training_cli_modes
+from launch_settings import add_launch_options
+from operator_release import bind_release, fingerprint, training_sources, graphcast_checkout
+from training.training_platform import PLATFORMS, platform_policy
+from training_profile import (
+    FORMAL38, PROFILES, TrainingArgumentParser, validate_profile_arguments,
+)
+from training_runners import select_training_runner
 
 
 def parser():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = TrainingArgumentParser(description=__doc__, allow_abbrev=False)
+    add_launch_options(p)
+    locks = p.add_mutually_exclusive_group()
+    locks.add_argument("--operator-lock", type=Path, help="Check an exported operator release before launch")
+    locks.add_argument("--write-operator-lock", type=Path, help="Verify and export this release without launching")
+    p.add_argument("--mode", choices=training_cli_modes(), default="train",
+                   help="Training course, R1/R6/R12 timing, or independent device coverage (recipe dependent)")
+    p.add_argument("--training-profile", "--recipe", choices=tuple(PROFILES),
+                   help="Select a pinned operator recipe for comparison")
+    p.add_argument("--diagnostic-runtime", type=Path, help="Frozen runtime package directory for recipes that require it")
+    p.add_argument("--check-profile", action="store_true", help="Read-only CPU source/input preflight; do not start training")
     p.add_argument("--config", default=str(ROOT / "configs/inference/google_graphcast_operational_25km.yaml"))
     p.add_argument("--corpus")
     p.add_argument("--stats")
@@ -27,9 +44,10 @@ def parser():
     p.add_argument("--output-dir", default="training-output")
     p.add_argument("--device-type", choices=("cuda", "npu", "musa"), default=None)
     p.add_argument("--devices", help="All contiguous logical device indices, e.g. 0,1,2,3")
-    p.add_argument("--mp", type=int, default=4)
+    p.add_argument("--mp", type=int, default=1,
+                   help="Devices per model replica (default: 1; use 2 or 4 explicitly for multi-device training)")
     p.add_argument("--dp", type=int, default=1)
-    p.add_argument("--global-batch-size", type=int, default=16)
+    p.add_argument("--global-batch-size", type=int, default=FORMAL38["arguments"]["global_batch_size"])
     microbatch = p.add_mutually_exclusive_group()
     microbatch.add_argument("--micro-batch-size-per-rank", type=int, default=1,
                            help="Samples per DP rank per forward/backward")
@@ -38,14 +56,12 @@ def parser():
                            help="Compatibility alias for --micro-batch-size-per-rank")
     p.add_argument("--precision", choices=("fp32",), default="fp32", help="Parameter/activation/loss storage")
     p.add_argument("--tensor-core", choices=("enabled", "disabled"), default="enabled")
-    p.add_argument("--backend", choices=("native", "flaggems"), default="native")
-    p.add_argument("--flaggems-config", default=str(ROOT / "configs/flaggems/graphcast_training.yaml"))
+    p.add_argument("--flaggems-config", help="Explicit training allowlist; overrides automatic platform operators")
     p.add_argument("--flaggems-ops", default=None, help="Optional explicit training allowlist override")
     p.add_argument("--flaggems-variant", choices=("installed", "official", "internal"), default="installed")
-    p.add_argument("--platform", choices=tuple(PLATFORMS), default=os.environ.get("GRAPHCAST_PLATFORM"))
-    p.add_argument("--physical-devices", help="Physical cards to expose, in stage order")
-    for phase, count in (("warmup", 1000), ("one-step", 299000), ("curriculum", 11000)):
-        p.add_argument(f"--{phase}-updates", type=int, default=count)
+    for phase in ("warmup", "one-step", "curriculum"):
+        count = FORMAL38["arguments"][phase.replace("-", "_") + "_updates"]
+        p.add_argument(f"--{phase}-updates", type=int, default=count, help=argparse.SUPPRESS)
     p.add_argument("--max-updates", type=int, help="Stop at this absolute optimizer step; does not change schedule identity")
     p.add_argument("--checkpoint-every", type=int, default=20)
     for name in ("mesh-split-step", "edge-chunk-size", "grid-node-chunk-size", "mesh-edge-chunk-size", "loss-grid-chunk-size"):
@@ -71,12 +87,25 @@ def parser():
     p.add_argument("--peak-tflops-per-device", type=float, default=0.)
     p.add_argument("--peak-tflops-source", default="unavailable")
     p.add_argument("--profile-hotspots", action="store_true")
-    p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--seed", type=int, default=FORMAL38["arguments"]["seed"])
     return p
 
 
 def resolve_contract(args):
+    """Return the launch contract for validation tools that use the Python entry."""
+    contract, _ = plan_training(args)
+    return contract
+
+
+def plan_training(args):
+    settings = args.machine
+    if args.backend == "flaggems" and not args.flaggems_source_root:
+        args.flaggems_source_root = settings.get("training_flaggems_source_root") or settings.get("flaggems_source_root")
+    args.corpus = args.corpus or settings.get("corpus")
+    args.stats = args.stats or settings.get("stats_dir")
+    if not args.resume_checkpoint and not args.pretrained_checkpoint:
+        args.pretrained_checkpoint = settings.get("initial_checkpoint")
+    profile_data = validate_profile_arguments(args) if args.training_profile else ()
     if args.edge_gather_group_size < 1:
         raise ValueError("edge_gather_group_size must be positive")
     if args.resident_training_inputs == "enabled" and args.mp != 1:
@@ -92,8 +121,11 @@ def resolve_contract(args):
     if args.global_batch_size % global_micro_batch_size:
         raise ValueError("global batch size must be divisible by DP * local micro-batch size")
     gradient_accumulation_steps = args.global_batch_size // global_micro_batch_size
-    if args.curriculum_updates % 11:
-        raise ValueError("curriculum-updates must be divisible by 11")
+    for field in ("warmup_updates", "one_step_updates", "curriculum_updates"):
+        if getattr(args, field) != FORMAL38["arguments"][field]:
+            raise ValueError("the public training course requires 6 warmup, 10 one-step and 22 curriculum updates")
+    if args.max_updates is not None and args.max_updates > FORMAL38["default_max_updates"]:
+        raise ValueError("--max-updates exceeds the 38-update course")
     if not math.isfinite(args.peak_tflops_per_device) or args.peak_tflops_per_device < 0:
         raise ValueError("peak must be finite and non-negative")
     if args.peak_tflops_per_device > 0 and args.peak_tflops_source in ("", "unknown", "unavailable"):
@@ -102,12 +134,19 @@ def resolve_contract(args):
     if args.devices and [int(i) for i in args.devices.split(",")] != devices:
         raise ValueError("--devices must be contiguous logical indices starting at zero")
     execution, env = platform_policy(args)
+    if args.hardware_model and args.hardware_model.lower() not in env["GRAPHCAST_PLATFORM_LABEL"].lower():
+        env["GRAPHCAST_PLATFORM_LABEL"] = args.hardware_model
+    platform = env["GRAPHCAST_PLATFORM"]
+    mode, runner = select_training_runner(args, platform)
+    if runner.accepts_diagnostic_runtime and not args.diagnostic_runtime and settings.get("diagnostic_runtime"):
+        args.diagnostic_runtime = (Path(settings["diagnostic_runtime"])
+                                   / profile_data[0].get("runtime_relative_to_writeback", "."))
     for key, value in execution.items():
         if isinstance(value, (float, int)) and (not math.isfinite(value) or value < 0):
             raise ValueError(key + " must be finite and non-negative")
     env.update(GRAPHCAST_FLAGOS_MODE="off" if args.backend == "native" else "flaggems",
         FLAGOS_REPLACE="0" if args.backend == "native" else "1",
-        GRAPHCAST_FLAGGEMS_CONFIG=args.flaggems_config,
+        GRAPHCAST_FLAGGEMS_CONFIG=args.flaggems_config or str(default_operator_config("training", platform)),
         GRAPHCAST_FLAGGEMS_OPS=args.flaggems_ops or "",
         GRAPHCAST_FLAGGEMS_VARIANT=args.flaggems_variant, GRAPHCAST_STRICT_FLAGOS="1")
     # Direct standalone import avoids Torch/data through the package initializer.
@@ -120,11 +159,16 @@ def resolve_contract(args):
         phase["updates"] = count
     raw["phases"][2]["rollout"]["every_updates"] = args.curriculum_updates // 11
     schedule = module.TrainingSchedule.from_dict(raw)
+    initial_checkpoint = args.pretrained_checkpoint
+    if (args.training_profile or args.reference_execution) and not args.resume_checkpoint and not initial_checkpoint:
+        # Preview the required initialization honestly; real preflight rejects
+        # absent assets before this placeholder can reach the training engine.
+        initial_checkpoint = "<initial-checkpoint>"
     values = dict(config=args.config, stats_dir=args.stats or "<stats>", corpus_manifest=args.corpus or "<corpus>",
         dataset_kind="era5", training_stage="era5_pretrain", global_batch_size=args.global_batch_size,
         global_micro_batch_size=global_micro_batch_size, data_parallel_replicas=args.dp, mp_devices_per_replica=args.mp,
         rollout_steps=12, rollout_checkpoint_segments=12, tensor_core=args.tensor_core, precision="fp32",
-        init_mode="checkpoint" if args.pretrained_checkpoint else "random", schedule_recipe="official_2_to_12",
+        init_mode="checkpoint" if initial_checkpoint or args.resume_checkpoint else "random", schedule_recipe="official_2_to_12",
         warmup_updates=args.warmup_updates, training_updates=args.one_step_updates, updates=args.curriculum_updates,
         run_dir=args.output_dir, save_checkpoint=str(Path(args.output_dir) / "final_checkpoint.pt"),
         checkpoint_every_steps=args.checkpoint_every, stop_after_global_step=args.max_updates or 0,
@@ -132,10 +176,11 @@ def resolve_contract(args):
         peak_tflops_source=args.peak_tflops_source, training_start=args.training_start, training_end=args.training_end,
         edge_gather_group_size=args.edge_gather_group_size,
         resident_training_inputs=args.resident_training_inputs, **execution)
+    sampling = runner.configure_sampling(args, values) if runner.configure_sampling else None
     argv = [item for key, value in values.items() for item in ("--" + key.replace("_", "-"), str(value))]
     argv += ["--formal", "--activation-checkpoint"]
-    if args.pretrained_checkpoint:
-        argv += ["--init-checkpoint", args.pretrained_checkpoint, "--allow-pretrained-era5-init"]
+    if initial_checkpoint:
+        argv += ["--init-checkpoint", initial_checkpoint, "--allow-pretrained-era5-init"]
     if args.resume_checkpoint:
         argv += ["--resume-training-checkpoint", args.resume_checkpoint]
     if args.profile_hotspots:
@@ -144,7 +189,7 @@ def resolve_contract(args):
     if "RANK" not in os.environ:
         command += ["-m", "torch.distributed.run", "--standalone", "--nproc-per-node", str(args.dp)]
     command += [str(Path(__file__).with_name("run_official_epoch_training.py"))] + argv
-    return dict(mp=args.mp, dp=args.dp, rank_device_groups=[devices[r * args.mp:(r + 1) * args.mp] for r in range(args.dp)],
+    contract = dict(mp=args.mp, dp=args.dp, rank_device_groups=[devices[r * args.mp:(r + 1) * args.mp] for r in range(args.dp)],
         global_batch_size=args.global_batch_size, local_batch_size=args.global_batch_size // args.dp,
         micro_batch_size_per_rank=args.micro_batch_size_per_rank,
         global_micro_batch_size=global_micro_batch_size,
@@ -155,30 +200,46 @@ def resolve_contract(args):
         requested_precision="tf32_hf32" if args.tensor_core == "enabled" else "ieee_fp32",
         resolved_precision="unverified", requested_backend=args.backend, resolved_backend="unverified",
         forward_backward_coverage="unverified", training_mfu=None, schedule=schedule.to_dict(), schedule_digest=schedule.digest,
-        stop_at_update=min(args.max_updates or schedule.total_updates, schedule.total_updates),
+        stop_at_update=min(values["stop_after_global_step"] or schedule.total_updates, schedule.total_updates),
         epoch_policy="trajectory_with_replacement_per_optimizer_update", execution=execution, environment=env,
         engine_argv=argv, launch_command=command)
+    contract = runner.configure_worker(args, contract, *profile_data)
+    contract.update(mode=mode, platform=platform, hardware_model=args.hardware_model,
+                    device_mask=env.get(PLATFORMS[platform][3]),
+                    inputs=dict(corpus=args.corpus, stats=args.stats,
+                                checkpoint=args.resume_checkpoint or args.pretrained_checkpoint),
+                    output_dir=args.output_dir)
+    if args.backend == "flaggems" and (profile_data or contract.get("operator_policy")):
+        if profile_data:
+            recipe, runtime = profile_data
+            routing = dict(adapters=recipe["adapters"], environment=recipe["environment"], runtime=runtime)
+        else:
+            from platform_catalog import automatic_training_policy
+            runtime = automatic_training_policy(platform)
+            routing = runtime
+        contract["training_source"] = training_sources(runtime)
+        contract["operator_policy_sha256"] = fingerprint(routing)
+    if sampling:
+        contract.update(sampling=sampling, formal_mfu_eligible=False,
+                        stop_at_update=min(contract["stop_at_update"], sampling["max_updates"]))
+    return contract, runner
 
 
 def main(argv=None):
     p = parser()
     args = p.parse_args(argv)
     try:
-        contract = resolve_contract(args)
+        contract, runner = plan_training(args)
+        selected = platform_selection("training", contract, selected_platform=contract["platform"])
+        bind_release("training", args, contract, selected)
+        contract["operator_release"]["graphcast"] = graphcast_checkout()
+        if args.dry_run or args.write_operator_lock:
+            contract["platform_selection"] = selected
+            print(json.dumps(contract, sort_keys=True))
+            return 0
+        return runner.execute(args, contract)
     except (ValueError, OSError, KeyError) as exc:
         p.error(str(exc))
-    if args.dry_run:
-        print(json.dumps(contract, sort_keys=True))
-        return 0
-    if not args.corpus or not args.stats:
-        p.error("real training requires --corpus and --stats")
-    os.environ.update(contract["environment"])
-    if contract["environment"]["GRAPHCAST_PLATFORM"] == "mthreads":
-        import resource
-        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
-        if soft < 65536:
-            resource.setrlimit(resource.RLIMIT_NOFILE, (min(65536, hard) if hard >= 0 else 65536, hard))
-    return subprocess.call(contract["launch_command"])
 
 
 if __name__ == "__main__":

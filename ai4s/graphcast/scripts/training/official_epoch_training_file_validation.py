@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,10 @@ from training_support import (
     state_dict_sha256,
     tensor_components_sha256,
 )
+
+
+# Only the scoped C550 worker supplies a content-based spelling for archived paths.
+resume_contract_paths = ContextVar("graphcast_resume_contract_paths", default=None)
 
 
 # ==================================================
@@ -155,6 +160,9 @@ def load_resume_checkpoint(
     # load_training_checkpoint already verifies the SHA-256 sidecar before
     # deserialization. Do not read a potentially large checkpoint twice.
     payload = load_training_checkpoint(resolved)
+    compare_paths = resume_contract_paths.get()
+    if compare_paths is not None:
+        resume_contract = compare_paths(resolved, payload, resume_contract)
     validate_resume_contract(payload, resume_contract)
     metadata = payload.get("metadata")
     if not isinstance(metadata, Mapping):

@@ -201,6 +201,10 @@ bash tools/prepare_flaggems_runtime.sh
 ./quickstart infer --flagos-mode flaggems --flaggems-ops "index,addmm"
 ```
 
+## 单卡多平台训练
+
+各平台的默认训练配方、固定算子源码及新机器上的准备命令见[训练入口说明](scripts/training/README.md#在新机器准备训练算子)。
+
 ## Supported Platforms
 
 | Platform | Device | Backend | FlagGems Ops | Status |

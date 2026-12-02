@@ -4,15 +4,19 @@ import os
 PLATFORMS = {
     "h100": ("cuda", "nvidia", "NVIDIA H100", "CUDA_VISIBLE_DEVICES", "PYTORCH_ALLOC_CONF"),
     "metax": ("cuda", "metax", "MetaX C550", "CUDA_VISIBLE_DEVICES", "PYTORCH_CUDA_ALLOC_CONF"),
-    "hygon": ("cuda", "hygon", "Hygon BW3000", "HIP_VISIBLE_DEVICES", "PYTORCH_CUDA_ALLOC_CONF"),
+    "hygon": ("cuda", "hygon", "Hygon", "HIP_VISIBLE_DEVICES", "PYTORCH_CUDA_ALLOC_CONF"),
     "thead": ("cuda", "ptg", "T-Head PPU-ZW810E", "CUDA_VISIBLE_DEVICES", "PYTORCH_ALLOC_CONF"),
     "mthreads": ("musa", "mthreads", "MThreads S5000", "MUSA_VISIBLE_DEVICES", "PYTORCH_MUSA_ALLOC_CONF"),
     "ascend910c": ("npu", "ascend", "Ascend 910C", "ASCEND_RT_VISIBLE_DEVICES", "PYTORCH_NPU_ALLOC_CONF"),
 }
 
 
+def training_platform(args):
+    return args.platform or {"cuda": "h100", "npu": "ascend910c", "musa": "mthreads"}[args.device_type or "cuda"]
+
+
 def platform_policy(args):
-    platform = args.platform or {"cuda": "h100", "npu": "ascend910c", "musa": "mthreads"}[args.device_type or "cuda"]
+    platform = training_platform(args)
     device, backend, label, visibility, allocator = PLATFORMS[platform]
     if args.device_type and args.device_type != device:
         raise ValueError("--platform and --device-type disagree")

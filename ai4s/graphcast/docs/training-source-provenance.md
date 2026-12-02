@@ -183,7 +183,7 @@ contract, and is documented accordingly. Prefix stops save numbered checkpoints.
 `training_platform.py` adapts execution/allocator/visibility policies from
 source `train_pipeline.sh` without its source locks, deploy paths, environment
 activation, default physical-card reservations, source maintenance, operator
-allowlists or engineering peaks. The public default global batch is 16; local
+allowlists or engineering peaks. The public default global batch is 2; local
 micro batch 1 is multiplied by DP before forwarding. MP4 defaults to source
 manual sync, MP2 to DDP. DP1/DP2 both launch via torchrun unless already inside
 a rank; the source initializes a process group even at DP1.
@@ -196,8 +196,8 @@ Runtime installation remains the caller's responsibility.
 
 `configs/training/official_2_to_12.json` serializes the built-in source recipe:
 1000 warmup, 299000 half-cosine, 11000 curriculum, 2–12 leads with equal budgets.
-Public budget overrides retain these semantics; stopping a prefix does not
-change schedule identity. The superseded operational_tf32_schedule.json is removed.
+The public training launcher fixes the phase budgets at 6, 10 and 22 updates
+and keeps the same learning-rate rules. Stopping a prefix preserves that 38-update schedule identity. The superseded operational_tf32_schedule.json is removed.
 The source published_era5_311k, epoch_rehearsal_v1 and hres_adaptation_v1
 manifests are copied unchanged for source-native use. Manifest schedules retain
 the source's epoch semantics; only official_2_to_12 selects replacement sampling.

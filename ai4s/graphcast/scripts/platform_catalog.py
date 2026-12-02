@@ -53,6 +53,42 @@ def default_operator_config(task, platform=None, *, model=None, mode=None):
     return ROOT / common
 
 
+def training_recipes():
+    recipes = {}
+    for platform in CATALOG["platforms"]:
+        for name, recipe in task_settings("training", platform).get("recipes", {}).items():
+            if name in recipes:
+                raise ValueError(f"duplicate training recipe: {name}")
+            recipes[name] = recipe
+    return recipes
+
+
+def training_recipe_for_mode(model, mode):
+    recipes = CATALOG["models"].get(model, {}).get("training_recipes")
+    if recipes is None:
+        return None
+    if mode not in recipes:
+        raise ValueError(f"{model} has no default recipe for {mode}; configured: {', '.join(recipes)}")
+    return recipes[mode]
+
+
+def training_cli_modes():
+    modes = {}
+    for platform in CATALOG["platforms"]:
+        settings = task_settings("training", platform)
+        modes.update(settings["modes"])
+        for recipe in settings.get("recipes", {}).values():
+            modes.update(recipe["modes"])
+    return tuple(mode for mode in modes if mode != "resume")  # selected by --resume-checkpoint
+
+
+def automatic_training_policy(platform):
+    path = task_settings("training", platform).get("operator_policy")
+    if path:
+        return json.loads((ROOT / path).read_text())[platform]
+    return None
+
+
 def _bundled_lists(text):
     """The shipped YAML uses only block mappings, plain scalar values and lists."""
     lines = [line.partition("#")[0].rstrip() for line in text.splitlines()]
@@ -87,7 +123,7 @@ def operator_selection_from_file(path, vendor, *, expected_sha256=None):
     if expected_sha256 is not None and hashlib.sha256(content).hexdigest() != expected_sha256:
         raise ValueError(f"operator config SHA256 mismatch: {path}")
     text = content.decode("utf-8")
-    if path.resolve() in (default_operator_config("inference"), ROOT / "configs/flaggems/graphcast_training.yaml",
+    if path.resolve() in (default_operator_config("training"), default_operator_config("inference"),
                 ROOT / "configs/flaggems/graphcast_training_full.yaml",
                 ROOT / "configs/flaggems/graphcast_rollout.yaml",
                 ROOT / "configs/flaggems/810e_np26_inference.yaml"):
@@ -119,10 +155,16 @@ def platform_selection(task, plan, *, selected_platform):
     if platform:
         vendor = PLATFORMS[platform][1]
     row = CATALOG["platforms"].get(platform, {})
+    profile = plan.get("training_profile", {})
+    policy = plan.get("operator_policy", {})
     settings = task_settings(task, platform)
+    available = settings.get("recipes", {}) if task == "training" else {}
+    recipe = available.get(profile.get("name"), {})
     backend = plan["requested_backend"].strip().lower()
-    result = dict(platform=platform, model=plan.get("hardware_model") or (row.get("model") if selected_platform else None),
-                  recipe=None, available_recipes=[], supported_modes=list(settings["modes"]), adapters=[],
+    result = dict(platform=platform, model=plan.get("hardware_model") or recipe.get("model", row.get("model") if selected_platform else None),
+                  recipe=profile.get("name"), available_recipes=list(available),
+                  supported_modes=list(recipe.get("modes", settings["modes"])),
+                  adapters=profile.get("adapters", policy.get("adapters", [])),
                   operator_policy=backend, operator_config=None, requested_operators=[],
                   hardware_verified=False, actual_coverage="unverified")
     if backend != "flaggems":
@@ -130,10 +172,20 @@ def platform_selection(task, plan, *, selected_platform):
             result.update(supported_modes=[], requested_operators=None,
                           unresolved_reason="no operator integration for this execution mode")
         return result
+    if policy:
+        declared = automatic_training_policy(platform)
+        result["scoped_operators"] = declared.get("scoped_operators", {})
+    elif profile.get("scoped_operators"):
+        result["scoped_operators"] = profile["scoped_operators"]
+    if profile or policy:
+        result["source_manifest_sha256"] = (profile.get("accepted_source_manifest_sha256")
+                                            or policy.get("source_manifest_sha256"))
     explicit = [op.strip() for op in env["GRAPHCAST_FLAGGEMS_OPS"].split(",") if op.strip()]
     config = env["GRAPHCAST_FLAGGEMS_CONFIG"]
     result["operator_config"] = config
-    if explicit:
+    if profile or policy:
+        result["operator_policy"] = (profile or policy)["name"]
+    elif explicit:
         result["operator_policy"] = "explicit-operators"
     else:
         result["operator_policy"] = "custom-config"
@@ -154,7 +206,7 @@ def platform_selection(task, plan, *, selected_platform):
         default_mode = plan.get("mode")
         if task == "inference" and default_mode == "rollout" and plan.get("requested_precision") != "tf32":
             default_mode = None
-        if (not plan.get("operator_config_overridden")
+        if (not policy and not plan.get("operator_config_overridden")
                 and path == default_operator_config(task, platform, model=plan.get("hardware_model"), mode=default_mode)):
             result["operator_policy"] = task + "-default"
         known_vendor = vendor if platform or vendor == "cpu" else None

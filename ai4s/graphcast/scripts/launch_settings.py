@@ -42,7 +42,8 @@ def read_path_config(file, path_fields, *, machine=False):
 def machine_settings(args):
     values = {}
     if args.settings:
-        paths = ("corpus", "cache_seed", "diagnostic_runtime", "initial_checkpoint", "inference_weights",
+        paths = ("training_flaggems_source_root", "inference_flaggems_source_root",
+                 "training_operator_lock", "inference_operator_lock", "corpus", "cache_seed", "diagnostic_runtime", "initial_checkpoint", "inference_weights",
                  *MACHINE_PATH_ALIASES, *MACHINE_PATH_ALIASES.values())
         values = read_path_config(args.settings, paths, machine=True)
         for old, current in MACHINE_PATH_ALIASES.items():

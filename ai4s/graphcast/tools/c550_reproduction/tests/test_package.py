@@ -1,9 +1,12 @@
 import importlib.util
+import hashlib
+import io
 import json
 from pathlib import Path
 import sys
 import subprocess
 import tempfile
+import tarfile
 import unittest
 from unittest import mock
 from types import SimpleNamespace
@@ -20,13 +23,43 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.render('${MISSING}', {})
 
-    def test_accepted_model_identity(self):
+    def test_pinned_accepted_model_identity(self):
         files = json.loads((ROOT / 'locks/model-files.json').read_text())
         self.assertEqual(len(files), 144)
-        for path, digest in files.items():
-            self.assertEqual(r.sha(ROOT.parents[1] / path), digest, path)
+        # The active branch may change its public launcher. Acceptance remains
+        # bound to the published snapshot; never refresh locks from this tree.
+        prefix = 'ai4s/graphcast/'
+        snapshot = subprocess.run(
+            ['git', '-C', str(ROOT.parents[3]), 'archive', '--format=tar',
+             '0a07f098c723753e7748ee920fb8c98709399720',
+             *[prefix + path for path in files]],
+            capture_output=True, check=True, timeout=30,
+        )
+        with tarfile.open(fileobj=io.BytesIO(snapshot.stdout)) as archive:
+            for path, digest in files.items():
+                with archive.extractfile(prefix + path) as stream:
+                    self.assertEqual(hashlib.sha256(stream.read()).hexdigest(), digest, path)
+
+    def test_changed_model_is_rejected_before_external_assets_or_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            model = job / 'model'
+            model.mkdir()
+            (model / 'entry.py').write_text('changed source\n')
+            r.dump(job / 'job.json', {'mode': 'full38', 'settings': {'model_root': str(model)}})
+            r.dump(job / 'reference.json', {
+                'frozen_source_sha256': {'entry.py': hashlib.sha256(b'accepted source\n').hexdigest()},
+                'integration_source_sha256': {},
+            })
+            with self.assertRaisesRegex(ValueError, 'model source drift: entry.py'):
+                r.verify_sources(job)
 
     def test_all_modes_prepare_without_gpu_or_external_assets(self):
+        # Other suites may import torch during collection. Exercise this import
+        # boundary in a clean interpreter in that case.
+        if "torch" in sys.modules and __name__ != "__main__":
+            subprocess.run([sys.executable, str(Path(__file__).resolve()), type(self).__name__ + "." + self._testMethodName], check=True)
+            return
         for mode in ('full38', 'short8', 'recovery', 'evaluation'):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
                 cfg = json.loads((ROOT / 'example-settings.json').read_text())

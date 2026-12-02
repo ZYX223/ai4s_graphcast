@@ -1,126 +1,124 @@
 {
+  "training": {
+    "operator_config": "configs/flaggems/graphcast_training.yaml",
+    "modes": {
+      "train": "standard",
+      "resume": "standard"
+    }
+  },
   "inference": {
     "operator_config": "configs/flaggems/graphcast_inference.yaml",
-    "modes": [
-      "smoke",
-      "forecast",
-      "rollout"
-    ]
+    "modes": ["smoke", "forecast", "rollout"]
   },
   "models": {
     "H100": {
       "rollout_platform": "h100",
-      "platform": "h100",
-      "backend": "native"
+      "platform": "h100", "backend": "native"
     },
     "C550": {
       "rollout_platform": "c550",
-      "inference_operator_configs": {
-        "rollout": "configs/flaggems/graphcast_rollout.yaml"
-      },
-      "platform": "metax",
-      "backend": "flaggems"
+      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
+      "platform": "metax", "backend": "flaggems",
+      "training_recipes": {"train": "c550-c03e", "resume": "c550-c03e", "short8": "c550-c03e"}
     },
     "BW1101": {
       "rollout_platform": "bw1101",
-      "inference_operator_configs": {
-        "rollout": "configs/flaggems/graphcast_rollout.yaml"
-      },
-      "platform": "hygon",
-      "backend": "flaggems"
+      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
+      "platform": "hygon", "backend": "flaggems",
+      "training_recipes": {"train": "bw1101-native-dw", "short8": "bw1101-native-dw", "coverage": "bw1101-native-dw"}
     },
     "PPU-ZW810E": {
       "rollout_platform": "810e",
-      "inference_operator_configs": {
-        "rollout": "configs/flaggems/graphcast_rollout.yaml"
-      },
-      "platform": "thead",
-      "aliases": [
-        "810e"
-      ],
-      "backend": "flaggems"
+      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
+      "platform": "thead", "aliases": ["810e"], "backend": "flaggems"
     },
     "S5000": {
       "rollout_platform": "s5000",
-      "inference_operator_configs": {
-        "rollout": "configs/flaggems/graphcast_rollout.yaml"
-      },
-      "platform": "mthreads",
-      "backend": "flaggems"
+      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
+      "platform": "mthreads", "backend": "flaggems",
+      "training_recipes": {"train": "s5000-0e8"}
     },
     "910C": {
       "rollout_platform": "910c",
-      "inference_operator_configs": {
-        "rollout": "configs/flaggems/graphcast_rollout.yaml"
-      },
-      "platform": "ascend910c",
-      "backend": "flaggems"
+      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
+      "platform": "ascend910c", "backend": "flaggems",
+      "training_recipes": {"train": "910c-source-mm"}
     }
   },
   "platforms": {
     "h100": {
       "model": "H100",
-      "backend_aliases": [
-        "cuda",
-        "native_cuda",
-        "nvidia_flagos",
-        "flagos_cuda",
-        "flagos_nvidia"
-      ]
+      "training": {"use_reference_execution": true},
+      "backend_aliases": ["cuda", "native_cuda", "nvidia_flagos", "flagos_cuda", "flagos_nvidia"]
     },
     "metax": {
       "model": "C550",
-      "backend_aliases": [
-        "c550",
-        "native_metax",
-        "metax_native",
-        "metax_flagos",
-        "flagos_metax"
-      ]
+      "backend_aliases": ["c550", "native_metax", "metax_native", "metax_flagos", "flagos_metax"],
+      "training": {
+        "recipes": {
+          "c550-c03e": {
+            "file": "configs/training/c550_c03e.json",
+            "modes": {
+              "train": "c550",
+              "resume": "c550",
+              "short8": "c550-short8"
+            }
+          }
+        }
+      }
     },
     "hygon": {
       "model": null,
-      "backend_aliases": [
-        "bw1000",
-        "hip",
-        "native_hygon",
-        "hygon_native",
-        "hygon_flagos",
-        "flagos_hygon"
-      ]
+      "backend_aliases": ["bw1000", "hip", "native_hygon", "hygon_native", "hygon_flagos", "flagos_hygon"],
+      "training": {
+        "recipes": {
+          "bw1101-native-dw": {
+            "model": "BW1101",
+            "file": "configs/training/bw1101_native_dw.json",
+            "modes": {
+              "train": "bw1101-formal",
+              "short8": "bw1101-diagnostic",
+              "coverage": "bw1101-diagnostic"
+            }
+          },
+          "bw1101-mm-full-store": {
+            "model": "BW1101",
+            "file": "configs/training/bw1101_mm_full_store.json",
+            "modes": {
+              "train": "bw1101-formal",
+              "short8": "bw1101-diagnostic",
+              "coverage": "bw1101-diagnostic"
+            }
+          }
+        }
+      }
     },
     "thead": {
       "model": "PPU-ZW810E",
-      "backend_aliases": [
-        "810e",
-        "pingtouge",
-        "native_ptg",
-        "ptg_native",
-        "ptg_flagos",
-        "flagos_ptg",
-        "flagos_pingtouge"
-      ]
+      "backend_aliases": ["810e", "pingtouge", "native_ptg", "ptg_native", "ptg_flagos", "flagos_ptg", "flagos_pingtouge"],
+      "training": {
+        "use_reference_execution": true,
+        "operator_policy": "configs/flaggems/training_platform_operators.json"
+      }
     },
     "mthreads": {
       "model": "S5000",
-      "backend_aliases": [
-        "musa",
-        "s5000",
-        "native_mthreads",
-        "mthreads_native",
-        "mthreads_flagos",
-        "flagos_mthreads"
-      ]
+      "backend_aliases": ["musa", "s5000", "native_mthreads", "mthreads_native", "mthreads_flagos", "flagos_mthreads"],
+      "training": {
+        "recipes": {
+          "s5000-0e8": {"file": "configs/training/s5000_0e8.json", "modes": {"train": "pinned-formal38"}}
+        }
+      }
     },
     "ascend910c": {
       "model": "910C",
-      "backend_aliases": [
-        "npu",
-        "native_npu",
-        "ascend_native",
-        "flagos_ascend",
-        "flagos"
-      ]
+      "backend_aliases": ["npu", "native_npu", "ascend_native", "flagos_ascend", "flagos"],
+      "training": {
+        "recipes": {
+          "910c-v16-hybrid-mm": {"file": "configs/training/910c_v16.json", "modes": {"train": "ascend-v16", "short8": "ascend-v16-diagnostic", "coverage": "ascend-v16-diagnostic"}},
+          "910c-source-mm": {"file": "configs/training/910c_source_mm.json", "modes": {"train": "pinned-formal38"}}
+        }
+      }
     }
   }
 }
