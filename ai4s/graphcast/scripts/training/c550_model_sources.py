@@ -1,4 +1,4 @@
-"""Bind the three versioned c03e modules before GraphCast's eager package imports."""
+"""Bind archived model modules before GraphCast imports its backend."""
 import hashlib
 import importlib
 import importlib.util
@@ -30,7 +30,7 @@ class _VerifiedSource(SourceFileLoader):
     def get_code(self, fullname):
         source = self.get_data(self.path)
         if hashlib.sha256(source).hexdigest() != self.expected:
-            raise ValueError(f"c550-c03e model source drift: {self.path}")
+            raise ValueError(f"pinned model source drift: {self.path}")
         return self.source_to_code(source, self.path)
 
 
@@ -38,10 +38,10 @@ def bind_model_imports(root, modules):
     # Package initialization imports google_small, which itself imports backend.
     # Replacing backend after that would leave old function references in use.
     if any(name == "graphcast_compat" or name.startswith("graphcast_compat.") for name in sys.modules):
-        raise ValueError("c550-c03e requires a fresh worker before importing graphcast_compat")
+        raise ValueError("pinned model requires a fresh worker before importing graphcast_compat")
     package = importlib.util.find_spec("graphcast_compat")
     if package is None or package.origin != str(root / "src/graphcast_compat/__init__.py"):
-        raise ValueError("c550-c03e unexpected graphcast_compat package origin")
+        raise ValueError("pinned model unexpected graphcast_compat package origin")
 
     class PinnedModules:
         def find_spec(self, fullname, path=None, target=None):
@@ -58,6 +58,6 @@ def bind_model_imports(root, modules):
         for name, record in modules.items():
             module = importlib.import_module(name)
             if Path(module.__file__).resolve() != root / record["path"]:
-                raise ValueError(f"c550-c03e unexpected module origin: {name}")
+                raise ValueError(f"pinned model unexpected module origin: {name}")
     finally:
         sys.meta_path.remove(finder)

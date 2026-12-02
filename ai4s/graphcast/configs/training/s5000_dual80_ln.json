@@ -1,0 +1,20 @@
+{
+  "name": "s5000-dual80-ln",
+  "common": "configs/training/single_device_formal38.json",
+  "arguments": {
+    "platform": "mthreads",
+    "device_type": "musa",
+    "peak_tflops_per_device": 224.07,
+    "peak_tflops_source": "NP-25 single S5000 TF32"
+  },
+  "operator_runtime": "configs/flaggems/s5000_dual80_ln.json",
+  "environment": {
+    "GEMS_VENDOR": "mthreads",
+    "S5000_HYBRID_NATIVE_MATRIX": "1",
+    "S5000_HYBRID_OBSERVE": "0",
+    "FLAGTREE_BACKEND": "mthreads"
+  },
+  "adapters": [
+    "layernorm"
+  ]
+}

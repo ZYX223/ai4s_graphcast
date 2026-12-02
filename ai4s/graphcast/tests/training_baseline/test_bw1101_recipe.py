@@ -14,6 +14,22 @@ class HygonDiagnostic(unittest.TestCase):
                                "--recipe", "bw1101-mm-full-store", *extra],
                               text=True, capture_output=True)
 
+    def test_native_dw_is_default_for_all_three_modes(self):
+        for mode in ("train", "short8", "coverage"):
+            command = [sys.executable, str(ENTRY), "--platform", "bw1101", "--mode", mode, "--dry-run"]
+            default = json.loads(subprocess.check_output(command))
+            explicit = json.loads(subprocess.check_output([*command, "--recipe", "bw1101-native-dw"]))
+            old = json.loads(subprocess.check_output([*command, "--recipe", "bw1101-mm-full-store"]))
+            self.assertEqual(default["platform_selection"], explicit["platform_selection"])
+            self.assertEqual(default["platform_selection"]["recipe"], "bw1101-native-dw")
+            self.assertIn("native_dw", default["platform_selection"]["adapters"])
+            self.assertNotIn("native_dw", old["platform_selection"]["adapters"])
+            self.assertEqual(default["platform_selection"]["requested_operators"],
+                             old["platform_selection"]["requested_operators"])
+            route = default["training_profile"]["native_dw"]
+            self.assertEqual((route["autograd_node"], route["m"], route["n"], route["k"]),
+                             ("AddmmBackward0", 512, 1536, [327660, 131072]))
+
     def test_short8_uses_hygon_writeback(self):
         p = self.preview("short8")
         self.assertEqual(p.returncode, 0, p.stderr)

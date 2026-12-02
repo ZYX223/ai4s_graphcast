@@ -118,7 +118,15 @@ class V16Test(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "origins_by_rank"):
             compare(rows, ref)
         rows[-1] = dict(ref[-1], end_to_end_step_seconds=30.0)
+        rows[-2].update(step_seconds=13.5, data_load_seconds=0.5)
+        rows[-1].update(step_seconds=29.4, data_load_seconds=0.6)
         result = compare(rows, ref)
+        self.assertIn("R12_pair_spread", result["timing_gate_failures"])
+        self.assertIn("R6_interpolation_residual", result["timing_gate_failures"])
+        diag = result["r12_timing"]
+        self.assertEqual([s["step"] for s in diag["samples"]], [7, 8])
+        self.assertAlmostEqual(diag["step_8_minus_7_seconds"]["step_seconds"], 15.9)
+        self.assertAlmostEqual(diag["step_8_minus_7_seconds"]["data_load_seconds"], 0.1)
         self.assertIsNone(result["predicted_mfu_pct"])
         self.assertTrue(result["loss_within_five_percent"])
 
@@ -178,3 +186,21 @@ class V16Test(unittest.TestCase):
         inputs=json.loads((ROOT/"configs/training/single_device_formal38.json").read_text())["input_sha256"]
         archive=json.loads((repo/"provenance/training/ascend-v14-r2/full38/launch.json").read_text())["input_file_sha256"]
         self.assertEqual(set(archive.values()), {inputs["corpus"],inputs["config"],inputs["initial"],*inputs["stats"].values()})
+
+def test_timing_context_uses_prelaunch_files_and_preserves_unknowns(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts/training"))
+    from ascend_v16_worker import short8_timing_context
+
+    cache = tmp_path / "cache"
+    env = {"TRITON_CACHE_DIR": str(cache)}
+    driver = tmp_path / "version.info"
+    context = short8_timing_context(env, driver)
+    assert context["driver_version"] is None
+    assert context["cache_before_import"]["TRITON_CACHE_DIR"]["state"] == "missing"
+    driver.write_text("Version=26.2.rc1\n")
+    cache.mkdir()
+    context = short8_timing_context(env, driver)
+    assert context["driver_version"] == "26.2.rc1"
+    assert context["cache_before_import"]["TRITON_CACHE_DIR"]["state"] == "empty"
+    (cache / "compiled").touch()
+    assert short8_timing_context(env, driver)["cache_before_import"]["TRITON_CACHE_DIR"]["state"] == "nonempty"

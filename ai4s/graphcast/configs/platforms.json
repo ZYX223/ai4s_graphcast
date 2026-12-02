@@ -36,7 +36,7 @@
       "rollout_platform": "s5000",
       "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
       "platform": "mthreads", "backend": "flaggems",
-      "training_recipes": {"train": "s5000-0e8"}
+      "training_recipes": {"train": "s5000-dual80-ln"}
     },
     "910C": {
       "rollout_platform": "910c",
@@ -106,6 +106,7 @@
       "backend_aliases": ["musa", "s5000", "native_mthreads", "mthreads_native", "mthreads_flagos", "flagos_mthreads"],
       "training": {
         "recipes": {
+          "s5000-dual80-ln": {"file": "configs/training/s5000_dual80_ln.json", "modes": {"train": "pinned-formal38"}},
           "s5000-0e8": {"file": "configs/training/s5000_0e8.json", "modes": {"train": "pinned-formal38"}}
         }
       }

@@ -13,11 +13,11 @@ from training_source_catalog import catalog_policy, pinned_runtime
 
 @pytest.mark.parametrize("model,profile", [
     ("c550", "c550-c03e"), ("bw1101", "bw1101-native-dw"), ("810e", "810e-clip-six"),
-    ("s5000", "s5000-0e8"), ("910c", "910c-source-mm"), ("910c", "910c-v16-hybrid-mm"),
+    ("s5000", "s5000-dual80-ln"), ("s5000", "s5000-0e8"), ("910c", "910c-source-mm"), ("910c", "910c-v16-hybrid-mm"),
 ])
 def test_training_preview_selects_pinned_sources(model, profile):
     command = ["bash", "scripts/train.sh", "--platform", model, "--dry-run"]
-    if profile == "910c-v16-hybrid-mm":
+    if profile in ("910c-v16-hybrid-mm", "s5000-0e8"):
         command.extend(["--recipe", profile])
     preview = json.loads(subprocess.check_output(command, cwd=ROOT))
     source = preview["operator_release"]["source"]

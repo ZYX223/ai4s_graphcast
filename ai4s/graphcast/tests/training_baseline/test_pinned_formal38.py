@@ -17,6 +17,8 @@ def test_fresh_training_recipe(model, name, manifest, adapters, tmp_path, monkey
 
     out = tmp_path / "never-created"
     args = ["--platform", model, "--output-dir", str(out)]
+    if name == "s5000-0e8":
+        args.extend(["--recipe", name])
     assert run_training.main([*args, "--dry-run"]) == 0
     plan = json.loads(capsys.readouterr().out)
     selection = plan["platform_selection"]
@@ -68,3 +70,30 @@ def test_source_lock_reads_implementation_bytes(tmp_path, monkeypatch):
     manifest.write_text("{}")
     with pytest.raises(ValueError, match="manifest SHA256 mismatch"):
         verify_source(tmp_path, policy)
+
+def test_s5000_default_matches_dual80_delivery(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts/training"))
+    import run_training
+    from training_profile import load_profile, verify_tree
+
+    assert run_training.main(["--platform", "s5000", "--dry-run", "--output-dir", str(tmp_path / "out")]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    selection = plan["platform_selection"]
+    assert selection["recipe"] == "s5000-dual80-ln"
+    assert selection["source_manifest_sha256"] == "8c57e9cb8590fedcdb6334aee6153f3616c544420d46fe4a5c47d951a7e71764"
+    assert selection["adapters"] == ["layernorm"]
+    assert plan["environment"]["S5000_HYBRID_NATIVE_MATRIX"] == "1"
+    assert plan["environment"]["FLAGTREE_BACKEND"] == "mthreads"
+    assert plan["environment"]["S5000_HYBRID_OBSERVE"] == "0"
+    assert len(selection["requested_operators"]) == 52
+    assert plan["environment"]["GRAPHCAST_FLAGGEMS_OPS"].split(",") == selection["requested_operators"]
+    assert plan["stop_at_update"] == 38 and plan["gradient_accumulation_steps"] == 2
+    argv = plan["engine_argv"]
+    assert argv[argv.index("--peak-tflops-per-device") + 1] == "224.07"
+    recipe, policy = load_profile(selection["recipe"])
+    assert hashlib.sha256((ROOT / policy["operator_config"]).read_bytes()).hexdigest() == (
+        "c72f3f72ed111d0486a48bc6fd01fbdaa6dd9f1685f886a592b26d9e2c73b692")
+    assert policy["files"] == 2989
+    verify_tree(ROOT, policy["model_sha256"], reject_unlisted=False)
+    verify_tree(ROOT, {v["path"]: v["sha256"] for v in policy["model_modules"].values()}, reject_unlisted=False)
+    assert not (tmp_path / "out").exists()

@@ -40,7 +40,7 @@ dry-run 新增 `global_micro_batch_size/gradient_accumulation_steps`，保留
 
 从模型目录运行 `bash scripts/train.sh`。[平台索引](../../configs/platforms.json)列出六个平台、各自可选的命名配方和自动算子策略。加上 `--dry-run | jq '.platform_selection'` 可查看本次选择的型号、模式、请求的注册名和适配器。
 
-C550、BW1101、S5000 和 910C 的固定配方引用同一份[训练算子清单](../../configs/flaggems/graphcast_training_full.yaml)。注册名在 YAML 中维护，各配方的 JSON 锁定 YAML 和平台实现。910C 的 `copy_` 通过局部适配器接入，启动时从全局注册项中移除。固定配方拒绝与该版本冲突的手动名单。通用配方可用 `--flaggems-ops` 或 `--flaggems-config` 做临时对照。
+S5000 的 dual80-ln 使用[已验收的 52 项清单](../../configs/flaggems/s5000_dual80_ln_training.yaml)。C550、BW1101、S5000 的 0e8 对照和 910C 的默认配方引用[训练算子清单](../../configs/flaggems/graphcast_training_full.yaml)。注册名在 YAML 中维护，各配方的 JSON 锁定 YAML 和平台实现。910C 的 `copy_` 通过局部适配器接入，启动时从全局注册项中移除。固定配方拒绝与该版本冲突的手动名单。通用配方可用 `--flaggems-ops` 或 `--flaggems-config` 做临时对照。
 
 普通 FlagGems 单卡 TF32 训练会查[平台算子配置](../../configs/flaggems/training_platform_operators.json)，其余组合沿用[原训练清单](../../configs/flaggems/graphcast_training.yaml)。810E 的 `scoped_operators.ptg_clip` 另列梯度裁剪的六类算子，按实际输入条件触发。Native 直接使用厂商 PyTorch。
 
@@ -53,7 +53,7 @@ C550、BW1101、S5000 和 910C 的固定配方引用同一份[训练算子清单
 | 平头哥 810E | `--platform 810e` | 38 步单卡 TF32，自动加载[完整注册清单](../../configs/flaggems/graphcast_training_full.yaml)、六类梯度裁剪算子和模型 LayerNorm 适配器 |
 | 沐曦 C550 | `--platform c550` | train、resume、short8 自动选 c03e 的算子源码、梯度裁剪和 LayerNorm |
 | 海光 BW1101 | `--platform bw1101` | train、short8、coverage 默认选 `bw1101-native-dw`，普通 MM 写回并对两组反向 dW 使用海光原生 MM |
-| 摩尔线程 S5000 | `--platform s5000` | `s5000-0e8`，从初始权重开始，MUSA TF32，36 项全局注册，直接调用训练引擎 |
+| 摩尔线程 S5000 | `--platform s5000` | `s5000-dual80-ln`，从初始权重开始，MUSA TF32，52 项请求、混合矩阵路由和模型 LayerNorm 适配 |
 | 昇腾 910C | `--platform 910c` | `910c-source-mm`，从初始权重开始，NPU HF32，35 项全局注册，同卡 copy 和模型 LayerNorm 局部适配 |
 | H100 | `--platform h100` | 38 步单卡 TF32，Native 参考 |
 
@@ -77,7 +77,7 @@ bash scripts/train.sh --settings machine.json --platform 810e --output-dir runs/
 | C550 | `c550-c03e` | `c550-parent` 可独立还原原父版 |
 | BW1101 | `bw1101-native-dw` | `bw1101-mm-full-store`。两者共用 FlagGems 源码，反向 dW 的区别在运行包 |
 | 810E | `810e-clip-six` | 梯度裁剪和 LayerNorm 由训练入口接入 |
-| S5000 | `s5000-0e8` | 固定块宽 MM |
+| S5000 | `s5000-dual80-ln` | `s5000-0e8` 可显式选择作固定块宽 MM 对照 |
 | 910C | `910c-source-mm` | `910c-v16-hybrid-mm` 另锁定模型及原生混合路由 |
 
 以 C550 为例，以下三条命令准备源码、导出清单、在启动预览中重放同一清单。
@@ -95,7 +95,7 @@ python3 tools/prepare_flaggems_runtime.py --training-profile bw1101-native-dw --
 python3 tools/prepare_flaggems_runtime.py --training-diagnostics bw1101-native-dw --destination runtimes/bw-workers
 ```
 
-清单保存在 [训练源码索引](../../configs/flaggems/training_sources.json)、[S5000 配置](../../configs/flaggems/s5000_0e8.json)和 [910C 默认配置](../../configs/flaggems/910c_source_mm.json)。同一份上游文件可以在多个平台复用。更新算子时登记新的固定提交和完整运行时清单，使用新目录重建后再更新相应平台配方。运行期覆盖率需由前向、反向及优化器的设备记录计算。
+清单保存在 [训练源码索引](../../configs/flaggems/training_sources.json)、[S5000 默认配置](../../configs/flaggems/s5000_dual80_ln.json)和 [910C 默认配置](../../configs/flaggems/910c_source_mm.json)。同一份上游文件可以在多个平台复用。更新算子时登记新的固定提交和完整运行时清单，使用新目录重建后再更新相应平台配方。运行期覆盖率需由前向、反向及优化器的设备记录计算。
 
 ### S5000 和 910C 的正式训练配方
 
@@ -106,22 +106,22 @@ bash scripts/train.sh --platform s5000 --dry-run
 bash scripts/train.sh --platform 910c --dry-run
 ```
 
-两端共用[单卡 38 步课程](../../configs/training/single_device_formal38.json)。`platform_selection` 展示全局名单和适配器，`training_profile` 展示源码清单、实际需要导入的 MM/LN 文件校验值和缓存来源。S5000 对照 host16 attempt002 的固定块宽版，910C 对照 108 的 formal38 round1 `source-mm`。
+两端共用[单卡 38 步课程](../../configs/training/single_device_formal38.json)。`platform_selection` 展示全局名单和适配器，`training_profile` 展示源码清单、实际需要导入的 MM/LN 文件校验值和缓存来源。S5000 默认复现 dual80-ln 交付版，原固定块宽版使用 `--recipe s5000-0e8`。910C 默认复现 108 的 formal38 round1 `source-mm`。
 
-算子实现来自外部 FlagGems 源码树。预览中的 `training_profile.source_provenance` 给出 [S5000 版本配置](../../configs/flaggems/s5000_0e8.json)和 [910C 版本配置](../../configs/flaggems/910c_source_mm.json)里的取件信息。两者的 `base` 均固定到官方 v5.4.0。两端的 LayerNorm 文件直接取自实跑时使用的[官方 FlagGems 提交 `7f97e605`](https://github.com/flagos-ai/FlagGems/tree/7f97e605a179b3017326f981f0da9e59e49e4df4)。
+算子实现来自外部 FlagGems 源码树。预览中的 `training_profile.source_provenance` 给出 [S5000 版本配置](../../configs/flaggems/s5000_dual80_ln.json)和 [910C 版本配置](../../configs/flaggems/910c_source_mm.json)里的取件信息。两者的 `base` 均固定到官方 v5.4.0。两端的 LayerNorm 文件直接取自实跑时使用的[官方 FlagGems 提交 `7f97e605`](https://github.com/flagos-ai/FlagGems/tree/7f97e605a179b3017326f981f0da9e59e49e4df4)。
 
-`overlays` 按仓库、提交和仓库内路径列出要取的文件。两端各自的五个优化文件和完整源码清单均取自 [flagos-common 固定提交](https://github.com/flagos-adaptation-lab/flagos-common/commit/9a2d2ff91649bd49e4dd39c46f99823103591e27)。最后一组的 `manifest` 指向该平台的完整 2,985 文件清单。
+`overlays` 按仓库、提交和仓库内路径列出要取的文件。S5000 dual80-ln 的项目补丁和 2,989 文件清单见 [flagos-common 固定提交](https://github.com/flagos-adaptation-lab/flagos-common/commit/5339b43a4ebf620df901a55ea716257150a71d75)。原 S5000 0e8 和 910C source-mm 的 2,985 文件清单见[原固定提交](https://github.com/flagos-adaptation-lab/flagos-common/commit/9a2d2ff91649bd49e4dd39c46f99823103591e27)。
 
 首次联网准备可直接运行准备工具，它会自动取得固定提交。使用下方离线示例时，将包含固定提交的三个 Git 仓库放在同一目录下，目录名分别为 `FlagGems`、`flagos-graphcast-adaptation`、`flagos-common`。下面的命令直接读取提交对象，逐文件核验并生成新的源码目录。将 `machine.json` 的 `flaggems_source_root` 设为该输出目录。
 
 ```bash
-python tools/prepare_flaggems_runtime.py --training-profile s5000-0e8 \
+python tools/prepare_flaggems_runtime.py --training-profile s5000-dual80-ln \
   --cache-root /path/to/repos --destination /path/to/new-s5000-source --offline
 ```
 
 910C 将 `--training-profile` 换成 `910c-source-mm`，并指定独立的输出目录。两个平台都只需准备一次源码。
 
-实际运行使用已配置对应 Torch、设备运行时和编译器的容器。在机器 JSON 中填写 `flaggems_source_root`、`initial_checkpoint`、`corpus`、`stats_dir`。源码目录须包含原 `retest-source-manifest.json`。用 `--check-profile` 可单独核验清单、2985 个源码文件及六个配置或输入文件。历史计时都复制过已预热的编译缓存；对照该计时时，在机器 JSON 填 `cache_seed` 指向本平台原缓存。省略后将使用独立冷缓存。设备掩码按当前容器设置。
+实际运行使用已配置对应 Torch、设备运行时和编译器的容器。在机器 JSON 中填写 `flaggems_source_root`、`initial_checkpoint`、`corpus`、`stats_dir`。源码目录须包含原 `retest-source-manifest.json`。用 `--check-profile` 可单独核验所选配方的完整源码清单及配置和输入文件。历史计时都复制过已预热的编译缓存；对照该计时时，在机器 JSON 填 `cache_seed` 指向本平台原缓存。省略后将使用独立冷缓存。设备掩码按当前容器设置。
 
 这两份配方只登记了从初始权重开始的 train 模式。推理使用独立的推理清单。
 

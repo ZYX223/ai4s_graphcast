@@ -36,8 +36,35 @@ class DiagnosticSchedule:
                        phase_update_index=index - offset, learning_rate=3e-7, rollout_steps=rollout)
 
 
+def short8_timing_context(env, driver_file=Path("/usr/local/Ascend/driver/version.info")):
+    """Record observable cache state before device initialization, outside update timing."""
+    caches = {}
+    for key in ("TRITON_CACHE_DIR", "FLAGGEMS_CACHE_DIR", "XDG_CACHE_HOME"):
+        location = env.get(key)
+        if not location:
+            continue
+        try:
+            entries = "nonempty" if next(Path(location).iterdir(), None) is not None else "empty"
+        except FileNotFoundError:
+            entries = "missing"
+        except OSError:
+            entries = "unreadable"
+        caches[key] = {"directory": location, "state": entries}
+    try:
+        version = next((line.partition("=")[2].strip() for line in driver_file.read_text().splitlines()
+                        if line.partition("=")[0].strip().lower() == "version"), None)
+    except OSError:
+        version = None
+    return {"worker_host": os.uname().nodename, "driver_version": version,
+            "visible_devices": env.get("ASCEND_RT_VISIBLE_DEVICES"), "cache_before_import": caches}
+
+
 def main(plan_path):
     plan = json.loads(plan_path.read_text())
+    if plan["mode"] == "short8":
+        target = Path(plan["output_dir"]) / "short8-timing-context.json"
+        with target.open("x") as stream:
+            json.dump(short8_timing_context(os.environ), stream, indent=2)
     if plan["backend"] != "native" and os.environ.get("GRAPHCAST_OPERATOR_LOCK_FILE"):
         runpy.run_path(str(Path(__file__).with_name("locked_worker.py")))["enable"]()
     model = Path(plan["model"])

@@ -39,7 +39,7 @@ def configure_worker(args, plan, recipe, runtime):
     command.extend(tail)
     index = command.index(str(ENGINE))
     worker = [str(Path(__file__).resolve()), name, str(out)]
-    if args.device_type == "musa":
+    if recipe.get("fixed_tile_autotuner"):
         # Keep the standard library ahead of the old container's auxiliary Python packages.
         python = [sys.executable, "-E", "-S", "-B", "-u"]
         if "-m" in command[:index]:
@@ -71,6 +71,10 @@ def execute(args, plan, *, launch):
     recipe, runtime = load_profile(args.training_profile)
     source = plan["environment"]["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"]
     files = verify_source(source, runtime)
+    if "model_modules" in runtime:
+        verify_tree(ROOT, runtime["model_sha256"], reject_unlisted=False)
+        verify_tree(ROOT, {v["path"]: v["sha256"] for v in runtime["model_modules"].values()},
+                    reject_unlisted=False)
     if not (args.corpus and args.stats and args.pretrained_checkpoint):
         raise ValueError("pinned training requires corpus, stats and initial checkpoint")
     inputs = verify_course_inputs(args, recipe["input_sha256"])
@@ -114,6 +118,9 @@ def run_worker(name, out, engine_args):
             if path and path not in sys.path and Path(path).is_dir():
                 sys.path.append(path)
     sys.path.insert(0, str(ROOT / "src"))
+    if "model_modules" in runtime:
+        from c550_model_sources import bind_model_imports
+        bind_model_imports(ROOT, runtime["model_modules"])
     from graphcast_compat.accelerator import accelerator_module
     from graphcast_compat.backend import _activate_flaggems_source_root
 
@@ -121,10 +128,10 @@ def run_worker(name, out, engine_args):
     device = accelerator_module(kind)
     if device.device_count() != 1 or device.get_device_name(0) != runtime["device_name"]:
         raise ValueError(f"expected one visible {runtime['device_name']}")
-    if kind == "musa":
+    if "triton_runtime_sha256" in runtime:
         import triton
         verify_tree(Path(triton.__file__).resolve().parent, runtime["triton_runtime_sha256"], reject_unlisted=False)
-        if (not sys.flags.no_site or env.get("FLAGTREE_AABS") is not None
+        if recipe.get("fixed_tile_autotuner") and (not sys.flags.no_site or env.get("FLAGTREE_AABS") is not None
                 or env.get("DISABLE_LLVM_OPT") is not None or not triton.knobs.autotuning.adjust_block_size):
             raise ValueError("S5000 fixed-tile training requires the tested compiler settings")
     source = Path(env["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"]).resolve()
@@ -137,9 +144,13 @@ def run_worker(name, out, engine_args):
         if path != source / lock["file"] or digest(path) != lock["sha256"]:
             raise ValueError(f"unexpected {op} implementation: {path}")
     (out / "operator-imports.json").write_text(json.dumps(runtime["operator_imports"], indent=2))
-    if recipe["adapters"] == ["copy", "layernorm"]:
+    if "model_modules" in runtime and env.get("GRAPHCAST_OPERATOR_LOCK_FILE"):
+        from graphcast_operator_guard import verify_loaded_modules
+        verify_loaded_modules(env, sys.modules)
+    if recipe["adapters"] in (["layernorm"], ["copy", "layernorm"]):
         adapter = ROOT / "src/graphcast_compat/training_adapters.py"
-        sys.argv = [str(adapter), "--copy-report", str(out / "copy-routing.json"),
+        copy_args = ["--copy-report", str(out / "copy-routing.json")] if "copy" in recipe["adapters"] else []
+        sys.argv = [str(adapter), *copy_args,
                     "--layernorm-report", str(out / "layernorm-routing.json"), str(ENGINE), *engine_args]
         runpy.run_path(str(adapter), run_name="__main__")
     elif not recipe["adapters"]:

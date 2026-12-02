@@ -639,7 +639,7 @@ def prepare_pinned_recipe(profile, cache_root, destination, offline):
     """Assemble a fresh source tree using the same repository locks as train.sh."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     from training_source_catalog import catalog_policy
-    if profile in ("s5000-0e8", "910c-source-mm"):
+    if profile in ("s5000-0e8", "s5000-dual80-ln", "910c-source-mm"):
         _, policy = _training_checks().load_profile(profile)
     else:
         name = "bw1101-mm-full-store" if profile == "bw1101-native-dw" else profile
@@ -771,7 +771,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser = argparse.ArgumentParser(description=__doc__)
     task = parser.add_mutually_exclusive_group()
-    task.add_argument("--training-profile", choices=("c550-c03e", "c550-parent", "s5000-0e8",
+    task.add_argument("--training-profile", choices=("c550-c03e", "c550-parent", "s5000-0e8", "s5000-dual80-ln",
         "910c-source-mm", "910c-v16-hybrid-mm", "810e-clip-six", "bw1101-mm-full-store",
         "bw1101-native-dw"), help="Rebuild the selected training FlagGems source from pinned Git objects")
     task.add_argument("--training-diagnostics", choices=("bw1101-mm-full-store", "bw1101-native-dw", "910c-v16-hybrid-mm"),

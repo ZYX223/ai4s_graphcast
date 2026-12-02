@@ -10,5 +10,6 @@
     "GEMS_VENDOR": "mthreads",
     "MATE_MUSA_ARCH_LIST": "3.1"
   },
+  "fixed_tile_autotuner": true,
   "adapters": []
 }
