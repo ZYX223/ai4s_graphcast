@@ -1,0 +1,1769 @@
+{
+  "parent_even_k_loss_l1_pct": 0.025959633641381197,
+  "parent_even_k_gradnorm_l1_pct": 0.027502177739284928,
+  "parent_even_k_loss_gate_passed": true,
+  "clip_routes": {
+    "kind": "project scoped composition using existing FlagGems public functions",
+    "scope": "torch.nn.utils.clip_grad_norm_ only",
+    "calls": {
+      "aten._foreach_norm.Scalar": 13,
+      "aten.linalg_vector_norm.default": 13,
+      "aten.isinf.default": 13,
+      "aten.logical_or.default": 13,
+      "aten.reciprocal.default": 13,
+      "aten.clamp.default": 13
+    },
+    "native_fallback_calls": {
+      "aten.stack.default": 13,
+      "aten.isnan.default": 13,
+      "aten._local_scalar_dense.default": 13,
+      "aten.add.Tensor": 13,
+      "aten.mul.Tensor": 13,
+      "aten._foreach_mul_.Tensor": 13
+    },
+    "public_kernels_modified": false,
+    "shared_environment_modified": false
+  },
+  "at": "2026-11-17T17:19:20.552098+08:00",
+  "evidence_audit_passed": true,
+  "source_manifest_sha256": "c91bacc592c0359766f61c7bc74c7badb04c174e0a35ee817a2ebcdee5c63ff3",
+  "native_types": 41,
+  "covered_types": 33,
+  "coverage_pct": 80.48780487804878,
+  "coverage_gate_passed": true,
+  "covered": [
+    "aten::_foreach_norm",
+    "aten::_index_put_impl_",
+    "aten::abs",
+    "aten::add",
+    "aten::add_",
+    "aten::addmm",
+    "aten::arange",
+    "aten::cat",
+    "aten::clamp",
+    "aten::clamp_min",
+    "aten::copy_",
+    "aten::div",
+    "aten::div_",
+    "aten::eq",
+    "aten::fill_",
+    "aten::gather",
+    "aten::index",
+    "aten::index_add_",
+    "aten::linalg_vector_norm",
+    "aten::logical_or",
+    "aten::mean",
+    "aten::mm",
+    "aten::mul",
+    "aten::native_layer_norm",
+    "aten::native_layer_norm_backward",
+    "aten::ne",
+    "aten::pow",
+    "aten::reciprocal",
+    "aten::remainder",
+    "aten::silu",
+    "aten::silu_backward",
+    "aten::sub",
+    "aten::sum"
+  ],
+  "uncovered": [
+    "aten::_foreach_add_",
+    "aten::_foreach_addcdiv_",
+    "aten::_foreach_addcmul_",
+    "aten::_foreach_div_",
+    "aten::_foreach_lerp_",
+    "aten::_foreach_mul_",
+    "aten::_foreach_sqrt",
+    "aten::neg"
+  ],
+  "per_rollout": [
+    {
+      "native_types": 40,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 328,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 328,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 328,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 328,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 104,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 104,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 104
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 104
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 104
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 106
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt"
+      ],
+      "coverage_pct": 82.5,
+      "strict_passed": true,
+      "rollout": 1
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 774,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 774,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 656,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 656,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 208,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 208,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 208
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 208
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 208
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 212
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 2
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 1220,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1220,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 984,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 984,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 312,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 312,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 312
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 312
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 312
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 318
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 3
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 1666,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1666,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 1312,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1312,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 416,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 416,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 416
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 416
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 416
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 424
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 4
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 2112,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 2112,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 1640,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1640,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 520,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 520,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 520
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 520
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 520
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 530
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 5
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 2558,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 2558,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 1968,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1968,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 624,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 624,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 624
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 624
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 624
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 636
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 6
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 3004,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 3004,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 2296,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 2296,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 728,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 728,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 728
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 728
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 728
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 742
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 7
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 3450,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 3450,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 2624,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 2624,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 832,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 832,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 832
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 832
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 832
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 848
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 8
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 3896,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 3896,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 2952,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 2952,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 936,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 936,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 936
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 936
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 936
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 954
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 9
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 4342,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 4342,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 3280,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 3280,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 1040,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1040,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1040
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1040
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1040
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 1060
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 10
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 4788,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 4788,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 3608,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 3608,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 1144,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1144,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1144
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1144
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1144
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 1166
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 11
+    },
+    {
+      "native_types": 41,
+      "direct": [
+        "aten::_foreach_norm",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "supplemented": {
+        "aten::fill_": {
+          "kernel": "fill_scalar_func_kernel_rank_1",
+          "scoped_device_kernels": 5234,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 5234,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::index": {
+          "kernel": "_index_linearized_jit_function",
+          "scoped_device_kernels": 3936,
+          "compiled_family_members": 8,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 3936,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        },
+        "aten::_index_put_impl_": {
+          "kernel": "_index_put_jit_function",
+          "scoped_device_kernels": 1248,
+          "compiled_family_members": 4,
+          "exact_wrapper_scope_kernels": 0,
+          "enclosing_api_unique_registered_descendant_kernels": 1248,
+          "evidence": "registered CPU scope or unique same-API descendant + correlated device event + frozen producer/generated IR family",
+          "exact_launch_variant": false
+        }
+      },
+      "fusion_mapping": {
+        "aten::eq": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::abs": {
+          "parent": "aten::isinf",
+          "kernel": "isinf_func_kernel_rank_1",
+          "matched_device_calls": 1
+        },
+        "aten::arange": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1248
+        },
+        "aten::div_": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1248
+        },
+        "aten::remainder": {
+          "parent": "aten::_index_put_impl_",
+          "kernel": "_index_put_jit_function",
+          "matched_device_calls": 1248
+        },
+        "aten::gather": {
+          "parent": "aten::index_select",
+          "kernel": "index_select_feature_rows_kernel",
+          "matched_device_calls": 1272
+        }
+      },
+      "covered": [
+        "aten::_foreach_norm",
+        "aten::_index_put_impl_",
+        "aten::abs",
+        "aten::add",
+        "aten::add_",
+        "aten::addmm",
+        "aten::arange",
+        "aten::cat",
+        "aten::clamp",
+        "aten::clamp_min",
+        "aten::copy_",
+        "aten::div",
+        "aten::div_",
+        "aten::eq",
+        "aten::fill_",
+        "aten::gather",
+        "aten::index",
+        "aten::index_add_",
+        "aten::linalg_vector_norm",
+        "aten::logical_or",
+        "aten::mean",
+        "aten::mm",
+        "aten::mul",
+        "aten::native_layer_norm",
+        "aten::native_layer_norm_backward",
+        "aten::ne",
+        "aten::pow",
+        "aten::reciprocal",
+        "aten::remainder",
+        "aten::silu",
+        "aten::silu_backward",
+        "aten::sub",
+        "aten::sum"
+      ],
+      "uncovered": [
+        "aten::_foreach_add_",
+        "aten::_foreach_addcdiv_",
+        "aten::_foreach_addcmul_",
+        "aten::_foreach_div_",
+        "aten::_foreach_lerp_",
+        "aten::_foreach_mul_",
+        "aten::_foreach_sqrt",
+        "aten::neg"
+      ],
+      "coverage_pct": 80.48780487804878,
+      "strict_passed": true,
+      "rollout": 12
+    }
+  ],
+  "native_kernels": 2459650,
+  "candidate_kernels": 3000982,
+  "paired_native_hip_loss_l1_pct": 23.374407029379363,
+  "paired_native_hip_loss_gate": false,
+  "paired_native_hip_gradnorm_l1_pct": 30.610496058770455,
+  "h100_new_loss_comparison": null,
+  "model_imports": 35,
+  "gems_imports": 973,
+  "actual_updates_per_arm": 13,
+  "all_rollouts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "formal_mfu_eligible": false,
+  "conditional_mfu_pct": null,
+  "collection_sha256": "93be13595230bb50b240a7b842c46c114ebb4bdd59e090c6fc3ca643c09c9900",
+  "supplementary_collection_sha256": "55b0be6d289f2119ee61b73df78968c971c059c370f2e294fe5cc537544c541d",
+  "limits": [
+    "Full updates for every R, not every formal38 state or arbitrary shape",
+    "Paired correctness reference here is BW Native HIP, not H100",
+    "Dynamic provider families require registered CPU scope or unique same-API descendant and source proof; exact launch specialization not claimed",
+    "Profiler timings do not measure eight-step performance or formal MFU"
+  ]
+}
