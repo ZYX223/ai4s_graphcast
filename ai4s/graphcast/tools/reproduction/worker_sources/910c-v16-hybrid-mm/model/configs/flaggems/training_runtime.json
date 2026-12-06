@@ -1,0 +1,11 @@
+{
+  "schema": "graphcast.flaggems_runtime.v1",
+  "repository": "https://github.com/flagos-ai/FlagGems.git",
+  "version": "5.4.0",
+  "tag": "v5.4.0",
+  "commit": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+  "runtime_files": 2983,
+  "runtime_manifest_sha256": "a03a58ae11785ae8145cb97259a12175a7e836aba2dd0f5e9d820214a59f2e5b",
+  "manifest_scope": "src/flag_gems Python/YAML/JSON plus pyproject.toml and setup.py; exclude build-generated _version.py",
+  "overlays": []
+}

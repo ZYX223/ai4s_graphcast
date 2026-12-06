@@ -1,0 +1,10 @@
+{
+  "schema": "graphcast.h100_training_reference.v1",
+  "title": "Fixed H100 Native TF32 single-device 38-update training baseline (2026-10-12)",
+  "source_manifest": "docs/training-native-baseline-20261012.source-sha256.json",
+  "archive_files": {
+    "source-pre.json": "2b61fa4464e9d468bb7a53d911938ca4709f424a17f18c6df9b47871ba8278f1",
+    "run/metrics/segment_00000001.start.json": "5a855cacb89aaf3f1af50fd6d04975422b5e1eee8aee12e5fea996540142f8ed",
+    "run/metrics/segment_00000001.jsonl": "1d197175e6cdd3bebbb1f8af5a46862f9311f1e9f989dc6c86f30745892d0ec4"
+  }
+}
