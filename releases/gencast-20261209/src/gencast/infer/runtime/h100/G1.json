@@ -1,0 +1,1724 @@
+{
+  "cases": [
+    {
+      "B": 16,
+      "K": 128,
+      "M": 10273,
+      "N": 10273,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "QK-01",
+      "category_id": "QK",
+      "kind": "qk",
+      "lhs_shape": [
+        1,
+        4,
+        10273,
+        4,
+        128
+      ],
+      "modules": [
+        "mesh_transformer/~/transformer/block_00/attention/QK_D",
+        "mesh_transformer/~/transformer/block_00/attention/QK_U",
+        "mesh_transformer/~/transformer/block_00/attention/QK_L",
+        "mesh_transformer/~/transformer/block_01/attention/QK_D",
+        "mesh_transformer/~/transformer/block_01/attention/QK_U",
+        "mesh_transformer/~/transformer/block_01/attention/QK_L",
+        "mesh_transformer/~/transformer/block_02/attention/QK_D",
+        "mesh_transformer/~/transformer/block_02/attention/QK_U",
+        "mesh_transformer/~/transformer/block_02/attention/QK_L",
+        "mesh_transformer/~/transformer/block_03/attention/QK_D",
+        "mesh_transformer/~/transformer/block_03/attention/QK_U",
+        "mesh_transformer/~/transformer/block_03/attention/QK_L",
+        "mesh_transformer/~/transformer/block_04/attention/QK_D",
+        "mesh_transformer/~/transformer/block_04/attention/QK_U",
+        "mesh_transformer/~/transformer/block_04/attention/QK_L",
+        "mesh_transformer/~/transformer/block_05/attention/QK_D",
+        "mesh_transformer/~/transformer/block_05/attention/QK_U",
+        "mesh_transformer/~/transformer/block_05/attention/QK_L",
+        "mesh_transformer/~/transformer/block_06/attention/QK_D",
+        "mesh_transformer/~/transformer/block_06/attention/QK_U",
+        "mesh_transformer/~/transformer/block_06/attention/QK_L",
+        "mesh_transformer/~/transformer/block_07/attention/QK_D",
+        "mesh_transformer/~/transformer/block_07/attention/QK_U",
+        "mesh_transformer/~/transformer/block_07/attention/QK_L",
+        "mesh_transformer/~/transformer/block_08/attention/QK_D",
+        "mesh_transformer/~/transformer/block_08/attention/QK_U",
+        "mesh_transformer/~/transformer/block_08/attention/QK_L",
+        "mesh_transformer/~/transformer/block_09/attention/QK_D",
+        "mesh_transformer/~/transformer/block_09/attention/QK_U",
+        "mesh_transformer/~/transformer/block_09/attention/QK_L",
+        "mesh_transformer/~/transformer/block_10/attention/QK_D",
+        "mesh_transformer/~/transformer/block_10/attention/QK_U",
+        "mesh_transformer/~/transformer/block_10/attention/QK_L",
+        "mesh_transformer/~/transformer/block_11/attention/QK_D",
+        "mesh_transformer/~/transformer/block_11/attention/QK_U",
+        "mesh_transformer/~/transformer/block_11/attention/QK_L",
+        "mesh_transformer/~/transformer/block_12/attention/QK_D",
+        "mesh_transformer/~/transformer/block_12/attention/QK_U",
+        "mesh_transformer/~/transformer/block_12/attention/QK_L",
+        "mesh_transformer/~/transformer/block_13/attention/QK_D",
+        "mesh_transformer/~/transformer/block_13/attention/QK_U",
+        "mesh_transformer/~/transformer/block_13/attention/QK_L",
+        "mesh_transformer/~/transformer/block_14/attention/QK_D",
+        "mesh_transformer/~/transformer/block_14/attention/QK_U",
+        "mesh_transformer/~/transformer/block_14/attention/QK_L",
+        "mesh_transformer/~/transformer/block_15/attention/QK_D",
+        "mesh_transformer/~/transformer/block_15/attention/QK_U",
+        "mesh_transformer/~/transformer/block_15/attention/QK_L"
+      ],
+      "output_shape": [
+        1,
+        4,
+        4,
+        10273,
+        10273
+      ],
+      "rhs_shape": [
+        1,
+        4,
+        10273,
+        4,
+        128
+      ],
+      "source_rows": [
+        "A0088",
+        "A0089",
+        "A0090",
+        "A0121",
+        "A0122",
+        "A0123",
+        "A0154",
+        "A0155",
+        "A0156",
+        "A0187",
+        "A0188",
+        "A0189",
+        "A0220",
+        "A0221",
+        "A0222",
+        "A0253",
+        "A0254",
+        "A0255",
+        "A0286",
+        "A0287",
+        "A0288",
+        "A0319",
+        "A0320",
+        "A0321",
+        "A0352",
+        "A0353",
+        "A0354",
+        "A0385",
+        "A0386",
+        "A0387",
+        "A0418",
+        "A0419",
+        "A0420",
+        "A0451",
+        "A0452",
+        "A0453",
+        "A0484",
+        "A0485",
+        "A0486",
+        "A0517",
+        "A0518",
+        "A0519",
+        "A0550",
+        "A0551",
+        "A0552",
+        "A0583",
+        "A0584",
+        "A0585"
+      ],
+      "upstream_native_layout": "bnqhd,bnkhd->bnhqk"
+    },
+    {
+      "B": 1,
+      "K": 512,
+      "M": 3114720,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "M2G-01",
+      "category_id": "M2G",
+      "kind": "linear",
+      "lhs_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_1",
+        "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_mlp/~/linear_1"
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        512,
+        512
+      ],
+      "source_rows": [
+        "A0616",
+        "A0626"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 1536,
+      "M": 3114720,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "M2G-02",
+      "category_id": "M2G",
+      "kind": "linear",
+      "lhs_shape": [
+        3114720,
+        1,
+        1536
+      ],
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        1536,
+        512
+      ],
+      "source_rows": [
+        "A0623"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 1024,
+      "M": 1038240,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "M2G-03",
+      "category_id": "M2G",
+      "kind": "linear",
+      "lhs_shape": [
+        1038240,
+        1,
+        1024
+      ],
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        1024,
+        512
+      ],
+      "source_rows": [
+        "A0633"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 512,
+      "M": 1038240,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "M2G-04",
+      "category_id": "M2G",
+      "kind": "linear",
+      "lhs_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_1"
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        512,
+        512
+      ],
+      "source_rows": [
+        "A0636"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 4,
+      "M": 3114720,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "M2G-05",
+      "category_id": "M2G",
+      "kind": "linear",
+      "lhs_shape": [
+        3114720,
+        1,
+        4
+      ],
+      "modules": [
+        "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        4,
+        512
+      ],
+      "source_rows": [
+        "A0613"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 512,
+      "M": 1038240,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-01",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/encoder_nodes_grid_nodes_mlp/~/linear_1",
+        "grid2mesh_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_0",
+        "grid2mesh_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_1"
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        512,
+        512
+      ],
+      "source_rows": [
+        "A0034",
+        "A0060",
+        "A0063"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 512,
+      "M": 1618818,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-02",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_1",
+        "grid2mesh_gnn/~_networks_builder/processor_edges_0_grid2mesh_mlp/~/linear_1"
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        512,
+        512
+      ],
+      "source_rows": [
+        "A0025",
+        "A0053"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 512,
+      "M": 40962,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-03",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        40962,
+        1,
+        512
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/encoder_nodes_mesh_nodes_mlp/~/linear_1",
+        "grid2mesh_gnn/~_networks_builder/processor_nodes_0_mesh_nodes_mlp/~/linear_1"
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        512,
+        512
+      ],
+      "source_rows": [
+        "A0043",
+        "A0072"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 1536,
+      "M": 1618818,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-04",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        1618818,
+        1,
+        1536
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/processor_edges_0_grid2mesh_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        1536,
+        512
+      ],
+      "source_rows": [
+        "A0050"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 267,
+      "M": 1038240,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-05",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        1038240,
+        1,
+        267
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/encoder_nodes_grid_nodes_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        267,
+        512
+      ],
+      "source_rows": [
+        "A0031"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 1024,
+      "M": 40962,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-06",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        40962,
+        1,
+        1024
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/processor_nodes_0_mesh_nodes_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        1024,
+        512
+      ],
+      "source_rows": [
+        "A0069"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 267,
+      "M": 40962,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-07",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        40962,
+        1,
+        267
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/encoder_nodes_mesh_nodes_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        267,
+        512
+      ],
+      "source_rows": [
+        "A0040"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 4,
+      "M": 1618818,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "G2M-08",
+      "category_id": "G2M",
+      "kind": "linear",
+      "lhs_shape": [
+        1618818,
+        1,
+        4
+      ],
+      "modules": [
+        "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_0"
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "rhs_shape": [
+        4,
+        512
+      ],
+      "source_rows": [
+        "A0022"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 2048,
+      "M": 40962,
+      "N": 512,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "kind": "linear",
+      "lhs_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "modules": [
+        "mesh_transformer/~/transformer/block_00/ffw_down",
+        "mesh_transformer/~/transformer/block_01/ffw_down",
+        "mesh_transformer/~/transformer/block_02/ffw_down",
+        "mesh_transformer/~/transformer/block_03/ffw_down",
+        "mesh_transformer/~/transformer/block_04/ffw_down",
+        "mesh_transformer/~/transformer/block_05/ffw_down",
+        "mesh_transformer/~/transformer/block_06/ffw_down",
+        "mesh_transformer/~/transformer/block_07/ffw_down",
+        "mesh_transformer/~/transformer/block_08/ffw_down",
+        "mesh_transformer/~/transformer/block_09/ffw_down",
+        "mesh_transformer/~/transformer/block_10/ffw_down",
+        "mesh_transformer/~/transformer/block_11/ffw_down",
+        "mesh_transformer/~/transformer/block_12/ffw_down",
+        "mesh_transformer/~/transformer/block_13/ffw_down",
+        "mesh_transformer/~/transformer/block_14/ffw_down",
+        "mesh_transformer/~/transformer/block_15/ffw_down"
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "rhs_shape": [
+        2048,
+        512
+      ],
+      "source_rows": [
+        "A0110",
+        "A0143",
+        "A0176",
+        "A0209",
+        "A0242",
+        "A0275",
+        "A0308",
+        "A0341",
+        "A0374",
+        "A0407",
+        "A0440",
+        "A0473",
+        "A0506",
+        "A0539",
+        "A0572",
+        "A0605"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    },
+    {
+      "B": 1,
+      "K": 512,
+      "M": 40962,
+      "N": 2048,
+      "canonical_layout": "row-major [B,M,K] @ [B,K,N] -> [B,M,N]",
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "kind": "linear",
+      "lhs_shape": [
+        1,
+        40962,
+        512
+      ],
+      "modules": [
+        "mesh_transformer/~/transformer/block_00/ffw_up",
+        "mesh_transformer/~/transformer/block_01/ffw_up",
+        "mesh_transformer/~/transformer/block_02/ffw_up",
+        "mesh_transformer/~/transformer/block_03/ffw_up",
+        "mesh_transformer/~/transformer/block_04/ffw_up",
+        "mesh_transformer/~/transformer/block_05/ffw_up",
+        "mesh_transformer/~/transformer/block_06/ffw_up",
+        "mesh_transformer/~/transformer/block_07/ffw_up",
+        "mesh_transformer/~/transformer/block_08/ffw_up",
+        "mesh_transformer/~/transformer/block_09/ffw_up",
+        "mesh_transformer/~/transformer/block_10/ffw_up",
+        "mesh_transformer/~/transformer/block_11/ffw_up",
+        "mesh_transformer/~/transformer/block_12/ffw_up",
+        "mesh_transformer/~/transformer/block_13/ffw_up",
+        "mesh_transformer/~/transformer/block_14/ffw_up",
+        "mesh_transformer/~/transformer/block_15/ffw_up"
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "rhs_shape": [
+        512,
+        2048
+      ],
+      "source_rows": [
+        "A0107",
+        "A0140",
+        "A0173",
+        "A0206",
+        "A0239",
+        "A0272",
+        "A0305",
+        "A0338",
+        "A0371",
+        "A0404",
+        "A0437",
+        "A0470",
+        "A0503",
+        "A0536",
+        "A0569",
+        "A0602"
+      ],
+      "upstream_native_layout": "[...,K]@[K,N]"
+    }
+  ],
+  "category_ids": [
+    "QK",
+    "M2G",
+    "G2M",
+    "FFN"
+  ],
+  "clean_source_manifest_sha256": "2944c46cf5a83a54f66194226a163750bbd64d234b224f013f8c7393e36cc517",
+  "default_policy": "raw original-input FP32; no manual RNE; no private fast handle",
+  "excluded_fast_categories": [
+    "AV",
+    "DEC_FINAL",
+    "NORM_COND",
+    "NOISE_MLP",
+    "spectral",
+    "all non-GEMM"
+  ],
+  "fast_policy": {
+    "bw": "private rocBLAS XF32 handle, bilateral RNE(e8,m10), FP32 accumulation/output",
+    "h100": "TF32_TF32_F32 algorithm, one primitive, no manual RNE"
+  },
+  "group": "G1",
+  "k4_modules": {
+    "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_0": {
+      "case_id": "G2M-08",
+      "category_id": "G2M",
+      "input_shape": [
+        1618818,
+        1,
+        4
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "source_row": "A0022",
+      "weight_shape": [
+        4,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_0": {
+      "case_id": "M2G-05",
+      "category_id": "M2G",
+      "input_shape": [
+        3114720,
+        1,
+        4
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "source_row": "A0613",
+      "weight_shape": [
+        4,
+        512
+      ]
+    }
+  },
+  "k4_policy": "UNRESOLVED_REQUIRE_EXPLICIT_NUMERICAL_GATE",
+  "qk_blocks": [
+    "mesh_transformer/~/transformer/block_00",
+    "mesh_transformer/~/transformer/block_01",
+    "mesh_transformer/~/transformer/block_02",
+    "mesh_transformer/~/transformer/block_03",
+    "mesh_transformer/~/transformer/block_04",
+    "mesh_transformer/~/transformer/block_05",
+    "mesh_transformer/~/transformer/block_06",
+    "mesh_transformer/~/transformer/block_07",
+    "mesh_transformer/~/transformer/block_08",
+    "mesh_transformer/~/transformer/block_09",
+    "mesh_transformer/~/transformer/block_10",
+    "mesh_transformer/~/transformer/block_11",
+    "mesh_transformer/~/transformer/block_12",
+    "mesh_transformer/~/transformer/block_13",
+    "mesh_transformer/~/transformer/block_14",
+    "mesh_transformer/~/transformer/block_15"
+  ],
+  "qk_calls_per_block_per_denoiser": 3,
+  "qk_equation": "bnqhd,bnkhd->bnhqk",
+  "qk_operand_shape": [
+    1,
+    4,
+    10273,
+    4,
+    128
+  ],
+  "qk_output_shape": [
+    1,
+    4,
+    4,
+    10273,
+    10273
+  ],
+  "schema": "gencast.selective_aligned.group.v1",
+  "selected_linear_count": 50,
+  "selected_linears": {
+    "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_0": {
+      "case_id": "G2M-08",
+      "category_id": "G2M",
+      "input_shape": [
+        1618818,
+        1,
+        4
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "source_row": "A0022",
+      "weight_shape": [
+        4,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/encoder_edges_grid2mesh_mlp/~/linear_1": {
+      "case_id": "G2M-02",
+      "category_id": "G2M",
+      "input_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "source_row": "A0025",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/encoder_nodes_grid_nodes_mlp/~/linear_0": {
+      "case_id": "G2M-05",
+      "category_id": "G2M",
+      "input_shape": [
+        1038240,
+        1,
+        267
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "source_row": "A0031",
+      "weight_shape": [
+        267,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/encoder_nodes_grid_nodes_mlp/~/linear_1": {
+      "case_id": "G2M-01",
+      "category_id": "G2M",
+      "input_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "source_row": "A0034",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/encoder_nodes_mesh_nodes_mlp/~/linear_0": {
+      "case_id": "G2M-07",
+      "category_id": "G2M",
+      "input_shape": [
+        40962,
+        1,
+        267
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "source_row": "A0040",
+      "weight_shape": [
+        267,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/encoder_nodes_mesh_nodes_mlp/~/linear_1": {
+      "case_id": "G2M-03",
+      "category_id": "G2M",
+      "input_shape": [
+        40962,
+        1,
+        512
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "source_row": "A0043",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/processor_edges_0_grid2mesh_mlp/~/linear_0": {
+      "case_id": "G2M-04",
+      "category_id": "G2M",
+      "input_shape": [
+        1618818,
+        1,
+        1536
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "source_row": "A0050",
+      "weight_shape": [
+        1536,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/processor_edges_0_grid2mesh_mlp/~/linear_1": {
+      "case_id": "G2M-02",
+      "category_id": "G2M",
+      "input_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "output_shape": [
+        1618818,
+        1,
+        512
+      ],
+      "source_row": "A0053",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_0": {
+      "case_id": "G2M-01",
+      "category_id": "G2M",
+      "input_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "source_row": "A0060",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_1": {
+      "case_id": "G2M-01",
+      "category_id": "G2M",
+      "input_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "source_row": "A0063",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/processor_nodes_0_mesh_nodes_mlp/~/linear_0": {
+      "case_id": "G2M-06",
+      "category_id": "G2M",
+      "input_shape": [
+        40962,
+        1,
+        1024
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "source_row": "A0069",
+      "weight_shape": [
+        1024,
+        512
+      ]
+    },
+    "grid2mesh_gnn/~_networks_builder/processor_nodes_0_mesh_nodes_mlp/~/linear_1": {
+      "case_id": "G2M-03",
+      "category_id": "G2M",
+      "input_shape": [
+        40962,
+        1,
+        512
+      ],
+      "output_shape": [
+        40962,
+        1,
+        512
+      ],
+      "source_row": "A0072",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_0": {
+      "case_id": "M2G-05",
+      "category_id": "M2G",
+      "input_shape": [
+        3114720,
+        1,
+        4
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "source_row": "A0613",
+      "weight_shape": [
+        4,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/encoder_edges_mesh2grid_mlp/~/linear_1": {
+      "case_id": "M2G-01",
+      "category_id": "M2G",
+      "input_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "source_row": "A0616",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_mlp/~/linear_0": {
+      "case_id": "M2G-02",
+      "category_id": "M2G",
+      "input_shape": [
+        3114720,
+        1,
+        1536
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "source_row": "A0623",
+      "weight_shape": [
+        1536,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/processor_edges_0_mesh2grid_mlp/~/linear_1": {
+      "case_id": "M2G-01",
+      "category_id": "M2G",
+      "input_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "output_shape": [
+        3114720,
+        1,
+        512
+      ],
+      "source_row": "A0626",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_0": {
+      "case_id": "M2G-03",
+      "category_id": "M2G",
+      "input_shape": [
+        1038240,
+        1,
+        1024
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "source_row": "A0633",
+      "weight_shape": [
+        1024,
+        512
+      ]
+    },
+    "mesh2grid_gnn/~_networks_builder/processor_nodes_0_grid_nodes_mlp/~/linear_1": {
+      "case_id": "M2G-04",
+      "category_id": "M2G",
+      "input_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "output_shape": [
+        1038240,
+        1,
+        512
+      ],
+      "source_row": "A0636",
+      "weight_shape": [
+        512,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_00/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0110",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_00/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0107",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_01/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0143",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_01/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0140",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_02/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0176",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_02/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0173",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_03/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0209",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_03/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0206",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_04/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0242",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_04/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0239",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_05/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0275",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_05/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0272",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_06/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0308",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_06/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0305",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_07/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0341",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_07/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0338",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_08/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0374",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_08/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0371",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_09/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0407",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_09/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0404",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_10/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0440",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_10/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0437",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_11/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0473",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_11/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0470",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_12/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0506",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_12/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0503",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_13/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0539",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_13/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0536",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_14/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0572",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_14/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0569",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    },
+    "mesh_transformer/~/transformer/block_15/ffw_down": {
+      "case_id": "FFN-01",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "output_shape": [
+        1,
+        40962,
+        512
+      ],
+      "source_row": "A0605",
+      "weight_shape": [
+        2048,
+        512
+      ]
+    },
+    "mesh_transformer/~/transformer/block_15/ffw_up": {
+      "case_id": "FFN-02",
+      "category_id": "FFN",
+      "input_shape": [
+        1,
+        40962,
+        512
+      ],
+      "output_shape": [
+        1,
+        40962,
+        2048
+      ],
+      "source_row": "A0602",
+      "weight_shape": [
+        512,
+        2048
+      ]
+    }
+  },
+  "selected_qk_contractions_per_denoiser": 48,
+  "source_inventory_sha256": "3859614deadba8b8e6a285420a74d67a32ae7c3985e73d46b5f05bb0faa32450",
+  "source_prior_whitelist_sha256": "2fe0f498b39c6cd500522d91b427df6fbd3c27ea03bff9dbb6ba3f13de78dc5f"
+}

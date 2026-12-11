@@ -133,9 +133,10 @@ GPU active变化约+0.24%；参数与optimizer相对L2分别为2.91e-10、5.43e-
 | 优化H100推理及38次训练参考 | `references/h100/operational-025deg-13l-b1/v1/` |
 | 原H100推理／训练参考 | `references/h100/operational-025deg-13l-b1/original-v1/` |
 | 输入与训练计划 | `data/cases/operational-025deg-13l-b1/v1/` |
-| 权重、统计与固定图 | `data/models/operational-025deg-13l/v1/` |
+| 权重与统计 | `data/models/operational-025deg-13l/v1/` |
+| 推理与训练静态图 | `data/cases/operational-025deg-13l-b1/v1/static-graphs/{inference,training}/` |
 
-参考编号 `h100-earth-tf32-20261103-v1`。H100原版→优化版与优化H100→BW1100的比较分别记录。
+上述版本目录内，推理按 `inference/single/`（优化版）与 `inference/full40/` 查找，训练按 `training/full38/` 查找。参考编号 `h100-earth-tf32-20261103-v1`。H100原版→优化版与优化H100→BW1100的比较分别记录。
 历史baseline保持原版本标签，其他wheel或case的结果不能作为当前包实测。
 
 ## 精度与完整性

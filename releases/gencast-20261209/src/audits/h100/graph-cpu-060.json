@@ -1,0 +1,962 @@
+{
+  "GPU_used": false,
+  "array_count": 36,
+  "canonical_vertices_sha256": "89053073c41a50474da48ace7c3e178e6aa0bdb0e1f0a944562594ad17bfeaa4",
+  "completed_at_utc": "2026-10-30T10:02:37.390380+00:00",
+  "faces_sha256": "ffa312dcf3afc3d88fab13513a006e4979c51e9fc47c968a011fa41e3426eeee",
+  "graph_cache_manifest_sha256": "169d1aacaa177bfeab62eb642f18af5c8e286e8c6ec9b271975958553f2c9a66",
+  "graph_cache_npz_sha256": "369523652ae823057e08b8e1145aacb4f77e5e153b5b5db3c0ad2b9b3b2bc412",
+  "graph_edges": {
+    "grid2mesh": 1618818,
+    "mesh": 245760,
+    "mesh2grid": 3114720
+  },
+  "jax_version": "0.6.0",
+  "jaxlib_version": "0.6.0",
+  "leaves": [
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      },
+      "key": "grid2mesh__context__n_graph",
+      "model": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "b3f0e5e74bafa8bf8e132e361d981161a7f28f6d296b04a11ed44e406efc58de",
+        "shape": [
+          1618818,
+          4
+        ]
+      },
+      "key": "grid2mesh__edge__grid2mesh__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "b3f0e5e74bafa8bf8e132e361d981161a7f28f6d296b04a11ed44e406efc58de",
+        "shape": [
+          1618818,
+          4
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float64",
+        "sha256": "64e5597061704e4dc1dba991c8a5b5824db9258f51a2daa8ad3a3617bf9a8998",
+        "shape": [
+          1618818,
+          4
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "283236e01fefd8d909e4838f95e947f8c8ca5465a9de99ef53b0286df7699d51",
+        "shape": [
+          1
+        ]
+      },
+      "key": "grid2mesh__edge__grid2mesh__n_edge",
+      "model": {
+        "dtype": "int64",
+        "sha256": "283236e01fefd8d909e4838f95e947f8c8ca5465a9de99ef53b0286df7699d51",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "283236e01fefd8d909e4838f95e947f8c8ca5465a9de99ef53b0286df7699d51",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "a5ae50bcf999953897319f490f41a5bac31eb38f72ea31c32b6f04069e8d169a",
+        "shape": [
+          1618818
+        ]
+      },
+      "key": "grid2mesh__edge__grid2mesh__receivers",
+      "model": {
+        "dtype": "int64",
+        "sha256": "a5ae50bcf999953897319f490f41a5bac31eb38f72ea31c32b6f04069e8d169a",
+        "shape": [
+          1618818
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "a5ae50bcf999953897319f490f41a5bac31eb38f72ea31c32b6f04069e8d169a",
+        "shape": [
+          1618818
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "016c176cb3824e260c708e8ee9c801a64e2290e865d37369f86bdc6b5374a296",
+        "shape": [
+          1618818
+        ]
+      },
+      "key": "grid2mesh__edge__grid2mesh__senders",
+      "model": {
+        "dtype": "int64",
+        "sha256": "016c176cb3824e260c708e8ee9c801a64e2290e865d37369f86bdc6b5374a296",
+        "shape": [
+          1618818
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "016c176cb3824e260c708e8ee9c801a64e2290e865d37369f86bdc6b5374a296",
+        "shape": [
+          1618818
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "d0f4c885bdc332b3d3bcd07d792643f33253df67bd19b38b352257ec06dbad1f",
+        "shape": [
+          1038240,
+          3
+        ]
+      },
+      "key": "grid2mesh__node__grid_nodes__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "d0f4c885bdc332b3d3bcd07d792643f33253df67bd19b38b352257ec06dbad1f",
+        "shape": [
+          1038240,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "d0f4c885bdc332b3d3bcd07d792643f33253df67bd19b38b352257ec06dbad1f",
+        "shape": [
+          1038240,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      },
+      "key": "grid2mesh__node__grid_nodes__n_node",
+      "model": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "key": "grid2mesh__node__mesh_nodes__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "key": "grid2mesh__node__mesh_nodes__n_node",
+      "model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh2grid__context__n_graph",
+      "model": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "2e86f8568a2d745465dd0ba3c589b309d48d1f202a03d97e3478aef45fe9c336",
+        "shape": [
+          3114720,
+          4
+        ]
+      },
+      "key": "mesh2grid__edge__mesh2grid__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "2e86f8568a2d745465dd0ba3c589b309d48d1f202a03d97e3478aef45fe9c336",
+        "shape": [
+          3114720,
+          4
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float64",
+        "sha256": "bdb06d348110d61d77cd9ee8f1e2722e2986bbe4630396aa462241eb78bb68b1",
+        "shape": [
+          3114720,
+          4
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "8f0817525f3c3e6b9166008614d45e53a162e00dfdb97ba80770c7cc5e045f14",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh2grid__edge__mesh2grid__n_edge",
+      "model": {
+        "dtype": "int64",
+        "sha256": "8f0817525f3c3e6b9166008614d45e53a162e00dfdb97ba80770c7cc5e045f14",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "8f0817525f3c3e6b9166008614d45e53a162e00dfdb97ba80770c7cc5e045f14",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "cab5bf5dff0ef38c72274f68b8b4dc15d25dd4272fdb4127b0e78d7f5f90e4b0",
+        "shape": [
+          3114720
+        ]
+      },
+      "key": "mesh2grid__edge__mesh2grid__receivers",
+      "model": {
+        "dtype": "int64",
+        "sha256": "cab5bf5dff0ef38c72274f68b8b4dc15d25dd4272fdb4127b0e78d7f5f90e4b0",
+        "shape": [
+          3114720
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "cab5bf5dff0ef38c72274f68b8b4dc15d25dd4272fdb4127b0e78d7f5f90e4b0",
+        "shape": [
+          3114720
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "5ae7f9fb77d625d0036c901cec182eea5e4a021514134df3f4e45ae51625bfd8",
+        "shape": [
+          3114720
+        ]
+      },
+      "key": "mesh2grid__edge__mesh2grid__senders",
+      "model": {
+        "dtype": "int64",
+        "sha256": "5ae7f9fb77d625d0036c901cec182eea5e4a021514134df3f4e45ae51625bfd8",
+        "shape": [
+          3114720
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "5ae7f9fb77d625d0036c901cec182eea5e4a021514134df3f4e45ae51625bfd8",
+        "shape": [
+          3114720
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "d0f4c885bdc332b3d3bcd07d792643f33253df67bd19b38b352257ec06dbad1f",
+        "shape": [
+          1038240,
+          3
+        ]
+      },
+      "key": "mesh2grid__node__grid_nodes__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "d0f4c885bdc332b3d3bcd07d792643f33253df67bd19b38b352257ec06dbad1f",
+        "shape": [
+          1038240,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "d0f4c885bdc332b3d3bcd07d792643f33253df67bd19b38b352257ec06dbad1f",
+        "shape": [
+          1038240,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh2grid__node__grid_nodes__n_node",
+      "model": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "key": "mesh2grid__node__mesh_nodes__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh2grid__node__mesh_nodes__n_node",
+      "model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh__context__n_graph",
+      "model": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "7877f7f887684ed028b1b2626682bce36c6462102740bb618fac020eafdab056",
+        "shape": [
+          245760,
+          4
+        ]
+      },
+      "key": "mesh__edge__mesh__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "7877f7f887684ed028b1b2626682bce36c6462102740bb618fac020eafdab056",
+        "shape": [
+          245760,
+          4
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float64",
+        "sha256": "b8685720067029723ee4dd19e7eace8525d57ece90c7e60d3dd87c9e41bb73ac",
+        "shape": [
+          245760,
+          4
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "c5958292ccd68f0d7098c7dc98bf83b9f266ade1d82501e7a934eced55cff285",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh__edge__mesh__n_edge",
+      "model": {
+        "dtype": "int64",
+        "sha256": "c5958292ccd68f0d7098c7dc98bf83b9f266ade1d82501e7a934eced55cff285",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "c5958292ccd68f0d7098c7dc98bf83b9f266ade1d82501e7a934eced55cff285",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "b1ae687f8334358200f9f844b51f9b208eff24b6372ddae8e0b8e5a0d8df1a65",
+        "shape": [
+          245760
+        ]
+      },
+      "key": "mesh__edge__mesh__receivers",
+      "model": {
+        "dtype": "int64",
+        "sha256": "b1ae687f8334358200f9f844b51f9b208eff24b6372ddae8e0b8e5a0d8df1a65",
+        "shape": [
+          245760
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "b1ae687f8334358200f9f844b51f9b208eff24b6372ddae8e0b8e5a0d8df1a65",
+        "shape": [
+          245760
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "80e59397215e354ce2ffe3137f8d3b9ffe83b4ab47265b138b16dc1adb3b5f3a",
+        "shape": [
+          245760
+        ]
+      },
+      "key": "mesh__edge__mesh__senders",
+      "model": {
+        "dtype": "int64",
+        "sha256": "80e59397215e354ce2ffe3137f8d3b9ffe83b4ab47265b138b16dc1adb3b5f3a",
+        "shape": [
+          245760
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "80e59397215e354ce2ffe3137f8d3b9ffe83b4ab47265b138b16dc1adb3b5f3a",
+        "shape": [
+          245760
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "ffa312dcf3afc3d88fab13513a006e4979c51e9fc47c968a011fa41e3426eeee",
+        "shape": [
+          81920,
+          3
+        ]
+      },
+      "key": "mesh__faces",
+      "model": {
+        "dtype": "int64",
+        "sha256": "ffa312dcf3afc3d88fab13513a006e4979c51e9fc47c968a011fa41e3426eeee",
+        "shape": [
+          81920,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "ffa312dcf3afc3d88fab13513a006e4979c51e9fc47c968a011fa41e3426eeee",
+        "shape": [
+          81920,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "key": "mesh__node__mesh_nodes__features",
+      "model": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "7b434f82fbd3d53332fd75b0f14552722f47fdd91561fce9d37b379a1541d467",
+        "shape": [
+          40962,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "key": "mesh__node__mesh_nodes__n_node",
+      "model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "89053073c41a50474da48ace7c3e178e6aa0bdb0e1f0a944562594ad17bfeaa4",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "key": "mesh__vertices",
+      "model": {
+        "dtype": "float32",
+        "sha256": "89053073c41a50474da48ace7c3e178e6aa0bdb0e1f0a944562594ad17bfeaa4",
+        "shape": [
+          40962,
+          3
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "89053073c41a50474da48ace7c3e178e6aa0bdb0e1f0a944562594ad17bfeaa4",
+        "shape": [
+          40962,
+          3
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "0a851f024b7fe69fd2ad7f7e7848b49ead74a6aa201623068b19f1fa2b5458ed",
+        "shape": [
+          721
+        ]
+      },
+      "key": "property__grid_lat",
+      "model": {
+        "dtype": "float32",
+        "sha256": "0a851f024b7fe69fd2ad7f7e7848b49ead74a6aa201623068b19f1fa2b5458ed",
+        "shape": [
+          721
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "0a851f024b7fe69fd2ad7f7e7848b49ead74a6aa201623068b19f1fa2b5458ed",
+        "shape": [
+          721
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "2e5e32511469e7e93c2eef868e77cdf828a1108d72a74f119a2395b9247cf2bf",
+        "shape": [
+          1440
+        ]
+      },
+      "key": "property__grid_lon",
+      "model": {
+        "dtype": "float32",
+        "sha256": "2e5e32511469e7e93c2eef868e77cdf828a1108d72a74f119a2395b9247cf2bf",
+        "shape": [
+          1440
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "2e5e32511469e7e93c2eef868e77cdf828a1108d72a74f119a2395b9247cf2bf",
+        "shape": [
+          1440
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "10d81dee270be51179b651c128a8c13c909c5147e84d00da240437028759c1a3",
+        "shape": [
+          1038240
+        ]
+      },
+      "key": "property__grid_nodes_lat",
+      "model": {
+        "dtype": "float32",
+        "sha256": "10d81dee270be51179b651c128a8c13c909c5147e84d00da240437028759c1a3",
+        "shape": [
+          1038240
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "10d81dee270be51179b651c128a8c13c909c5147e84d00da240437028759c1a3",
+        "shape": [
+          1038240
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "3ea92fa3d9d89d5740611154bd3136455905964401eeb2c084d559c4d2015820",
+        "shape": [
+          1038240
+        ]
+      },
+      "key": "property__grid_nodes_lon",
+      "model": {
+        "dtype": "float32",
+        "sha256": "3ea92fa3d9d89d5740611154bd3136455905964401eeb2c084d559c4d2015820",
+        "shape": [
+          1038240
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "3ea92fa3d9d89d5740611154bd3136455905964401eeb2c084d559c4d2015820",
+        "shape": [
+          1038240
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "71476be09345d316457bfcd978fb87edd207ee266703e92c80b1c6d16fe126df",
+        "shape": [
+          40962
+        ]
+      },
+      "key": "property__mesh_nodes_lat",
+      "model": {
+        "dtype": "float32",
+        "sha256": "71476be09345d316457bfcd978fb87edd207ee266703e92c80b1c6d16fe126df",
+        "shape": [
+          40962
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "71476be09345d316457bfcd978fb87edd207ee266703e92c80b1c6d16fe126df",
+        "shape": [
+          40962
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "e382ac188e5fba9fd1953204d550a0679d4f72f575780a87fab47cc49b4348fc",
+        "shape": [
+          40962
+        ]
+      },
+      "key": "property__mesh_nodes_lon",
+      "model": {
+        "dtype": "float32",
+        "sha256": "e382ac188e5fba9fd1953204d550a0679d4f72f575780a87fab47cc49b4348fc",
+        "shape": [
+          40962
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float32",
+        "sha256": "e382ac188e5fba9fd1953204d550a0679d4f72f575780a87fab47cc49b4348fc",
+        "shape": [
+          40962
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      },
+      "key": "property__num_grid_nodes",
+      "model": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "424a1a0bd349bfcd49f499ad5cdfa9872b9ffa3254c1b6fbfb645e44f514a023",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "key": "property__num_mesh_nodes",
+      "model": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "int64",
+        "sha256": "8acece3c2642df145b50e43153acf50627b26d488708b15895a05daa51c051f6",
+        "shape": [
+          1
+        ]
+      }
+    },
+    {
+      "golden_model": {
+        "dtype": "float32",
+        "sha256": "c9d051b9358cca7bdcb8bcee591e3b25b006c413a00017470d635ca4f9e4b552",
+        "shape": [
+          1
+        ]
+      },
+      "key": "property__query_radius",
+      "model": {
+        "dtype": "float32",
+        "sha256": "c9d051b9358cca7bdcb8bcee591e3b25b006c413a00017470d635ca4f9e4b552",
+        "shape": [
+          1
+        ]
+      },
+      "passed": true,
+      "raw": {
+        "dtype": "float64",
+        "sha256": "334e94c718116abac494ab3621b2caa740f7e9e047aacb2b1d4cbf214a6e5ed7",
+        "shape": [
+          1
+        ]
+      }
+    }
+  ],
+  "model_JIT": false,
+  "model_arrays_matched": 36,
+  "official_builders_used": true,
+  "original_h100_vertices_sha256": "20aed23ca68df3c3c7bd30fc4b0d4bd5f68bf6c120d5dec475fa357e0ba46f6c",
+  "passed": true,
+  "radius": {
+    "dtype": "float64",
+    "sha256": "334e94c718116abac494ab3621b2caa740f7e9e047aacb2b1d4cbf214a6e5ed7",
+    "shape": [
+      1
+    ]
+  },
+  "schema": "gencast.h100_bw_vertices_official_three_graph_cpu_gate.v2",
+  "source_manifest_sha256": "2944c46cf5a83a54f66194226a163750bbd64d234b224f013f8c7393e36cc517"
+}

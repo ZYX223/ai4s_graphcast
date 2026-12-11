@@ -1,0 +1,10 @@
+{
+  "schema": "gencast.selective_aligned.runtime_cpu_tests.v1",
+  "passed": true,
+  "tests": 9,
+  "failures": 0,
+  "errors": 0,
+  "GPU_executed": false,
+  "JAX_imported": false,
+  "whole_model_JIT": false
+}

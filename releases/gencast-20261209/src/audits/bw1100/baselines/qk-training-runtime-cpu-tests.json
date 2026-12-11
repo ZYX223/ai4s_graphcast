@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "tests": 9,
+  "skipped": 0,
+  "failures": 0,
+  "errors": 0,
+  "real_JAX_AD_requested": true,
+  "real_JAX_AD_executed": true,
+  "cpu_workaround_test_only": true,
+  "cpu_workaround": "lax.map of native rank2 dot; production runtime unchanged",
+  "cpu_mapped_dot_source_trace_calls": 4,
+  "native_cpu_AD_passed": false,
+  "native_cpu_diagnostic_status": "VENDOR_CPU_BATCH_DOT_BUG",
+  "native_cpu_failure_evidence": "runs/qk-train-060-a3/cpu-runtime-tests.log; diagnose_cpu_dot_layout.py",
+  "validation_scope": "selector/STE formulas using mocked forward; native CPU BMM and real GPU FFI not validated",
+  "GPU_executed": false,
+  "real_private_FFI_executed": false,
+  "whole_model_JIT": false
+}

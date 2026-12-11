@@ -1,0 +1,20 @@
+{
+  "experiment": "B12-training",
+  "policy": "qk-only-jax060-fp32-backward-v1",
+  "steps": 6,
+  "warmup": 3,
+  "learning_rate": 1e-06,
+  "seed": 20260828,
+  "device_count": 1,
+  "source_sha256": {
+    "gencast/train/bw1100/train.py": "ad642ab8d6d41da38c5982d652fd3cfb963b359e46bf09ee08f4548665d2845a",
+    "gencast/train/bw1100/qk_training_runtime.py": "50941e9ace445089d38fb6105ba22945c920eae5ffd93c5a8243d925ae721175",
+    "gencast/train/bw1100/training_flops.py": "337dc9a662aa073af95ae18086ac777806d7d2ab045270a513d13d28266c423f",
+    "gencast/train/bw1100/training_graph_cache.py": "33870b2707b28223728154054fbc41d35b76af60cf3be7987a35ad33ba6fddd1",
+    "gencast/train/bw1100/official_graph_cache_adapter.py": "938a6c83bf3ea09a9b3078ba452890ccd374517345e11620ef4ce08429abe299",
+    "audits/bw1100/train/verify_training_precision.py": "0162724fc5dc6798d407fcabf985cdb2befa6edda84b58cfd318d1e6644aeee9",
+    "audits/bw1100/train/precision_gradient_gate.py": "2a4ffb905fe6bef2c65b3759f188b283c0de1eb91c748241d71d080c316d6563",
+    "audits/bw1100/train/runtime_contract.py": "626e4dd7960c0adb7a97110c0c21fb3f28a4eb73723bf86d217ae9fe2b3a434f"
+  },
+  "platform": "bw1100"
+}

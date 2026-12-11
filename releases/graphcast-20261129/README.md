@@ -2,6 +2,8 @@
 
 本版在 BW1100 单卡运行官方 JAX GraphCast Operational，固定 0.25°、721 × 1440 网格、13 个气压层、batch=1。BW1100 使用 FlagOS JAX `fl_only` 和 RNE＋XF32；精度参考为冻结的 H100 TF32（`h100-earth-tf32-20261103-v1`）。
 
+在服务器交付根目录，静态图位于 `data/cases/operational-025deg-13l-b1/v1/static-graphs/`，推理和训练分别读取 `inference/` 和 `training/`。优化版 H100 参考在 `references/h100/operational-025deg-13l-b1/v1/`，按单步、40 步推理和 38 次训练分目录；同级 `original-v1/` 保存原版对照。清单及 SHA 见 [artifacts.lock.json](configs/artifacts.lock.json)。
+
 ## 在 BW1100 上运行
 
 ```bash
@@ -25,6 +27,10 @@ bash scripts/run.sh --platform bw1100 --devices "$CARD" --work "$WORK" --workloa
 | `infer-full40` | 自带上述单步检查，通过后再做 3 轮独立 40 步预测；每轮预热 5 步后重置，比较 +240 h 末帧 | `full40/verified.json` |
 | `train-full38` | h1 更新 16 次，h2～h12 各更新 2 次；每次平均两个 microbatch 的梯度，再更新一次参数 | `full38-result.json`、`updates.csv`、`compile-wall.json` |
 
+## 逐时效精度复核
+
+标准 `infer-full40` 验收 +240 h 末帧。阶段报告另外在 BW1100 和 GPU36 H100 各自预热、重置起报、滚动 40 步并保存每一帧，逐时效比较 +6～+240 h 的整体及 Z500 相对 MAE。40/40 个时效均小于 5%。逐帧写盘用于精度复核，性能沿用标准三轮计时。[采集与复算命令](../../experiments/forecast-accuracy-20261210/README.md) · [40 个时效的结果](../../results/forecast-accuracy-20261210/evidence/graphcast-all40/leads.csv)
+
 ## 与 11 月 14 日版相比
 
 | | 11 月 14 日 | 11 月 29 日 |
@@ -39,6 +45,6 @@ bash scripts/run.sh --platform bw1100 --devices "$CARD" --work "$WORK" --workloa
 
 1. [run.sh](scripts/run.sh) → [delivery.py](scripts/delivery.py) → [cli.py](src/graphcast_bench/delivery/cli.py)。[catalog.py](src/graphcast_bench/delivery/catalog.py) 按平台和预设选择实现与材料；BW1100 固定预设进入 [replay.py](src/graphcast_bench/delivery/replay.py)。
 2. **推理**从 [predictor.py](src/graphcast_bench/engines/bw1100_replay/inference/predictor.py) 注册 Triton Linear 并加载官方模型。按数据流阅读 [Grid→Mesh 编码器](src/graphcast_bench/engines/bw1100_replay/inference/encoder_projection.py) → [16 层 mesh 处理器](src/graphcast_bench/engines/bw1100_replay/inference/projection.py) → [Mesh→Grid 解码器](src/graphcast_bench/engines/bw1100_replay/inference/decoder_projection.py)。[rollout.py](src/graphcast_bench/inference/rollout.py) 把本步预测送入下一步。[Triton Linear 源码](kernels/flagtree_linear/inference/linear_kernels.py)
-3. **训练**从 [stage.py](src/graphcast_bench/engines/bw1100_replay/training/stage.py) 选择 horizon、缓存和上一阶段 checkpoint，经 [persistent_worker.py](src/graphcast_bench/engines/bw1100_replay/training/persistent_worker.py) 进入[训练主循环](src/graphcast_bench/training/runner.py)。逐阶段检查梯度、实测 kernel 和对应更新的 loss，38 次结束后由 [final_report.py](src/graphcast_bench/engines/bw1100_replay/validation/final_report.py) 汇总。
+3. **训练**从 [stage.py](src/graphcast_bench/engines/bw1100_replay/training/stage.py) 选择 horizon、缓存和上一阶段 checkpoint。每个 horizon 的显存比例由[固定预设](configs/cases/operational-025deg-13l-b1.json)解析，见 `--plan` 中的 `training_memory_fractions`。[persistent_worker.py](src/graphcast_bench/engines/bw1100_replay/training/persistent_worker.py) 安装缓存检查、编译计时和解码器 LayerNorm，再通过训练入口的 `install_policy` 安装 Linear 路由及节点投影，进入[训练主循环](src/graphcast_bench/training/runner.py)。逐阶段检查梯度、实测 kernel 和对应更新的 loss，38 次结束后由 [final_report.py](src/graphcast_bench/engines/bw1100_replay/validation/final_report.py) 汇总。
 
 [环境与材料](docs/ENVIRONMENT.md) · [运行参数与日志](docs/RUN.md) · [38 次训练日程](docs/FULL38.md) · [版本与交付](docs/UPDATING.md)

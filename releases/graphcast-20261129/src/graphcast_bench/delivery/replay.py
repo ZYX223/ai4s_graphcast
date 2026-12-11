@@ -12,9 +12,11 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False) + '\n')
 
 
-def inference(session, recipe):
+def inference(session, options):
     # Each stage produces predictions on the GPU, then checks the saved frames on the CPU.
-    stages = [1, 40] if recipe == 'full40' else [1]
+    settings = options['inference']
+    stages = [1, settings['steps']] if options['recipe'] == 'full40' else [1]
+    sampling_args = ['--warmup-steps', str(settings['warmup_steps']), '--repeats', str(settings['repeats'])]
     for steps in stages:
         stage = session.output / ('single' if steps == 1 else 'full40')
         stage.mkdir()
@@ -31,15 +33,15 @@ def inference(session, recipe):
             EXPECTED_PCI=session.device['pci'],
             PYTHONPATH='/release/src:/release/third_party/graphcast:/probe:/experiment:/validation',
         )
-        print('Inference: {} step(s), three rounds; {}'.format(steps, stage), flush=True)
+        print('Inference: {} step(s), {} rounds; {}'.format(steps, settings['repeats'], stage), flush=True)
         command = session.command(
             stage, mounts, env,
-            ['/experiment/predictor.py', stage.name, 'merged', str(steps)], True, '/probe',
+            ['/experiment/predictor.py', stage.name, 'merged', str(steps)] + sampling_args, True, '/probe',
         )
         session.launch(stage, command)
 
         cpu = dict(JAX_PLATFORMS='cpu', GC_VARIANT=env['GC_VARIANT'], PYTHONPATH=env['PYTHONPATH'])
-        session.validate(stage, session.command(stage, mounts, cpu, ['/validation/verify.py', str(steps)]))
+        session.validate(stage, session.command(stage, mounts, cpu, ['/validation/verify.py', str(steps)] + sampling_args))
         result = read(stage / 'verified.json')
         if not result['all_internal_pass']:
             raise ValueError('H100 inference accuracy check failed')
@@ -48,7 +50,7 @@ def inference(session, recipe):
         ), flush=True)
 
 
-def training(session, stages):
+def training(session, stages, memory_fractions):
     root = session.output
     material = session.assets['training_programs']
     # Each run writes to its own copy of the compiled programs.
@@ -74,6 +76,7 @@ def training(session, stages):
             first=stage['updates'][0],
             last=stage['updates'][-1],
             jax_path=pinned[str(h)],
+            memory_fraction=memory_fractions[str(h)],
         ))
     write(root / 'schedule.json', schedule)
 
@@ -129,9 +132,9 @@ def run(release, plan, environment, args, work, output):
     code = 1
     try:
         if plan['kind'] == 'inference':
-            inference(session, plan['run_options']['recipe'])
+            inference(session, plan['run_options'])
         else:
-            training(session, plan['run_options']['training']['stages'])
+            training(session, plan['run_options']['training']['stages'], plan['training_memory_fractions'])
         code = 0
     finally:
         (output / 'exit-code.txt').write_text(str(code) + '\n')

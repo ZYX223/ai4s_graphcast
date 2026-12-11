@@ -15,8 +15,6 @@ from inference_xplane import capture, union
 ROOT = Path("/probe")
 REFERENCE = Path("/reference")
 PEAK = 170.3936e12
-ROUNDS = 3
-STEPS = 40
 
 
 def read(path):
@@ -31,7 +29,7 @@ def digest(path):
     return h.hexdigest()
 
 
-def gpu_time(run, index, expected):
+def gpu_time(run, index, expected, steps):
     # Load the XSpace schema alone. Protobuf parsing needs no accelerator.
     schema = Path(sysconfig.get_path("purelib")) / "tensorflow/tsl/profiler/protobuf/xplane_pb2.py"
     spec = importlib.util.spec_from_file_location("xplane_schema", schema)
@@ -45,7 +43,7 @@ def gpu_time(run, index, expected):
     if data["outside_kernels"]:
         raise ValueError("Unexpected kernels outside measured range")
     names = Counter(name for _, _, name in data["kernels"])
-    assert all(names[kernel] == count * STEPS for kernel, count in expected.items())
+    assert all(names[kernel] == count * steps for kernel, count in expected.items())
     assert not any(name.startswith("Cijk") for name in names)
     ns = union((start, end) for start, end, _ in data["kernels"])
     duration = data["range_ns"][1] - data["range_ns"][0]

@@ -1,41 +1,50 @@
-# GraphCast 交付材料
+# 曙光气象模型交付 · GraphCast 与 GenCast
 
-## 每周代码更新
+本分支交付两个单卡用例，均为 0.25°、13 个气压层、batch=1。先选模型，再按平台准备权重、测试输入和运行环境。
 
-固定仓库：[ZYX223/ai4s_graphcast](https://github.com/ZYX223/ai4s_graphcast)，固定分支：[`zyx/graphcast-delivery`](https://github.com/ZYX223/ai4s_graphcast/tree/zyx/graphcast-delivery)。
+| 模型 | BW1100 训练 | BW1100 推理 | H100 基线 |
+| --- | --- | --- | --- |
+| [GraphCast Operational · 20261129](releases/graphcast-20261129/README.md) | `train-full38`，38 次参数更新 | `infer-single`、`infer-full40`，每步 6 小时 | 优化版 TF32，支持训练与推理 |
+| [GenCast · 20261209](releases/gencast-20261209/README.md) | `train-smoke6` 或 `train-official200`；200 次更新可选 FlagTree／rocBLAS QK | `infer-short3` 或 `infer-full30`，每步 12 小时，可选 R8／rocBLAS QK | 统一入口提供优化版 H3 推理；训练对照为冻结 T-H1 |
 
-- 每周在 `releases/graphcast-YYYYMMDD/` 新增一个正式版本；同周修订更新原目录，以 Git commit 和 `release.json` SHA256 区分。
-- BW1100 的整理入口为 `/recovery/graphcast-delivery/releases/`。验证后将相应目录提交到本分支，再向 H100 和 SCNET 同步已验证内容并复查协作权限。
-- 本分支保存源码、配置、文档及已归档的精度／MFU复算材料。模型、输入数据、环境镜像和完整参考不上传 GitHub，仍从下列服务器材料根目录取得；依赖身份由各版本的材料清单固定。
-- 新克隆只能进行源码检查及已归档结果的离线复算；运行训推前须补齐配套材料，参见[环境说明](releases/graphcast-20261129/docs/ENVIRONMENT.md)。
-- `graphcast-20261106` 与 `graphcast-20261114` 为历史快照，当前运行入口是 `graphcast-20261129`。仓库根目录原有 `src/`、`scripts/`、`experiments/` 等保留自旧开发分支，仅作历史来源；本分支每周更新以 `releases/` 为准。
+## 从源码查看运行计划
+
+在仓库根目录执行。以下命令仅需宿主机 Python 3，无需 GPU。
 
 ```bash
-# In a fresh source checkout; no GPU or external materials required.
 python3 releases/graphcast-20261129/scripts/validate.py release releases/graphcast-20261129
+bash releases/graphcast-20261129/scripts/run.sh --platform bw1100 --workload train-full38 --plan
+bash releases/gencast-20261209/scripts/run.sh --platform h100 --workload infer-full30 --plan
 ```
 
-BW1100 本机版本为 [graphcast-20261129](releases/graphcast-20261129/README.md)，固定 **Operational 0.25°／13层／batch=1**。
-推理与训练各用一张卡。新版固定预设与上一版的入口、实际执行路径及输出文件见[版本 README](releases/graphcast-20261129/README.md)，跨日期实测见[训推对照](releases/graphcast-20261129/docs/RESULTS.md)。
+GenCast 的 BW1100 启动器在 `--plan` 阶段也会加载随包 Python 和环境清单。以下命令在配齐材料的 BW1100 交付根目录执行。
 
-- [运行命令](releases/graphcast-20261129/docs/RUN.md) · [环境与权限](releases/graphcast-20261129/docs/ENVIRONMENT.md)
-- [结果与验证范围](releases/graphcast-20261129/docs/RESULTS.md) · [交付范围与更新](releases/graphcast-20261129/docs/UPDATING.md)
+```bash
+bash releases/gencast-20261209/scripts/run.sh --platform bw1100 --workload infer-full30 --qk r8 --plan
+bash releases/gencast-20261209/scripts/run.sh --platform bw1100 --workload train-official200 --qk flagtree --plan
+```
 
-| 平台／协作账号 | 交付根目录 | 宿主机权限 |
-|---|---|---|
-| BW1100／testuser | `/recovery/graphcast-delivery/` | 当前源码与根目录说明可读写，运行材料可读 |
-| H100／earth_1发布，data_rw组协作 | `/data2/graphcast-delivery/` | 当前源码与根目录说明可读写，运行材料可读 |
-| SCNET／ac9844np6r发布，zhaozn1协作 | `/work2/ac9844np6r/zyx/delivery/graphcast-delivery/` | 本次交付目录可读写，目录及必要程序可执行，设置默认ACL继承 |
+正式运行时去掉 `--plan`，用 `--devices` 指定分配的物理卡，用 `--work` 指定个人工作目录。日志和输出见终端的 `Results:`。各模型 README 列有完整的启动命令和材料检查方法。
 
-| 目录 | 用途 |
-|---|---|
-| `releases/graphcast-20261129/` | 当前源码、运行说明及最新结果；版本身份见 [release.json](releases/graphcast-20261129/release.json) |
-| `data/`、`environments/`、`references/` | 模型、输入、环境与冻结参考；本版所需目录见 [material-paths.txt](releases/graphcast-20261129/material-paths.txt) |
-| 外层 `results/`、其他 `releases/` | 历史结果、来源与每周交付归档；当前运行包按交付清单选取文件 |
+## 环境与材料
 
-本版本收录的实验结果：[40步推理](releases/graphcast-20261129/results/optimized-20261129/inference/full40.json) · [38次训练](releases/graphcast-20261129/results/optimized-20261129/training/full38-result.json)。
-BW1100 推理使用 18 处节点投影复用，训练使用 JAX 与 FlagTree 两层缓存。完整 38 次成绩取自 11 月 29 日双缓存实验。GPU 复验及其执行 SHA 见[本机 GPU 记录](results/package-20261129/verification.json)；README 和阶段编排排版修订后的 SHA 及检查见[本次核对](results/bw-review-20261129/comparison.json)。
-本次 11 月 29 日版在 BW1100 整理；H100 和 SCNET 上一次登记的同步版本为 11 月 14 日。[上一版本](releases/graphcast-20261114/README.md)保留历史入口和结果。
+| 位置 | 内容与路径 |
+| --- | --- |
+| BW1100 | 交付根目录 `/recovery/graphcast-delivery/`。权重与统计在 `data/models/`，输入和静态图在 `data/cases/`，运行材料在 `data/runtime/`，海光环境在 `environments/bw1100/`。 |
+| GPU36（H100） | 交付根目录 `/data/home/earth_1/zyx/sugon-weather-models/`。两个模型共用镜像；GenCast 另挂载 JAX 0.6.0 的 `venv060`。部署步骤见服务器上的 `environments/h100/GPU36.md`。 |
+| SCNET | 历史 GraphCast 交付支持材料检查和离线复算。当前两模型的 GPU 复现范围分别以平台记录为准。[SCNET 复现说明](SCNET_REPRODUCE.md) |
 
-运行输出写入各账号独立且可写的work目录；宿主机协作写权限不改变容器内源码、环境及输入的只读挂载。
-SCNET当前提供材料检查与离线复算；Operational的Slurm／Podman适配、显存可行性及GPU复验仍待完成，见 [SCNET_REPRODUCE.md](SCNET_REPRODUCE.md)。
+GitHub 保存源码、配置、摘要与复算工具。运行所需的大文件从服务器按[GraphCast 材料清单](releases/graphcast-20261129/material-paths.txt)或 [GenCast 平台配置](releases/gencast-20261209/configs/bw1100.json)取得，保留目录层级。冻结参考在服务器的 `references/h100/<case>/<版本>/` 下分训练和推理。
+
+## 精度与性能记录
+
+| 模型 | 训练精度 | 推理精度 | 性能记录 |
+| --- | --- | --- | --- |
+| GraphCast | 38 次更新的逐次 loss 相对差均值 0.0996% | 40/40 个时效的整体与 Z500 相对 MAE 均小于 5%，整体最大 0.6692% | [38 次训练与 40 步推理](releases/graphcast-20261129/docs/RESULTS.md) |
+| GenCast | 200 次更新的区间 loss 相对误差 0.003281% | 30/30 个时效的整体与 Z500 相对 MAE 均小于 5%，整体最大 2.0716% | [BW1100 与 H100 的 30 步对照](results/gencast-full30-20261209/summary.json) |
+
+标准长程入口分别核对 +240 h 和 +360 h 末帧。12 月 10 日的报告逐时效比较同一起报、相同预训练权重的两端预报；GraphCast 保存 40 帧，GenCast 取固定种子的一个集合成员。[逐时效复算方法](experiments/forecast-accuracy-20261210/README.md) · [两模型训练 loss 明细](results/forecast-accuracy-20261210/evidence/training-final.json) · [GPU36 原始数据索引](results/forecast-accuracy-20261210/RESULTS-INDEX.md)
+
+## 版本管理
+
+交付分支为 `zyx/graphcast-delivery`。每个模型每周发布在 `releases/<模型>-YYYYMMDD/`；同周修订沿用目录名，通过 Git commit 和 `release.json` 的 SHA-256 定位。根目录的开发代码及早期 GraphCast release 保留作历史来源；本次运行请使用上表两个版本。

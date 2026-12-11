@@ -203,7 +203,7 @@ def prepare_aliases(context, engine):
         "/data": data / "prepared-inference",
         "/weekly": data / "prepared-inference",  # Frozen trainer's internal ABI.
         "/training-data": data / "training",
-        "/frozen-reference": Path(context["original_reference"]),
+        "/frozen-reference": Path(context["original_reference"]) / "inference/full40",
         "/run-chain": output,
         "/output": output,
     }
@@ -311,7 +311,7 @@ def validate_training_stage(
         ("optimized_h100", reference), ("original_h100", original_reference)
     )
     for label, root in references:
-        path = root / "training" / ("r%02d" % horizon) / "report.json"
+        path = root / "training/full38" / ("r%02d" % horizon) / "report.json"
         result = compare(report, read_json(path), same_initial_state=horizon == 1)
         result["reference_sha256"] = sha256(path)
         comparisons[label] = result
@@ -408,7 +408,7 @@ def validate_full40(context):
     helper = load_module(engine / "inference/compare.py", "inference_compare")
     output = Path(context["output"])
     candidate = output / "run"
-    reference = Path(context["reference"]) / "runs/inference-full40-r1/run"
+    reference = Path(context["reference"]) / "inference/full40/run"
     reports = {
         name: read_json(root / "report.json")
         for name, root in (("candidate", candidate), ("reference", reference))
@@ -578,7 +578,7 @@ def run_training(context, engine, output, environment, options):
 def finish_training_chain(context, engine, output, reports, comparisons, timings):
     """Retain the fixed full38 trajectory and both frozen-reference loss gates."""
     audit = load_module(engine / "training/verify_chain.py", "chain").audit_reports
-    summary = audit(reports, read_json(Path(context["reference"]) / "training/r01/report.json"))
+    summary = audit(reports, read_json(Path(context["reference"]) / "training/full38/r01/report.json"))
     from graphcast_bench.validation.loss_metrics import aggregate_comparisons
 
     summary["loss_comparisons"] = comparisons
@@ -691,11 +691,11 @@ def run(context):
     environment = runtime_environment(context)
     for root in ((reference, original_reference) if options["preset"] else ()):
         required = (
-            [root / "training" / ("r%02d" % h) / "report.json" for h in range(1, 13)]
+            [root / "training/full38" / ("r%02d" % h) / "report.json" for h in range(1, 13)]
             if workload == "train-full38"
-            else [root / "report.json"]
+            else [root / "inference/full40/report.json"]
             if root == original_reference
-            else [root / "runs/inference-full40-r1/run/report.json"]
+            else [root / "inference/full40/run/report.json"]
         )
         if any(not path.is_file() for path in required):
             raise ValueError("Missing frozen H100 reference material: " + str(root))

@@ -1,0 +1,31 @@
+{
+  "schema": "gencast.h100_bw_vertex_anchor_load.v1",
+  "method": "canonical_vertices_original_builders",
+  "status": "PASSED",
+  "passed": true,
+  "official_builders_used": true,
+  "source_manifest_sha256": "2944c46cf5a83a54f66194226a163750bbd64d234b224f013f8c7393e36cc517",
+  "graph_cache_manifest_sha256": "169d1aacaa177bfeab62eb642f18af5c8e286e8c6ec9b271975958553f2c9a66",
+  "graph_cache_npz_sha256": "369523652ae823057e08b8e1145aacb4f77e5e153b5b5db3c0ad2b9b3b2bc412",
+  "graph_cache_adapter_sha256": "9615bf7fef48327ec78e6c01efcdb0c919799d02a7a69297720bba514d188eb1",
+  "canonical_vertices_sha256": "89053073c41a50474da48ace7c3e178e6aa0bdb0e1f0a944562594ad17bfeaa4",
+  "faces_sha256": "ffa312dcf3afc3d88fab13513a006e4979c51e9fc47c968a011fa41e3426eeee",
+  "anchor_cpu_gate_sha256": "f3687c2c6808e98d02bfb6074568755c0a3bb9a70327db36690e1733fcba587c",
+  "cpu_gate_model_arrays_matched": 36,
+  "graph_edges": {
+    "grid2mesh": 1618818,
+    "mesh": 245760,
+    "mesh2grid": 3114720
+  },
+  "applied_count": 2,
+  "coordinate_check_passed": true,
+  "coordinate_check_count": 2,
+  "builder_calls": {
+    "grid2mesh": 2,
+    "mesh": 2,
+    "mesh2grid": 2
+  },
+  "model_arrays_matched": 36,
+  "array_count": 36,
+  "model_leaf_validation_passed": true
+}

@@ -1,0 +1,23 @@
+{
+  "platform": "h100",
+  "profile": "QK",
+  "experiment": "H3",
+  "description": "H100 QK-only native-JAX-HIGH inference, with original-input FP32/HIGHEST elsewhere.",
+  "jax": "0.6.0",
+  "jaxlib": "0.6.0",
+  "backend": "CUDA",
+  "algorithm": "native_JAX_HIGH",
+  "bilateral_software_RNE": false,
+  "steps": 30,
+  "seed": 20260828,
+  "warmup_steps": 0,
+  "timed_steps": "2-30",
+  "matmul_precision": "highest",
+  "k4_policy": "pad32",
+  "image": "sha256:65a0777dfbd456ad1d6b58bd41d0f3f2aab67e5c7198fb9094f1dd59ddfa450f",
+  "venv": "/data2/zym/gpu41/gencast-G1-jax060-20261030/venv060",
+  "canonical_graph": "/data2/zym/gpu41/gencast-selective-aligned-20261030/graph-cache/bw-official-static-cache-20261030-a1",
+  "source_manifest_sha256": "2944c46cf5a83a54f66194226a163750bbd64d234b224f013f8c7393e36cc517",
+  "runtime_manifest_sha256": "e188611812c1af88530465667485361f23fb9a05b9091b6446ab7fa5487aa876",
+  "backend_sha256": "e9d15c8e097f18bffce60b8477b3c71d3d7978bcbd29c8579e585401646ca8f6"
+}

@@ -1,0 +1,15 @@
+{
+  "model": "data/models/gencast-025deg-13l/v1",
+  "case": "data/cases/gencast-025deg-13l-b1/v1",
+  "kernel_materials": "data/runtime/gencast-bw1100-20261206",
+  "reference": "references/h100/gencast-025deg-13l-b1/v1",
+  "environment": "environments/bw1100/wheel-20261109-v1",
+  "overlay": "environments/bw1100/gencast-jax1109-v1/overlay",
+  "output": "results/gencast-runs",
+  "physical_card_lock_directory": "/home/testuser/zym/locks",
+  "image": "sha256:6d4813ee61bb39a439d96bb28b62371628d9eb0a2e62cc4a84a5218403bb0aad",
+  "canonical_sha256": {
+    "graph-cache.json": "169d1aacaa177bfeab62eb642f18af5c8e286e8c6ec9b271975958553f2c9a66",
+    "graph-arrays.npz": "369523652ae823057e08b8e1145aacb4f77e5e153b5b5db3c0ad2b9b3b2bc412"
+  }
+}

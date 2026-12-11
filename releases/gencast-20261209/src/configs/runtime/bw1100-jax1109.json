@@ -1,0 +1,108 @@
+{
+  "status": "READY",
+  "pid": 141910,
+  "wheel_sha256": {
+    "jax-0.6.0-py3-none-any.whl": "b23d5fcd3a822bd6a5daf8ae06e6b7e25ca0225adad03dc1dfff8fd407faa608",
+    "jaxlib-0.6.0-cp310-cp310-manylinux2014_x86_64.whl": "0390d284c405658987ab6c02e12f4ae8c65460d0d90ad35e55ed18a7ff507063",
+    "jax_rocm60_pjrt-0.6.0-py3-none-manylinux2014_x86_64.whl": "522742348ba5bb2379f8d5254258f1764199d7e4758f77c4aa7ed66c9b86079a",
+    "jax_rocm60_plugin-0.6.0-cp310-cp310-manylinux2014_x86_64.whl": "c38a2b91b1d447a3ee0af749ddce90e4cfc21fd4b3b1f9eb4f86103ef0bb117d"
+  },
+  "identity": {
+    "python": "3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]",
+    "jax": "/work1/share/scnethpc2601/flagos/conda-envs/flagos_base_official_torch210_dtk2604_py310_ft070rc2_g76201fd9_v1/lib/python3.10/site-packages/jax/__init__.py",
+    "jaxlib": "/work1/share/scnethpc2601/flagos/conda-envs/flagos_base_official_torch210_dtk2604_py310_ft070rc2_g76201fd9_v1/lib/python3.10/site-packages/jaxlib/__init__.py",
+    "plugin": "/work1/share/scnethpc2601/flagos/conda-envs/flagos_base_official_torch210_dtk2604_py310_ft070rc2_g76201fd9_v1/lib/python3.10/site-packages/jax_plugins/xla_rocm60/__init__.py",
+    "library_dir": "/work1/share/scnethpc2601/flagos/conda-envs/flagos_base_official_torch210_dtk2604_py310_ft070rc2_g76201fd9_v1/lib/python3.10/site-packages",
+    "packages": {
+      "jax": {
+        "version": "0.6.0",
+        "direct_url": {
+          "archive_info": {
+            "hash": "sha256=b23d5fcd3a822bd6a5daf8ae06e6b7e25ca0225adad03dc1dfff8fd407faa608",
+            "hashes": {
+              "sha256": "b23d5fcd3a822bd6a5daf8ae06e6b7e25ca0225adad03dc1dfff8fd407faa608"
+            }
+          },
+          "url": "file:///wheels/jax-0.6.0-py3-none-any.whl"
+        },
+        "requires": [
+          "jaxlib<=0.6.0,>=0.6.0",
+          "ml_dtypes>=0.5.0",
+          "numpy>=1.25",
+          "numpy>=1.26.0; python_version >= \"3.12\"",
+          "opt_einsum",
+          "scipy>=1.11.1",
+          "jaxlib==0.6.0; extra == \"minimum-jaxlib\"",
+          "jaxlib==0.6.0; extra == \"ci\"",
+          "jaxlib<=0.6.0,>=0.6.0; extra == \"tpu\"",
+          "libtpu==0.0.13.*; extra == \"tpu\"",
+          "requests; extra == \"tpu\"",
+          "jaxlib<=0.6.0,>=0.6.0; extra == \"cuda\"",
+          "jax-cuda12-plugin[with-cuda]<=0.6.0,>=0.6.0; extra == \"cuda\"",
+          "jaxlib<=0.6.0,>=0.6.0; extra == \"cuda12\"",
+          "jax-cuda12-plugin[with-cuda]<=0.6.0,>=0.6.0; extra == \"cuda12\"",
+          "jaxlib<=0.6.0,>=0.6.0; extra == \"cuda12-local\"",
+          "jax-cuda12-plugin<=0.6.0,>=0.6.0; extra == \"cuda12-local\"",
+          "jaxlib<=0.6.0,>=0.6.0; extra == \"rocm\"",
+          "jax-rocm60-plugin<=0.6.0,>=0.6.0; extra == \"rocm\"",
+          "kubernetes; extra == \"k8s\""
+        ]
+      },
+      "jaxlib": {
+        "version": "0.6.0",
+        "direct_url": {
+          "archive_info": {
+            "hash": "sha256=0390d284c405658987ab6c02e12f4ae8c65460d0d90ad35e55ed18a7ff507063",
+            "hashes": {
+              "sha256": "0390d284c405658987ab6c02e12f4ae8c65460d0d90ad35e55ed18a7ff507063"
+            }
+          },
+          "url": "file:///wheels/jaxlib-0.6.0-cp310-cp310-manylinux2014_x86_64.whl"
+        },
+        "requires": [
+          "scipy>=1.11.1",
+          "numpy>=1.25",
+          "ml_dtypes>=0.2.0"
+        ]
+      },
+      "jax-rocm60-pjrt": {
+        "version": "0.6.0",
+        "direct_url": {
+          "archive_info": {
+            "hash": "sha256=522742348ba5bb2379f8d5254258f1764199d7e4758f77c4aa7ed66c9b86079a",
+            "hashes": {
+              "sha256": "522742348ba5bb2379f8d5254258f1764199d7e4758f77c4aa7ed66c9b86079a"
+            }
+          },
+          "url": "file:///wheels/jax_rocm60_pjrt-0.6.0-py3-none-manylinux2014_x86_64.whl"
+        },
+        "requires": [
+          "flagtree<0.8.0,>=0.6.0",
+          "packaging>=20.0"
+        ]
+      },
+      "jax-rocm60-plugin": {
+        "version": "0.6.0",
+        "direct_url": {
+          "archive_info": {
+            "hash": "sha256=c38a2b91b1d447a3ee0af749ddce90e4cfc21fd4b3b1f9eb4f86103ef0bb117d",
+            "hashes": {
+              "sha256": "c38a2b91b1d447a3ee0af749ddce90e4cfc21fd4b3b1f9eb4f86103ef0bb117d"
+            }
+          },
+          "url": "file:///wheels/jax_rocm60_plugin-0.6.0-cp310-cp310-manylinux2014_x86_64.whl"
+        },
+        "requires": [
+          "jax-rocm60-pjrt==0.6.0"
+        ]
+      }
+    },
+    "flagtree": "0.7.0rc2+hcu3.6.glibc228.compat1.git76201fd9",
+    "numpy": "1.26.3",
+    "scipy": "1.14.1",
+    "trimesh": "4.5.3",
+    "xla_mode": null,
+    "cpu_device": "TFRT_CPU_0",
+    "ffi": true
+  }
+}

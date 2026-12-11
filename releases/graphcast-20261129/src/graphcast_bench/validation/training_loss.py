@@ -77,14 +77,14 @@ def main(argv=None):
         "Candidate process failed",
     )
     b = json.loads((a.candidate / "report.json").read_text())
-    manifest = a.reference_root / "reference" / REFERENCE_ID / "REFERENCE.json"
+    manifest = a.reference_root / "REFERENCE.json"
     require(
         hashlib.sha256(manifest.read_bytes()).hexdigest() == REFERENCE_SHA,
         "Wrong frozen reference manifest",
     )
     m = json.loads(manifest.read_text())
     require(m["reference_id"] == REFERENCE_ID, "Wrong reference ID")
-    h_path = a.reference_root / "training" / ("r%02d" % b["rollout"]) / "report.json"
+    h_path = a.reference_root / "training/full38" / ("r%02d" % b["rollout"]) / "report.json"
     expected = next(
         x for x in m["training"]["reports"] if Path(x["path"]).parent.name == h_path.parent.name
     )

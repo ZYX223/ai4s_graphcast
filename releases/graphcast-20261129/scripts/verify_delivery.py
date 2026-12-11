@@ -35,23 +35,25 @@ def verify(release, platform, plans=False):
         raise ValueError("Missing or extra release files")
 
     manifests, files, omitted = 0, 0, []
-    for relative, expected in read(release / "configs/artifacts.lock.json")["artifacts"].items():
+    lock = read(release / "configs/artifacts.lock.json")
+    for relative, expected in lock["artifacts"].items():
         artifact = checked_path(bundle, relative)
+        manifest = checked_path(artifact, lock.get("manifests", {}).get(relative, "manifest.json"))
         environment = relative.startswith("environments/")
         if (platform == 'h100' and relative.startswith('data/runtime/operational-bw1100/')
-                and not (artifact / 'manifest.json').exists()):
+                and not manifest.exists()):
             omitted.append(relative)
             continue
         if (environment and not relative.startswith("environments/" + platform + "/")
-                and not (artifact / "manifest.json").exists()):
+                and not manifest.exists()):
             omitted.append(relative)
             continue
-        if sha256(artifact / "manifest.json") != expected:
+        if sha256(manifest) != expected:
             raise ValueError("Artifact manifest SHA256 mismatch: " + relative)
         manifests += 1
         if environment:
             continue  # No expensive environment payload scan in this lightweight check.
-        material = read(artifact / "manifest.json")
+        material = read(manifest)
         for name, destination in material.get("symlinks", {}).items():
             path = artifact / name
             checked_path(bundle, str(Path(relative) / name))

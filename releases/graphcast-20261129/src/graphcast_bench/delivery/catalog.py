@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-from .options import resolve_options
+from .options import INFERENCE_DEFAULTS, resolve_options
 from graphcast_bench.progress import emit
 
 
@@ -38,12 +38,13 @@ def checked_path(root, relative):
     return resolved
 
 
-def verify_artifact(bundle, relative, expected=None, cache_dir=None, force=False):
+def verify_artifact(bundle, relative, expected=None, cache_dir=None, force=False,
+                    manifest_name="manifest.json"):
     """Verify material identity; optionally reuse hashes for unchanged file identities."""
     from . import verification_cache
 
     root = checked_path(bundle, relative)
-    manifest_path = root / "manifest.json"
+    manifest_path = checked_path(root, manifest_name)
     manifest_sha = sha256(manifest_path)
     if expected and manifest_sha != expected:
         raise ValueError("Artifact manifest SHA256 mismatch: " + relative)
@@ -113,14 +114,23 @@ def resolve_plan(release, platform, case_id, workload, overrides=None):
     artifacts = dict(case["artifacts"])
     artifacts.update(case.get("workload_artifacts", {}).get(recipe, {}))
     artifacts["environment"] = "environments/" + case["environments"][platform]
+    replay_settings = {}
     if platform == 'bw1100' and options['preset'] and case.get('bw1100_replay'):
         replay = case['bw1100_replay']
         engine = 'bw1100_replay'
         artifacts['linear'] = replay['linear']
         if training:
             artifacts['training_programs'] = replay['training_programs']
+            memory = replay['training_memory_fraction']
+            fractions = {
+                str(h): memory['by_horizon'].get(str(h), memory['default'])
+                for h in work['horizons']
+            }
+            if not all(type(v) in (int, float) and 0 < v <= 1 for v in fractions.values()):
+                raise ValueError("Training memory fractions must be in (0, 1]")
+            replay_settings['training_memory_fractions'] = fractions
         else:
-            options['inference']['repeats'] = 3
+            options['inference']['repeats'] = INFERENCE_DEFAULTS['repeats']
     return dict(
         schema="graphcast.run_plan.v1",
         case=case_id,
@@ -134,4 +144,5 @@ def resolve_plan(release, platform, case_id, workload, overrides=None):
         steps=options.get("inference", {}).get("steps"),
         horizons=work.get("horizons", []),
         validation="Numerical sources frozen; new delivery GPU execution pending",
+        **replay_settings
     )

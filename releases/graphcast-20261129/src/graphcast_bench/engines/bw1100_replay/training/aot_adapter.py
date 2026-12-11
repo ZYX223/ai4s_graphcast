@@ -6,7 +6,6 @@ import numpy as np
 import json
 import os
 from pathlib import Path
-import runpy
 
 import jax
 from jax.experimental import serialize_executable as serial
@@ -14,6 +13,7 @@ from graphcast_bench.training import runner
 
 mode = os.environ['COLD_PHASE']
 directory = Path(os.environ['COLD_EXPORT'])
+# Frozen export identity in the h12 receipt, retained across launcher refactors.
 worker = 'second_edge_worker'
 
 def sha(data):

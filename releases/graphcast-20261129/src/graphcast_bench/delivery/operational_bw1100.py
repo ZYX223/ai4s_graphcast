@@ -16,12 +16,12 @@ from graphcast_bench.progress import emit, phase
 
 def run(context):
     release, out = Path(context["release"]), Path(context["output"])
-    model, data = Path(context["model"]), Path(context["data"])
+    data = Path(context["data"])
     paths = dict(
         assets=str(data / "prepared-inference"),
         training_data=str(data / "training"),
-        inference_graph=str(model / "inference-graph"),
-        training_graph=str(model / "training-graph"),
+        inference_graph=str(data / "static-graphs/inference"),
+        training_graph=str(data / "static-graphs/training"),
         library_dirs=["/opt/hyhal/lib"],
     )
     kind = context["kind"]

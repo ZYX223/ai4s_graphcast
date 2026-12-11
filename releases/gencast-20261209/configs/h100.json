@@ -1,0 +1,34 @@
+{
+  "case": "data/cases/gencast-025deg-13l-b1/v1",
+  "model": "data/models/gencast-025deg-13l/v1",
+  "reference": "references/h100/gencast-025deg-13l-b1/v1",
+  "variant": "H3 rectangular AV TF32x3",
+  "image": "sha256:71f70ba9183bccdd17d633ae494507d7656be2392d4c9c5185a0f6a9afcb507a",
+  "venv": "environments/h100/gencast-jax060-v1/venv060",
+  "rect_plan": "data/runtime/gencast-bw1100-20261206/assets/rect-plan",
+  "rect_files": {
+    "plan.npz": "e080467736f91f187b6b1d261425dd78858efab1e32ac7ba42327ba1adb09cc6",
+    "summary.json": "36ed4a2d234ebeb803299b6f4e3fe5f4ab3ad402b92655922b0a8e4e804943cc"
+  },
+  "seed": 20260828,
+  "environment": {
+    "HOME": "/tmp",
+    "CUDA_VISIBLE_DEVICES": "0",
+    "JAX_PLATFORMS": "cuda",
+    "JAX_DEFAULT_MATMUL_PRECISION": "highest",
+    "JAX_THREEFRY_PARTITIONABLE": "false",
+    "JAX_DEFAULT_PRNG_IMPL": "threefry2x32",
+    "JAX_ENABLE_COMPILATION_CACHE": "false",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+    "NUMPY_MADVISE_HUGEPAGE": "0",
+    "GENCAST_SHARE_NOISE_GRID": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUNBUFFERED": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "LD_LIBRARY_PATH": "/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cublas/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cuda_cupti/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cudnn/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cufft/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cusolver/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/cusparse/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/nccl/lib:/workspace/FlagOS/envs/gencast-jax-h100-py312-jax0434/lib/python3.12/site-packages/nvidia/nvjitlink/lib",
+    "PYTHONPATH": "/aligned-wrapper:/workspace/FlagOS/gencast-multiplatform/src/third_party/weathernext:/workspace/FlagOS/gencast-multiplatform/src"
+  }
+}

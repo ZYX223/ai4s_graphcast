@@ -1,0 +1,30 @@
+{
+  "files": {
+    "QK.json": "4de64c83f125138fddeee9a18e2f0ae5192b214faeb962effd80f49d29cf6953",
+    "RUNTIME_README.md": "0f5dcb923d3030e1f99e36f5dae046b8fc659b43536e3e41a3fb3aed6df96a3e",
+    "__init__.py": "6b3564322dae50d9f350a51d356b56c51de33aa79e25ec7e0d824c9f907e0acf",
+    "aligned_backend.py": "e9d15c8e097f18bffce60b8477b3c71d3d7978bcbd29c8579e585401646ca8f6",
+    "aligned_selector.py": "3a66e5b0288f038771d4eb4e4a4b730932b92a2ea2f7bfdf404756345d4c5670",
+    "vendor/selective_xf32_ffi.py": "197077cedb7886384433f5984d48da80d921efd282fd82468314c273e8bdc336"
+  },
+  "formal_profile": "QK",
+  "groups": {
+    "QK": {
+      "AV_trace": 96,
+      "QK_per_denoiser": 48,
+      "QK_trace": 96,
+      "distinct_shapes": 1,
+      "k4_modules": 0,
+      "linears": 0
+    }
+  },
+  "hardware_measurements_run_by_this_agent": false,
+  "k4_policy": "pad32 ABI marker unused: no K4 and no padding",
+  "revision_note": "Only selector QK profile membership and exact QK96/AV96 full-trace coverage added; numerical backend and public curried XF32 FFI wrapper byte-identical to verified 0.6 runtime. CPU audit entry points and historical reports are separated under audits/. Formal runtime contains QK only; unrelated selector data is an audit fixture.",
+  "schema": "gencast.selective_aligned.runtime_manifest.v1",
+  "source_runtime_manifest_sha256": "bf5abc9359716a3b14879a9ab86bc1a337735ba00859b193f2e5d494fbf9c3ef",
+  "state": "CPU_QK_SELECTOR_AND_FFI_API_PASSED_NEW_RUN_GPU_GATES_REQUIRED",
+  "target_jax_base_version": "0.6.0",
+  "target_jaxlib_base_version": "0.6.0",
+  "whole_model_JIT": false
+}

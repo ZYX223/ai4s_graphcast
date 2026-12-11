@@ -1,0 +1,73 @@
+{
+  "manifest_version": 1,
+  "source": {
+    "bucket": "dm_graphcast",
+    "api_listing": "https://storage.googleapis.com/storage/v1/b/dm_graphcast/o?prefix=gencast/",
+    "object_metadata_observed_at": "2026-08-28",
+    "object_updated_at": "2024-12-04"
+  },
+  "objects": {
+    "era5_checkpoint": {
+      "relative_path": "params/GenCast 0p25deg <2019.npz",
+      "url": "https://storage.googleapis.com/dm_graphcast/gencast/params/GenCast%200p25deg%20%3C2019.npz",
+      "size_bytes": 230106139,
+      "md5_hex": "9d0d3c7303c418f4120604f4b3370b70"
+    },
+    "era5_steps_01": {
+      "relative_path": "dataset/source-era5_date-2019-03-29_res-0.25_levels-13_steps-01.nc",
+      "url": "https://storage.googleapis.com/dm_graphcast/gencast/dataset/source-era5_date-2019-03-29_res-0.25_levels-13_steps-01.nc",
+      "size_bytes": 1054897984,
+      "md5_hex": "a64ee6846182572a55d2a54d9c920834"
+    },
+    "diffs_stddev_by_level": {
+      "relative_path": "stats/diffs_stddev_by_level.nc",
+      "url": "https://storage.googleapis.com/dm_graphcast/gencast/stats/diffs_stddev_by_level.nc",
+      "size_bytes": 2332,
+      "md5_hex": "6dcdb0226712db2311d338e7f0dfb257"
+    },
+    "mean_by_level": {
+      "relative_path": "stats/mean_by_level.nc",
+      "url": "https://storage.googleapis.com/dm_graphcast/gencast/stats/mean_by_level.nc",
+      "size_bytes": 2516,
+      "md5_hex": "733774af7839b0f688310eacc9364a2d"
+    },
+    "min_by_level": {
+      "relative_path": "stats/min_by_level.nc",
+      "url": "https://storage.googleapis.com/dm_graphcast/gencast/stats/min_by_level.nc",
+      "size_bytes": 2180,
+      "md5_hex": "3cb7b1cbd9e4d1965378e3cc60205986"
+    },
+    "stddev_by_level": {
+      "relative_path": "stats/stddev_by_level.nc",
+      "url": "https://storage.googleapis.com/dm_graphcast/gencast/stats/stddev_by_level.nc",
+      "size_bytes": 2516,
+      "md5_hex": "622682cfa445254ad098fc8884423408"
+    }
+  },
+  "cases": {
+    "1": [
+      "era5_checkpoint",
+      "era5_steps_01",
+      "diffs_stddev_by_level",
+      "mean_by_level",
+      "min_by_level",
+      "stddev_by_level"
+    ],
+    "3": [
+      "era5_checkpoint",
+      "era5_steps_01",
+      "diffs_stddev_by_level",
+      "mean_by_level",
+      "min_by_level",
+      "stddev_by_level"
+    ],
+    "30": [
+      "era5_checkpoint",
+      "era5_steps_01",
+      "diffs_stddev_by_level",
+      "mean_by_level",
+      "min_by_level",
+      "stddev_by_level"
+    ]
+  }
+}

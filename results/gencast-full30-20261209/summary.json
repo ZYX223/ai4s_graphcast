@@ -1,0 +1,81 @@
+{
+  "model": "GenCast",
+  "release": "gencast-20261209",
+  "release_sha256": "e020e61171de253690a29af48c75c54d8eab48eb45ad016bb2109e119de8c2cf",
+  "case": "gencast-025deg-13l-b1",
+  "forecast_steps": 30,
+  "lead_hours": [
+    360
+  ],
+  "seed": 20260828,
+  "ensemble_members": 1,
+  "physical_BW1100": 10,
+  "qk_path": "r8",
+  "profiled_steps": [
+    2,
+    30
+  ],
+  "GPU_active_definition": "Union of physical GPU kernel time intervals within each marked forecast step. The first step is excluded.",
+  "H3_fixed_TFLOPs_per_step": 2508.432,
+  "H100": {
+    "gpu": "GPU45 H100",
+    "performance_run": "h3-rect-pair-fixed30-r1",
+    "GPU_active_mean_s": 24.760227711517242,
+    "fixed_H3_MFU_pct": 20.47886049957872,
+    "peak_TFLOPs_s": 494.7,
+    "source": "results/material-layout-20261209/gpu45-h3-pair30.json",
+    "accuracy_reference": "references/h100/gencast-025deg-13l-b1/v1/inference/full30"
+  },
+  "BW1100": {
+    "GPU_active_mean_s": 49.17193207448276,
+    "fixed_H3_MFU_pct": 29.938620195927495,
+    "peak_TFLOPs_s": 170.3936,
+    "actual_GEMM_TFLOPs_per_step": 1100.6883375103998,
+    "shape_GEMM_MFU_pct": 13.136927806219472,
+    "measured_steps": 29,
+    "profiled_R8_QK_launches": 74240,
+    "forecast_timing_seconds": {
+      "d2h_total": 2.1340924270334654,
+      "data_load": 1.9661032290023286,
+      "device_buffer_release_total": 0.0,
+      "end_to_end_after_import": 1760.5118877560017,
+      "first_step_compute": 52.80896497401409,
+      "jit_compile": 237.73453379399143,
+      "parameter_device_put": null,
+      "rollout_step_total": 1503.0211802498961,
+      "state_d2h_total": 0.0,
+      "state_h2d_total": 0.0,
+      "steady_step_compute_mean": 49.93372194920486,
+      "steady_step_compute_median": 49.92083106798236,
+      "steady_step_compute_total": 1448.077936526941,
+      "zarr_io_total": 12.70095711707836
+    },
+    "launcher_wall_seconds_including_checks": 1938.0,
+    "concurrent_io": "Delivery backup to GPU36 overlapped this run."
+  },
+  "BW_relative_to_H100": {
+    "fixed_H3_MFU_pct": 146.19280304459997,
+    "throughput_by_GPU_active_pct": 50.354392570973005
+  },
+  "accuracy": {
+    "lead_hours": 360,
+    "metrics_within_limits": true,
+    "overall_mean_percent": 2.07164228130943,
+    "valid_datetime": "2019-04-13T12:00:00.000000000",
+    "worst_layer": {
+      "label": "W",
+      "level_hpa": 500,
+      "mae": 0.01112603179514855,
+      "max_abs": 1.9563115239143372,
+      "relative_error_percent": 8.384887044723675,
+      "relative_l2": 0.13753182827285534,
+      "rmse": 0.03044240384274672,
+      "variable": "vertical_velocity"
+    },
+    "z500_percent": 0.02906618020077565
+  },
+  "threshold_pct_strict": 5.0,
+  "accuracy_passed": true,
+  "BW1100_raw_path": "/data_add2/zhangyuxin/gencast/full30-delivery-20261209/runs/gencast-20261209/full30-20261209-235614-c8885bb9/full30-20261209-235614-c8885bb9",
+  "GPU36_raw_path": "/data/home/earth_1/zyx/sugon-weather-models/results/gencast-full30-20261209/runs/gencast-20261209/full30-20261209-235614-c8885bb9/full30-20261209-235614-c8885bb9"
+}

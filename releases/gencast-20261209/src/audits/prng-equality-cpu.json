@@ -1,0 +1,14 @@
+{
+  "jax": "0.6.0",
+  "member_key": [
+    192368645,
+    2516449405
+  ],
+  "first_call_key": [
+    1059727949,
+    1015464289
+  ],
+  "bits_sha256": "d079f49a5217f25bc2910c3c809f7d53a2bb1795754f4ed9577868bc3bd0b74a",
+  "normal_sha256": "0e81b5924819f45ea4abcaaf7d652489c4bc1939cb9d9632403222bd1947bc91",
+  "passed": true
+}

@@ -15,10 +15,12 @@ def main(tag):
     stage = run/'stage'
     case = Path('/materials/cases/operational-025deg-13l-b1/v1')
     paths = dict(assets=str(case/'prepared-inference'), training_data=str(case/'training'),
-                 training_graph='/materials/models/operational-025deg-13l/v1/training-graph',
+                 training_graph='/materials/cases/operational-025deg-13l-b1/v1/static-graphs/training',
                  training_router=build_router(release,run/'build'), library_dirs=['/opt/hyhal/lib'])
     config = read(release/'configs/runtime/bw1100.json')
-    config['training'].update(memory_fraction=0.90 if h == 12 else 0.87, horizon11_memory_fraction=0.87)
+    # This stage already has its resolved fraction, including the h11 override.
+    config['training'].update(memory_fraction=spec['memory_fraction'],
+                              horizon11_memory_fraction=spec['memory_fraction'])
     previous = root/spec['previous']/'stage/checkpoint.pkl' if spec['previous'] else None
     card = read(root/'card.json')
     plan = make_plan('training',config,paths,str(stage),card['index'],card['pci'],
@@ -28,7 +30,7 @@ def main(tag):
     command[module_arg:module_arg+2] = ['/experiment/persistent_worker.py']
     env = plan['environment']
     env['PYTHONPATH'] += ':/experiment:/frozen'
-    env.update(MESH_BOUNDARY_SAVE='1', PROJECTION_DRIVER='pair_worker', COLD_ARM='buffers',
+    env.update(MESH_BOUNDARY_SAVE='1', COLD_ARM='buffers',
                COLD_PHASE='load' if h == 12 else 'direct', COLD_EXPORT='/experiment/cache/aot/h12',
                LN_AUDIT=str(stage/'decoder-ln-audit.json'), GC_CACHE_PRIME='0', GC_JAX_CACHE=spec['jax_path'],
                XLA_FLAGTREE_CACHE_DIR='/experiment/cache/flagtree-locked',

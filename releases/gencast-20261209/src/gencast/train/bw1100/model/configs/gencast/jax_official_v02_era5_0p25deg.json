@@ -1,0 +1,51 @@
+{
+  "contract_name": "official_gencast_v02_era5_0p25deg_single_member",
+  "implementation": {
+    "name": "Google DeepMind WeatherNext GenCast",
+    "version": "0.2",
+    "upstream_repository": "https://github.com/google-deepmind/graphcast",
+    "upstream_commit": "08cf73625c9d12bd9aaa038868bcb2fe488f2a22"
+  },
+  "model": {
+    "checkpoint_role": "era5_checkpoint",
+    "checkpoint_name": "GenCast 0p25deg <2019.npz",
+    "initialization_source": "era5",
+    "resolution_degrees": 0.25,
+    "latitude_points": 721,
+    "longitude_points": 1440,
+    "pressure_levels_hpa": [50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 850, 925, 1000],
+    "atmospheric_target_variables": 6,
+    "surface_target_variables": 6,
+    "output_channels": 84
+  },
+  "rollout": {
+    "allowed_steps": [1, 3, 30],
+    "step_hours": 12,
+    "ensemble_members": 1,
+    "default_seed": 20260828,
+    "rng_scheme": "fold_in(PRNGKey(seed), ensemble_member_index=0)"
+  },
+  "gpu_attention": {
+    "attention_type": "triblockdiag_mha",
+    "mask_type": "full",
+    "mandatory": true
+  },
+  "runtime": {
+    "jax_api_version": "0.4.34",
+    "devices_per_member": 1,
+    "default_matmul_precision": "highest",
+    "allowed_matmul_precision": ["default", "highest", "tensorfloat32"],
+    "default_parameter_binding": "closed",
+    "allowed_parameter_binding": ["closed", "dynamic"],
+    "default_dpm_loop_lower_binding": "static",
+    "allowed_dpm_loop_lower_binding": ["static", "dynamic"],
+    "default_rollout_state_residency": "device",
+    "allowed_rollout_state_residency": ["device", "host"],
+    "output_format": "zarr",
+    "timing": [
+      "jit_compile_seconds",
+      "first_step_compute_seconds",
+      "steady_step_compute_seconds"
+    ]
+  }
+}

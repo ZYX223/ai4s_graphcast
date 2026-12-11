@@ -1,0 +1,22 @@
+{
+  "platform": "h100",
+  "experiment": "H100-Q4E8-verified-baseline",
+  "policy": "qk-only-h100-jax060-query4-edge8-maskbool-embedcheckpoint-opt-q4e8",
+  "jax": "0.6.0",
+  "jaxlib": "0.6.0",
+  "backend": "CUDA",
+  "steps": 6,
+  "warmup": 3,
+  "learning_rate": 1e-06,
+  "seed": 20260828,
+  "device_count": 1,
+  "query_chunks": 4,
+  "edge_chunks": 8,
+  "image": "sha256:65a0777dfbd456ad1d6b58bd41d0f3f2aab67e5c7198fb9094f1dd59ddfa450f",
+  "venv": "/data2/zym/gpu41/gencast-G1-jax060-20261030/venv060",
+  "canonical_graph": "/data2/zym/gpu41/gencast-selective-aligned-20261030/graph-cache/bw-official-static-cache-20261030-a1",
+  "query4_cpu_report": "audits/h100/baselines/query4-cpu.json",
+  "query4_cpu_report_sha256": "c49d024fe541f732f809efe1bfc87c1d9ea9371542844243f0e19037bd2f17ba",
+  "source_reference": "/data2/zym/training/gencast-qk-jax060-20261104",
+  "historical_results_copied": false
+}

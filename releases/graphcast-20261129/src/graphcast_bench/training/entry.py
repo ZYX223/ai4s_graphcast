@@ -84,7 +84,7 @@ def install_rne(output, policy):
     return candidate
 
 
-def main(argv=None):
+def main(argv=None, *, install_policy=None):
     # Delivery starts one worker per rollout horizon. Target shapes change between
     # horizons; the trainer reuses this shape's executables within the stage.
     context, argv = context_arguments(argv)
@@ -109,7 +109,9 @@ def main(argv=None):
     settings = context.config['training']
     reference_graph.install(context.path('training_graph'), settings['reference_graph_sha256'],
                             output / 'reference-graph-audit.jsonl')
-    install_remat(output, settings['candidate'])
+    if install_policy is None:
+        install_policy = install_remat
+    install_policy(output, settings['candidate'])
     regular3.install()
     layernorm_stats.install()
     mesh_vjp.install()

@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "tests": 2,
+  "GPU_executed": false,
+  "real_JAX_imported": false,
+  "scope": "Public ffi_call factory/invocation and bilateral-RNE call placement; not real RNE arithmetic or typed-FFI GPU compatibility"
+}

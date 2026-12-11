@@ -109,34 +109,42 @@ def load_frame(path, case):
     return ds
 
 
+def frozen_run_path(root, recorded, workload):
+    """Resolve a path in the original signed H100 index under this version's layout."""
+    prefix = {"full40": "inference-full40-r1", "single": "inference-single-r1"}[workload]
+    relative = Path(recorded).relative_to(Path("runs") / prefix)
+    require(".." not in relative.parts, "Invalid frozen reference path")
+    return root / "inference" / workload / relative
+
+
 def reference_files(root, steps):
-    manifest = root / "reference" / REFERENCE_ID / "REFERENCE.json"
+    manifest = root / "REFERENCE.json"
     check_sha(manifest, REFERENCE_SHA)
     frozen = read(manifest)
     require(frozen["reference_id"] == REFERENCE_ID, "Wrong reference ID")
     if steps == 40:
         paths = frozen["inference"]["prediction_files"]
         for item in paths + frozen["inference"]["reports"] + [frozen["inference"]["timing"]]:
-            check_sha(root / item["path"], item["sha256"])
-        report = read(root / "runs/inference-full40-r1/run/report.json")
+            check_sha(frozen_run_path(root, item["path"], "full40"), item["sha256"])
+        report = read(root / "inference/full40/run/report.json")
         for index, item in enumerate(paths):
             row = report["rows"][index]
             require(
                 row["output_sha256"] == item["sha256"],
                 "Reference report differs from frozen output",
             )
-        return report, [(i, root / item["path"], item["sha256"]) for i, item in enumerate(paths, 1)]
-    supplemental = read(root / "single-reference.json")
+        return report, [(i, frozen_run_path(root, item["path"], "full40"), item["sha256"]) for i, item in enumerate(paths, 1)]
+    supplemental = read(root / "inference/single/single-reference.json")
     require(
         supplemental["parent_reference"] == REFERENCE_ID and supplemental["selected_round"] == 2,
         "Wrong supplemental single-step reference",
     )
     for item in supplemental["files"]:
-        check_sha(root / item["path"], item["sha256"])
-    report = read(root / "runs/inference-single-r1/run/report.json")
-    check = read(root / "runs/inference-single-r1/single-step-validation.json")
+        check_sha(frozen_run_path(root, item["path"], "single"), item["sha256"])
+    report = read(root / "inference/single/run/report.json")
+    check = read(root / "inference/single/single-step-validation.json")
     require(check["status"] == "passed", "H100 single-step optimization failed")
-    path = root / "runs/inference-single-r1/run/round2-tf32/prediction.nc"
+    path = root / "inference/single/run/round2-tf32/prediction.nc"
     digest = report["rows"][1]["output_sha256"]
     check_sha(path, digest)
     return report, [(2, path, digest)]
@@ -151,7 +159,7 @@ def main(argv=None):
         "--reference",
         type=Path,
         required=True,
-        help="Local mirror root, containing reference/ and runs/",
+        help="Version directory containing REFERENCE.json and inference/",
     )
     p.add_argument("--case", type=Path, default=ROOT / "configs/case.json")
     p.add_argument("--steps", type=int, choices=(1, 40), required=True)

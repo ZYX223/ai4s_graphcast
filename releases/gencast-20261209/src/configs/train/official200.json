@@ -1,0 +1,25 @@
+{
+  "schema": "gencast.qk.official200.contract.v1",
+  "steps": 200,
+  "timing_warmup": 3,
+  "shared_files": {
+    "gencast/train/official_policy.py": "16ea598b2b01366a182f26fdc37e25b31d467bdc46df6a7c80af70529543bf3a"
+  },
+  "platform_files": {
+    "h100": {
+      "gencast/train/h100/official_train.py": "96fb6926b396549a59976b831a172410c9010a72d6829016d0d7220d1318f2d0",
+      "gencast/train/h100/official_graph_cache_adapter.py": "e95064409eb374788cd46da58e2c791df0205e3a24b5addcdcebba13191590f4"
+    },
+    "bw1100": {
+      "gencast/train/bw1100/official_train.py": "3b8a61755d7674d3aca9af1866fa931cd48bffc918725c6b1f29ba1931201573"
+    }
+  },
+  "flagtree_files": {
+    "gencast/infer/runtime/bw1100/flagtree_backend.py": "ec49fc61e0d1224307e3ef466d01e4a015fa93f643d5f9ba96db67abc92549dd",
+    "audits/bw1100/qualify_flagtree.py": "7a78c6b3a02677aa6477affacc8c05af7d2497da3b3358fadc2829e74da7c4ab",
+    "native/bw1100/flagtree/libgencast_flagtree_qk_ffi.so": "d854b1c3642d01459b9c2589943214f9d3e3b4c9c2c613d5294bce1db128ecac",
+    "native/bw1100/flagtree/compile-a2/compiled.json": "4dbae6503d0dbe38cf3a6ff9bb4d2d43f35b0f75967ec812c4183a6212866270",
+    "native/bw1100/flagtree/compile-a2/qk.hsaco": "8052549d07e18fc148b38b06d3aa0b3a3009b77bd22aa4a7593e5ee6bce1d66b",
+    "native/bw1100/flagtree/compile-a2/qk.s": "ad5f279e4cc3960bb6e29822299202ead05eb9c6dda405dd19497cb1e79ff3b4"
+  }
+}

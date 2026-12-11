@@ -1,0 +1,28 @@
+{
+  "GPU_used": false,
+  "at_utc": "2026-10-30T10:13:40.142582+00:00",
+  "haiku": "0.0.14",
+  "haiku_linear_cpu_jit_sha256": "3cfc07dc0b30a05a58d9c11f03482b93fb6a38519f57830fc6c24a4fd8e348ac",
+  "haiku_linear_cpu_jit_shape": [
+    2,
+    4
+  ],
+  "jax": "0.6.0",
+  "jaxlib": "0.6.0",
+  "official_xarray_jax_dataset_cpu_jit_sha256": "b9c80b5adeca450753a16950c3cc655d271f7bef7a485bc83f112b72fef21d37",
+  "official_xarray_jax_dataset_cpu_jit_shape": [
+    1,
+    2
+  ],
+  "passed": true,
+  "schema": "gencast.h100_jax060_cpu_abi_smoke.v1",
+  "whole_model_JIT": false,
+  "xarray": "2024.11.0",
+  "zarr": "2.18.3",
+  "zarr2_append_steps": 2,
+  "zarr2_array_shape": [
+    2,
+    2
+  ],
+  "zarr2_consolidated_metadata_sha256": "e64837d00b4dacdd1f2cbd378d652841665b07e0a46b5284e8e42bd94a16da0a"
+}

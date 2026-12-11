@@ -1,0 +1,44 @@
+{
+  "precision_adapter": {
+    "compiler_sha256": "a7155594da7f64c7d0b8a40989b08ec7d4c24b2f2ac6fd5ed7a9ebc049328e06",
+    "arch": "gfx938",
+    "intrinsic": "llvm.hcu.mmac.f32.16x16x8.tf32",
+    "input_vector_type": "2xi32",
+    "output_accumulator_type": "4xf32",
+    "capability_source_sha256": "3e803b011c044a01d1267eb05fb1a2e131c8d5050f1eb22d0190c581c78c2497",
+    "adapter_sha256": "749720860817030e3b4f0feaffa589afd48bb1b1d423bdea5acb3b69dd082ed5",
+    "explicit_tf32_dots": 1,
+    "canonical_tf32_sha256": "cd684d8f5d7e9439e79e80ab83ea04bdd9ed95cd3fb65729f16995407740d45f",
+    "adapted_ttir_sha256": "54fb1606727a8a355e87dda25af03856f122c8c33538c4ec156bee8f7a717b97",
+    "IEEE_requests_changed": false,
+    "floating_reductions_changed": false
+  },
+  "triton": "3.6.0",
+  "instruction_kinds": [
+    "v_mmac_f32_16x16x8_tf32"
+  ],
+  "instruction_count": 16,
+  "hsaco_sha256": "8052549d07e18fc148b38b06d3aa0b3a3009b77bd22aa4a7593e5ee6bce1d66b",
+  "kernel_name": "gencast_qk_flagtree",
+  "shared_bytes": 16384,
+  "num_warps": 4,
+  "scratch_arg_count": 2,
+  "target": "gfx938",
+  "logical_shapes": [
+    [
+      16,
+      10273,
+      128
+    ],
+    [
+      16,
+      128,
+      10273
+    ],
+    [
+      16,
+      10273,
+      10273
+    ]
+  ]
+}

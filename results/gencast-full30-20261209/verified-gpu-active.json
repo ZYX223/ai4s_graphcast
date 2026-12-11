@@ -1,0 +1,322 @@
+{
+  "qk": "r8",
+  "mode": "candidate",
+  "weather_steps": 30,
+  "measured_steps": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "gpu_active_sum_s": 1425.9860301599997,
+  "mean_gpu_active_s": 49.17193207448276,
+  "min_gpu_active_s": 49.096603952,
+  "max_gpu_active_s": 49.254971116,
+  "stdev_gpu_active_s": 0.0381834949936599,
+  "median_gpu_active_s": 49.173802621,
+  "mean_sync_s": 49.93372194920486,
+  "peak_tflops": 170.3936,
+  "h3_ref_tflops_per_step": 2508.432,
+  "actual_gemm_tflops_per_step": 1100.6883375103998,
+  "h3_equiv_mfu_pct": 29.938620195927495,
+  "shape_gemm_mfu_pct": 13.136927806219472,
+  "model_exit_code": 0,
+  "launcher_exit_code": 0,
+  "accuracy_passed": true,
+  "leads": [
+    {
+      "lead_hours": 360,
+      "overall_mean_percent": 2.07164228130943,
+      "z500_percent": 0.02906618020077565
+    }
+  ],
+  "trace_source": "HIPPROF trace.db",
+  "steady": [
+    {
+      "step": 2,
+      "gpu_active_s": 49.183875547,
+      "sync_s": 50.279245413985336,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 3,
+      "gpu_active_s": 49.173802621,
+      "sync_s": 50.23731677499018,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 4,
+      "gpu_active_s": 49.182449049,
+      "sync_s": 49.93468040600419,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 5,
+      "gpu_active_s": 49.222777168,
+      "sync_s": 49.98738020399469,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 6,
+      "gpu_active_s": 49.225002386,
+      "sync_s": 49.97968981799204,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 7,
+      "gpu_active_s": 49.254971116,
+      "sync_s": 49.98308971300139,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 8,
+      "gpu_active_s": 49.147118675,
+      "sync_s": 49.86783352101338,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 9,
+      "gpu_active_s": 49.153137106,
+      "sync_s": 49.87085242400644,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 10,
+      "gpu_active_s": 49.157145493,
+      "sync_s": 49.88564650400076,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 11,
+      "gpu_active_s": 49.166734148,
+      "sync_s": 49.90595136999036,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 12,
+      "gpu_active_s": 49.201362181,
+      "sync_s": 49.94239812300657,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 13,
+      "gpu_active_s": 49.194120203,
+      "sync_s": 49.926991678978084,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 14,
+      "gpu_active_s": 49.206206585,
+      "sync_s": 49.936190823005745,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 15,
+      "gpu_active_s": 49.096603952,
+      "sync_s": 49.840664240997285,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 16,
+      "gpu_active_s": 49.112477754,
+      "sync_s": 49.83688178198645,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 17,
+      "gpu_active_s": 49.137457971,
+      "sync_s": 49.87722892299644,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 18,
+      "gpu_active_s": 49.150686625,
+      "sync_s": 49.88053299699095,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 19,
+      "gpu_active_s": 49.166656478,
+      "sync_s": 49.91130636300659,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 20,
+      "gpu_active_s": 49.187833161,
+      "sync_s": 49.9330379049934,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 21,
+      "gpu_active_s": 49.20433169,
+      "sync_s": 49.94977640500292,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 22,
+      "gpu_active_s": 49.206063147,
+      "sync_s": 49.95353778201388,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 23,
+      "gpu_active_s": 49.114090653,
+      "sync_s": 49.864295940002194,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 24,
+      "gpu_active_s": 49.134234338,
+      "sync_s": 49.88041222598986,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 25,
+      "gpu_active_s": 49.151487447,
+      "sync_s": 49.89011651300825,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 26,
+      "gpu_active_s": 49.157515521,
+      "sync_s": 49.88303684000857,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 27,
+      "gpu_active_s": 49.188083433,
+      "sync_s": 49.92253733499092,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 28,
+      "gpu_active_s": 49.186972689,
+      "sync_s": 49.92083106798236,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 29,
+      "gpu_active_s": 49.218576608,
+      "sync_s": 49.95860134699615,
+      "kernels": 34681,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    },
+    {
+      "step": 30,
+      "gpu_active_s": 49.104256415,
+      "sync_s": 49.83787208600552,
+      "kernels": 34659,
+      "qk": 2560,
+      "av": 2560,
+      "fused_softmax": 2560
+    }
+  ]
+}

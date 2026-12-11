@@ -1,0 +1,84 @@
+{
+  "physical_gpu_uuid": "GPU-5a0bcb8c-7b5a-1225-b2b6-fe8bec260532",
+  "steps": [
+    2,
+    30
+  ],
+  "h3_reference_tflops_per_step": 2508.432,
+  "h100_peak_tflops_per_s": 494.7,
+  "original_h3": {
+    "run": "h3-rect-pair-original30-r1",
+    "forecast_steps": 30,
+    "profiled_steps": [
+      2,
+      30
+    ],
+    "sample_count": 29,
+    "sampled_gpu_compute_process_count": 1,
+    "sum_gpu_active_s": 2008.1937057630005,
+    "mean_gpu_active_s": 69.2480588194138,
+    "min_gpu_active_s": 69.209423149,
+    "max_gpu_active_s": 69.291069654,
+    "std_gpu_active_s": 0.021305082011171223,
+    "mean_sync_s": 70.32460522651672,
+    "H3_equivalent_gpu_active_mfu_percent": 7.322389362051104,
+    "vs_frozen_h3_passed": true,
+    "vs_frozen_h3_plus360h": {
+      "lead_hours": 360,
+      "metrics_within_limits": true,
+      "overall_mean_percent": 1.514293505596062,
+      "valid_datetime": "2019-04-13T12:00:00.000000000",
+      "worst_layer": {
+        "label": "W",
+        "level_hpa": 600,
+        "mae": 0.008145796883713871,
+        "max_abs": 2.728013753890991,
+        "relative_error_percent": 5.985079228986353,
+        "relative_l2": 0.12209959964212384,
+        "rmse": 0.02779366285669642,
+        "variable": "vertical_velocity"
+      },
+      "z500_percent": 0.018627409892370387
+    }
+  },
+  "fixed": {
+    "run": "h3-rect-pair-fixed30-r1",
+    "forecast_steps": 30,
+    "profiled_steps": [
+      2,
+      30
+    ],
+    "sample_count": 29,
+    "sampled_gpu_compute_process_count": 1,
+    "sum_gpu_active_s": 718.046603634,
+    "mean_gpu_active_s": 24.760227711517242,
+    "min_gpu_active_s": 24.757198303,
+    "max_gpu_active_s": 24.769531431,
+    "std_gpu_active_s": 0.0026824554652521058,
+    "mean_sync_s": 25.938120102124483,
+    "H3_equivalent_gpu_active_mfu_percent": 20.47886049957872,
+    "vs_frozen_h3_passed": true,
+    "vs_frozen_h3_plus360h": {
+      "lead_hours": 360,
+      "metrics_within_limits": true,
+      "overall_mean_percent": 2.2248552481845283,
+      "valid_datetime": "2019-04-13T12:00:00.000000000",
+      "worst_layer": {
+        "label": "W",
+        "level_hpa": 500,
+        "mae": 0.011919158575432649,
+        "max_abs": 2.3005818128585815,
+        "relative_error_percent": 8.938236731239344,
+        "relative_l2": 0.14292868946721582,
+        "rmse": 0.031777587499365254,
+        "variable": "vertical_velocity"
+      },
+      "z500_percent": 0.02977194406054974
+    }
+  },
+  "same_single_process_observed_in_both_runs": true,
+  "gpu_active_mean_seconds_reduced": 44.487831107896554,
+  "gpu_active_mean_percent_reduced": 64.24415624979848,
+  "gpu_active_speedup": 2.796745636842548,
+  "h3_equivalent_mfu_increase_percentage_points": 13.156471137527614
+}

@@ -197,12 +197,15 @@ def run_session(release, plan, args, workload, work, output=None):
     verification = dict(cache_dir=work / '.verification-cache', force=args.verify_full)
     with phase('Validation', 'Verify source and environment materials', heartbeat_seconds=30):
         source = verify_source(release)
-        locks = read(release / 'configs/artifacts.lock.json')['artifacts']
+        lock = read(release / 'configs/artifacts.lock.json')
+        locks = lock['artifacts']
         environment = verify_artifact(bundle, env_path, locks[env_path], **verification)
         if not args.check:
             for key, relative in plan["artifacts"].items():
                 if key != "environment":
-                    verify_artifact(bundle, relative, locks[relative], **verification)
+                    verify_artifact(bundle, relative, locks[relative],
+                                    manifest_name=lock.get('manifests', {}).get(relative, 'manifest.json'),
+                                    **verification)
     if not args.check and plan['engine'] == 'bw1100_replay':
         from .replay import run as run_replay
         return run_replay(release, plan, environment, args, work, output)

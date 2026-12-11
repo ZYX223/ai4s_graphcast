@@ -1,0 +1,90 @@
+{
+  "release": "graphcast-20261129",
+  "release_sha256": "cc49f77e5e9c444938866bf443cc6de3846160d5f4f6b73e0109a9a8a1472c75",
+  "prior_manifest_sha256": "92a1ca829d9a542c0a1d225b01096ed261557d29cb96245026709078f03b1098",
+  "baseline_sha256": "ac0babd7117710192a5dea236404c0135cfd54e6a7e1ecf83d22f5b6687559fa",
+  "source_files_verified": 353,
+  "material_manifests": 8,
+  "material_files_readable": 3159,
+  "cli_plans_compared_with_pre_edit": 10,
+  "python_files_compiled": 268,
+  "cpu_tests": [
+    "Passed: three safe imports, 12 resolved stage environments, preset isolation, explicit training install order.",
+    "Passed: Linear launch counters accept the exact route and reject an extra launch."
+  ],
+  "inference_card": 0,
+  "training_card": 14,
+  "interrupted_h1": {
+    "card": 0,
+    "worker_exit": 137,
+    "completed_updates": 7,
+    "reason": "resource guard detected another GPU process before update 8 finished",
+    "path": "/data_add2/zhangyuxin/graphcast-readability-20261209-tcg7MgS0/runs/graphcast-20261129/operational-025deg-13l-b1-train-full38-bh7vr_sm",
+    "admission_interruption": "card0-interruption.json"
+  },
+  "repaired_preexisting_files": [
+    "configs/runtime/bw1100_replay/training/route.json",
+    "src/graphcast_bench/engines/bw1100_replay/validation/final_report.py"
+  ],
+  "inference": {
+    "steps": 1,
+    "rounds": 3,
+    "reference": "h100-earth-tf32-20261103-v1",
+    "accuracy_pass": true,
+    "max_overall_percent": 0.042873919056910584,
+    "max_z500_percent": 0.00012483773180413404,
+    "triton_gemms_per_step": 120,
+    "gpu_active_s": 0.723223597,
+    "stage_exit": 0,
+    "path": "/data_add2/zhangyuxin/graphcast-readability-20261209-tcg7MgS0/runs/graphcast-20261129/operational-025deg-13l-b1-infer-single-l_jppxxm"
+  },
+  "training": {
+    "horizon": 1,
+    "updates": 16,
+    "reference": "h100-earth-tf32-20261103-v1",
+    "loss_error_percent": 0.11271403793002559,
+    "max_loss_change_vs_prior_bw": 0.013561725616455078,
+    "match_1a": 15,
+    "memory_fraction": 0.87,
+    "cache_mode": "JAX persistent cache hit",
+    "cache_program_sha256": "4c1b81f587c63cde202bf4a2b57907b100a3c53022f066c9484b9652644a895b",
+    "backend_compiles": 0,
+    "stage_exit": 0,
+    "path": "/data_add2/zhangyuxin/graphcast-readability-20261209-tcg7MgS0/runs/graphcast-20261129/operational-025deg-13l-b1-train-full38-nbp_hsji",
+    "cold_start_check": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "current": {
+        "passed": 15,
+        "total": 16,
+        "failed_updates": [
+          {
+            "update": 8,
+            "bw_loss": 8.183433055877686,
+            "h100_loss": 8.215519428253174,
+            "absolute_difference": 0.03208637237548828,
+            "allowed_absolute_difference": 0.02643103885650635
+          }
+        ]
+      },
+      "prior_packaged_h1": {
+        "passed": 15,
+        "total": 16,
+        "failed_updates": [
+          {
+            "update": 8,
+            "bw_loss": 8.16987133026123,
+            "h100_loss": 8.215519428253174,
+            "absolute_difference": 0.04564809799194336,
+            "allowed_absolute_difference": 0.02643103885650635
+          }
+        ]
+      },
+      "prior_record": "/recovery/graphcast-delivery/results/package-20261129/h01.json"
+    }
+  },
+  "limits": [
+    "Optimized BW1100 replay only; default FLAGOS routes not evaluated.",
+    "No full40/full38 or H100 GPU replay in this revision."
+  ]
+}

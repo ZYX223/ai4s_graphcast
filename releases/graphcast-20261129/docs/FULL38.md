@@ -18,7 +18,7 @@ BW1100 固定预设从已校验材料装入训练程序。h1～h11 各有一份 
 保留既有学习率、重计算及数据计划，h1 日程中学习率为0的更新也按原编号记录。
 这是短程流程与 loss 一致性验证，不代表重新训练到收敛。
 
-BW1100 固定预设从[阶段编排](../src/graphcast_bench/delivery/replay.py)调用 [stage.py](../src/graphcast_bench/engines/bw1100_replay/training/stage.py)，依次运行 12 个 horizon；每个阶段在 `rXX/stage/checkpoint.pkl` 保存状态。
+BW1100 固定预设从[阶段编排](../src/graphcast_bench/delivery/replay.py)调用 [stage.py](../src/graphcast_bench/engines/bw1100_replay/training/stage.py)，依次运行 12 个 horizon；每个阶段在 `rXX/stage/checkpoint.pkl` 保存状态。 BW1100 固定预设的 `training_memory_fraction` 定义在 case 配置中。运行计划按 horizon 展开，实际值写入 `schedule.json`，阶段环境保存在 `stage/launch.json`。
 
 其他入口：[BW 自定义阶段编排](../src/graphcast_bench/delivery/operational_bw1100.py)、[H100阶段编排](../src/graphcast_bench/delivery/operational_h100.py)。
 BW 自定义路径：[training/entry.py](../src/graphcast_bench/training/entry.py) → [runner.main](../src/graphcast_bench/training/runner.py) → run_update → record_update_diagnostics。

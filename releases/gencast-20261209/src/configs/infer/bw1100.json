@@ -1,0 +1,20 @@
+{
+  "profile": "QK",
+  "description": "B12 repeat experiment using the QK-only numerical profile and the updated FlagOS environment.",
+  "jax": "0.6.0",
+  "jaxlib": "0.6.0",
+  "steps": 30,
+  "seed": 20260828,
+  "warmup_steps": 0,
+  "timed_steps": "2-30",
+  "matmul_precision": "highest",
+  "parameter_binding": "closed",
+  "rollout_state_residency": "device",
+  "k4_policy": "pad32",
+  "resource_policies": {
+    "standard": "B12: global HCU memory usage <= 32 MiB, zero utilization and no compute queues."
+  },
+  "experiment": "B12",
+  "platform": "bw1100",
+  "runtime": "FlagOS ROCm 20261109; JAX/jaxlib base version 0.6.0"
+}

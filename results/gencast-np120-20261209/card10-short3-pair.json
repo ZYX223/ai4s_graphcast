@@ -1,0 +1,92 @@
+{
+  "measured_at": "2026-12-09T20:58:39.833636+08:00",
+  "candidate": "/recovery/graphcast-delivery-work/gencast-short3-cards-l6fvs356/releases/gencast-20261209",
+  "candidate_manifest_sha256": "eaa5b5feca5c3c741178eb450775b2e57488685807361c4029347433f87e6912",
+  "release_manifest_sha256": "b3753d9eeb50be1af88975705f91a5f0bdb840a4f5dfac33c85a974f5ff3b02a",
+  "source_changes": [
+    "scripts/run.py",
+    "src/h3_port/run_model.sh"
+  ],
+  "card": 10,
+  "pci": "0000:99:00.0",
+  "h100_reference": "/recovery/graphcast-delivery/references/h100/gencast-025deg-13l-b1/infer-short3",
+  "h100_reference_index_sha256": "590d42739d3f30598ba75b0f99463988f24066cffd517171fe93a7c59b7423a5",
+  "seed": 20260828,
+  "results": {
+    "r8": {
+      "path": "/recovery/graphcast-delivery/results/gencast-runs/np120-c10-r8-a1",
+      "target": "r8_rect_qk_xf32",
+      "static_qk_call_sites": 128,
+      "qk_launches_by_step": [
+        2560,
+        2560,
+        2560
+      ],
+      "step2_qk_kernels": 2560,
+      "step2_gpu_active_s": 49.167671761,
+      "error_percent": [
+        {
+          "lead_hours": 12,
+          "overall_mean_percent": 0.005895290577236725,
+          "z500_percent": 1.546744369888043e-05
+        },
+        {
+          "lead_hours": 24,
+          "overall_mean_percent": 0.00717925458195874,
+          "z500_percent": 2.3264662102184117e-05
+        },
+        {
+          "lead_hours": 36,
+          "overall_mean_percent": 0.008309460794733351,
+          "z500_percent": 3.063172677537043e-05
+        }
+      ],
+      "model_and_launcher_exit": [
+        0,
+        0
+      ],
+      "accuracy_passed": true,
+      "resource_samples": 40,
+      "other_pid_samples": [],
+      "unknown_pid_samples": 0
+    },
+    "rocblas": {
+      "path": "/recovery/graphcast-delivery/results/gencast-runs/np120-c10-rocblas-a1",
+      "target": "rocblas_rect_qk_xf32",
+      "static_qk_call_sites": 128,
+      "qk_launches_by_step": [
+        2560,
+        2560,
+        2560
+      ],
+      "step2_qk_kernels": 2560,
+      "step2_gpu_active_s": 47.461507583,
+      "error_percent": [
+        {
+          "lead_hours": 12,
+          "overall_mean_percent": 0.005891808042891393,
+          "z500_percent": 1.568555753698008e-05
+        },
+        {
+          "lead_hours": 24,
+          "overall_mean_percent": 0.007175232213492066,
+          "z500_percent": 2.3074359017468728e-05
+        },
+        {
+          "lead_hours": 36,
+          "overall_mean_percent": 0.008325614805864063,
+          "z500_percent": 3.245519223364907e-05
+        }
+      ],
+      "model_and_launcher_exit": [
+        0,
+        0
+      ],
+      "accuracy_passed": true,
+      "resource_samples": 47,
+      "other_pid_samples": [],
+      "unknown_pid_samples": 0
+    }
+  },
+  "rocblas_step2_less_time_pct": 3.47009349210905
+}

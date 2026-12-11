@@ -1,0 +1,33 @@
+{
+  "base_image_sha256": "sha256:71f70ba9183bccdd17d633ae494507d7656be2392d4c9c5185a0f6a9afcb507a",
+  "created_at_utc": "2026-10-30T09:57:35.172300+00:00",
+  "pip_returncode": 0,
+  "pip_stderr_tail": "",
+  "pip_stdout_tail": "Processing /g1task/wheels/jax-0.6.0-py3-none-any.whl\nProcessing /g1task/wheels/jaxlib-0.6.0-cp312-cp312-manylinux2014_x86_64.whl\nProcessing /g1task/wheels/jax_cuda12_plugin-0.6.0-cp312-cp312-manylinux2014_x86_64.whl\nProcessing /g1task/wheels/jax_cuda12_pjrt-0.6.0-py3-none-manylinux2014_x86_64.whl\nProcessing /g1task/wheels/ml_dtypes-0.5.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\nInstalling collected packages: jax-cuda12-pjrt, ml-dtypes, jaxlib, jax-cuda12-plugin, jax\nSuccessfully installed jax-0.6.0 jax-cuda12-pjrt-0.6.0 jax-cuda12-plugin-0.6.0 jaxlib-0.6.0 ml-dtypes-0.5.1\n",
+  "schema": "gencast.h100_jax060_overlay_env.v1",
+  "venv_container_path": "/g1task/venv060/bin/python",
+  "venv_host_path": "/data/zym/gencast-G1-jax060-20261030/venv060",
+  "wheel_source": "https://pypi.org/simple",
+  "wheels": {
+    "jax-0.6.0-py3-none-any.whl": {
+      "bytes": 2338416,
+      "sha256": "22b21827597c6d6b46e88543b4fc372fcddf1cc1247660452de020cc4bda1afc"
+    },
+    "jax_cuda12_pjrt-0.6.0-py3-none-manylinux2014_x86_64.whl": {
+      "bytes": 123355777,
+      "sha256": "68371bd9c135244b89663039be208255698a75bec9854d419ea3c3f957ca4646"
+    },
+    "jax_cuda12_plugin-0.6.0-cp312-cp312-manylinux2014_x86_64.whl": {
+      "bytes": 15783476,
+      "sha256": "e70eb4f084696c3e3be12b5e909ef1205c9f56efe3dcecf2621bd9b5ab5954d5"
+    },
+    "jaxlib-0.6.0-cp312-cp312-manylinux2014_x86_64.whl": {
+      "bytes": 87788826,
+      "sha256": "b6d85b8d1fd79248b04503517201e72fcbcd3980cf791d37e814709ea50a3c82"
+    },
+    "ml_dtypes-0.5.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+      "bytes": 4694804,
+      "sha256": "ad4953c5eb9c25a56d11a913c2011d7e580a435ef5145f804d98efa14477d390"
+    }
+  }
+}

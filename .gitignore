@@ -31,3 +31,9 @@ core.*
 /work/
 /runs/
 /.vscode/
+
+# These GenCast release files are bound by the source manifest.
+!/releases/gencast-20261209/src/h3_port/libqk_control_counter.so
+!/releases/gencast-20261209/src/native/libgencast_selective_xf32_ffi.so
+!/releases/gencast-20261209/src/native/bw1100/libgencast_selective_xf32_ffi.so
+!/releases/gencast-20261209/src/native/bw1100/flagtree/libgencast_flagtree_qk_ffi.so

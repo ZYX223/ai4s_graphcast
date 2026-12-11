@@ -1,0 +1,163 @@
+{
+  "source_project": "/workspace/FlagOS/gencast-multiplatform",
+  "source_inference_sha256": "4b5a52a205daedb1baa8b90434f13031f7659eed9abf6b1655fc5f199fe9f7dc",
+  "files": {
+    "src/gencast_jax/__init__.py": {
+      "sha256": "3767182e6a769f56355f7e51785fd40af3830743df9937bae46b20171c89f3f5",
+      "bytes": 166
+    },
+    "src/gencast_jax/inference.py": {
+      "sha256": "4b5a52a205daedb1baa8b90434f13031f7659eed9abf6b1655fc5f199fe9f7dc",
+      "bytes": 44384
+    },
+    "src/gencast_jax/contract.py": {
+      "sha256": "583f0257a7d4e3d9e4774949babeaa4f63b58da9d3e19b034c8bf1021bfdb8e5",
+      "bytes": 9825
+    },
+    "src/gencast_jax/attention_runtime.py": {
+      "sha256": "ab46bf0d5537b1cdd2c2860ac3ba91a19c76754ff1d93ca1ef9bb3fe0b41332a",
+      "bytes": 8648
+    },
+    "src/gencast_jax/dpm_solver_runtime.py": {
+      "sha256": "6a9d9346407008000299871845da63a73b49ed2011ffff21d026e0af5a67eb78",
+      "bytes": 1998
+    },
+    "configs/gencast/jax_official_v02_era5_0p25deg.json": {
+      "sha256": "5947896a35fb6a77c255e27ce727ea7bc8eeca43f616c4b9a29dfcb2b1223470",
+      "bytes": 1728
+    },
+    "configs/gencast/jax_official_v02_assets.json": {
+      "sha256": "50206f17df36cea304bcf8fa8a3627eec6a167b547867b9b7d0bd5702f4d1678",
+      "bytes": 2438
+    },
+    "src/third_party/weathernext/graphcast/__init__.py": {
+      "sha256": "9e1ba6f50a79080df79688c4deb2d494383a3d858c84d97e270fb666150b7a8f",
+      "bytes": 353
+    },
+    "src/third_party/weathernext/graphcast/autoregressive.py": {
+      "sha256": "2e44d4505bed0c6a5b6d42fd58d0d0d5414bab2658f02ba2b05e92727887749a",
+      "bytes": 13668
+    },
+    "src/third_party/weathernext/graphcast/casting.py": {
+      "sha256": "65ff3fa5770855f5f88d0faedff83df8fc26e7aa8737f2ae285e096bb1350c72",
+      "bytes": 7343
+    },
+    "src/third_party/weathernext/graphcast/checkpoint.py": {
+      "sha256": "07dc3521a5ed9e606869246a47f865f524e2fc4c689c745305fcdd3f2e5ab24a",
+      "bytes": 5765
+    },
+    "src/third_party/weathernext/graphcast/data_utils.py": {
+      "sha256": "0a2ef70e2eaa6e36e03d9bf354639d77db77c91bca8a506da9716b8687de8a53",
+      "bytes": 12867
+    },
+    "src/third_party/weathernext/graphcast/deep_typed_graph_net.py": {
+      "sha256": "7812649e3128a002603b537e61c7eda060b03a7a2d90bd037eeb7791b52cc59a",
+      "bytes": 19206
+    },
+    "src/third_party/weathernext/graphcast/denoiser.py": {
+      "sha256": "a4eb84b3511c789129f6a237dadb2c085c3bbe736ba6474ae76b0d1966052e0e",
+      "bytes": 34555
+    },
+    "src/third_party/weathernext/graphcast/denoisers_base.py": {
+      "sha256": "2f52d6154cec1c6e7d5fa98b6ab27f5323a8c94ec7c2caf367b5112d3e2dc0fe",
+      "bytes": 2031
+    },
+    "src/third_party/weathernext/graphcast/dpm_solver_plus_plus_2s.py": {
+      "sha256": "b0e7f71672d5e7e1e34ecebc4dcaa0564c90920d8912182cc7a3c8085b4c69f1",
+      "bytes": 8635
+    },
+    "src/third_party/weathernext/graphcast/gencast.py": {
+      "sha256": "644da2c1ed309ae080bbf1909f19b10b1d2133d22c65ec52794f0788d9ec55c2",
+      "bytes": 10806
+    },
+    "src/third_party/weathernext/graphcast/graphcast.py": {
+      "sha256": "6aeb9cfa2490b0e2dbfa70f255594914ee1765d5e20c3e66ca912b80bc66e953",
+      "bytes": 31479
+    },
+    "src/third_party/weathernext/graphcast/grid_mesh_connectivity.py": {
+      "sha256": "914aa71a500a9a3e13cd856a25caffbbba724dda65a30ccf6dbf882e1fe72fc2",
+      "bytes": 5303
+    },
+    "src/third_party/weathernext/graphcast/icosahedral_mesh.py": {
+      "sha256": "bfafc9a3efa272714122963e6b49efe961b3ab1b5d35a7eddd727aa74d693fbe",
+      "bytes": 11414
+    },
+    "src/third_party/weathernext/graphcast/losses.py": {
+      "sha256": "520aa2010ddbc441ee0630598c48176a905c3638582e4af6d15887a68b7c7ab8",
+      "bytes": 7255
+    },
+    "src/third_party/weathernext/graphcast/mlp.py": {
+      "sha256": "a0d0cdf91f01817344935ef8b5ffed20902041e386321ed3da45e6a26a92d266",
+      "bytes": 1607
+    },
+    "src/third_party/weathernext/graphcast/model_utils.py": {
+      "sha256": "bc8006a4454e40eb6c0b4a802b1bbeac77f136af740cafefcb829f5965a9cce0",
+      "bytes": 33815
+    },
+    "src/third_party/weathernext/graphcast/nan_cleaning.py": {
+      "sha256": "8a8a4cd1e330d3905ca6ae0310627ce217b3ca94320a010d387e40c6983226df",
+      "bytes": 4404
+    },
+    "src/third_party/weathernext/graphcast/normalization.py": {
+      "sha256": "5b5f95bcf830be1236244fd09cc418caa28c1c970793130e93bccbc98e0e00e7",
+      "bytes": 8306
+    },
+    "src/third_party/weathernext/graphcast/predictor_base.py": {
+      "sha256": "ff3f3297e1ec0484d2baf76b4d7e68c96394f17a6f436381f1e181ebbef823b0",
+      "bytes": 7402
+    },
+    "src/third_party/weathernext/graphcast/rollout.py": {
+      "sha256": "0858c305f04c1bc0ecbfc2c2075acc985166eac7a111027dfb354f585cdbf2da",
+      "bytes": 17924
+    },
+    "src/third_party/weathernext/graphcast/samplers_base.py": {
+      "sha256": "b89c5afebe3e85dc6239b65621f533e5e311d727c101704b4f35ea532dfa358f",
+      "bytes": 1466
+    },
+    "src/third_party/weathernext/graphcast/samplers_utils.py": {
+      "sha256": "06ee8e9c12042470e6d012c66518b57ca1ae5d23785ee6bb1cc9ffc2f00430cf",
+      "bytes": 17200
+    },
+    "src/third_party/weathernext/graphcast/solar_radiation.py": {
+      "sha256": "f2a5ade645893c252e687013b79520c04e4b0d21019e492602df342da038d7ea",
+      "bytes": 24598
+    },
+    "src/third_party/weathernext/graphcast/sparse_transformer.py": {
+      "sha256": "38302c303a9ae6260271b415bfa67dc481d10b15c5c9022f50931ac4774844b4",
+      "bytes": 21261
+    },
+    "src/third_party/weathernext/graphcast/sparse_transformer_utils.py": {
+      "sha256": "1fc7d27c3f5d02e83a4bfdd240e304c21d5086fbf9dcd25f9af4c7390de41203",
+      "bytes": 3131
+    },
+    "src/third_party/weathernext/graphcast/transformer.py": {
+      "sha256": "c1c48a3b6c0ffd152d2b843ece5870dfc9d8b84c4335160ae0879210922bd609",
+      "bytes": 4318
+    },
+    "src/third_party/weathernext/graphcast/typed_graph.py": {
+      "sha256": "feebe364b3ef12f0fc56c0f956330c70680297a9c44378d01ae972db504cd6d6",
+      "bytes": 3752
+    },
+    "src/third_party/weathernext/graphcast/typed_graph_net.py": {
+      "sha256": "58bc7c9b090a65ec83d65f0b3cd48d4a450f57f50b8bba5425f33b25d436e7a4",
+      "bytes": 12610
+    },
+    "src/third_party/weathernext/graphcast/xarray_jax.py": {
+      "sha256": "0203d371ea2029023d2eae90f447020caa3f0858b01b4244f2824611efb34b18",
+      "bytes": 43253
+    },
+    "src/third_party/weathernext/graphcast/xarray_tree.py": {
+      "sha256": "b6c05004109e88175c6e1faee4f864faea652f78fa99065e2e9635039a8c6fae",
+      "bytes": 3168
+    }
+  },
+  "archive_sha256": "a9f7b68ed366f54f71d7a1f42e19b6de6d49c7d4ce4599257b323ca641d16067",
+  "archive_bytes": 137085,
+  "captured_at_utc": "2026-10-30T00:35:56.735583+00:00",
+  "source_host": "h100-gpu41",
+  "source_container": "zym-gencast-fp32-10b93a78a0c9-pt4-20261029T102940Z",
+  "source_image_id": "sha256:71f70ba9183bccdd17d633ae494507d7656be2392d4c9c5185a0f6a9afcb507a",
+  "GPU_initialized": false,
+  "weights_copied": false,
+  "local_all_files_sha256_match": true
+}

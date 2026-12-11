@@ -4,6 +4,7 @@ Presets select frozen acceptance recipes. Generic runs select their own executio
 bounds; successfully executing those bounds is not a numerical acceptance result.
 """
 
+import argparse
 from copy import deepcopy
 from pathlib import Path
 
@@ -12,6 +13,20 @@ PRESETS = {"infer-single": "single", "infer-full40": "full40", "train-full38": "
 WORKLOADS = ("infer", "train", "infer-single", "infer-full40", "train-full38", "single", "full40")
 INFERENCE_DEFAULTS = dict(steps=40, warmup_steps=5, repeats=3, warmup_scope="per-repeat")
 TRAINING_DEFAULTS = dict(end_stage=12, max_updates=38, warmup_iters=1, resume=None, save_every=None)
+
+
+def replay_sampling_parser(description):
+    """Read the resolved sampling controls, with defaults for older direct invocations."""
+    def positive_count(text):
+        value = int(text)
+        if value < 1:
+            raise argparse.ArgumentTypeError("expected a positive count")
+        return value
+
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--warmup-steps", type=positive_count, default=INFERENCE_DEFAULTS["warmup_steps"])
+    parser.add_argument("--repeats", type=positive_count, default=INFERENCE_DEFAULTS["repeats"])
+    return parser
 
 
 def positive_integer(name, value, maximum=None):

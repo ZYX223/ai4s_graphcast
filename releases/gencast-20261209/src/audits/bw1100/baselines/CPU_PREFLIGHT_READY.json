@@ -1,0 +1,21 @@
+{
+  "status": "CPU_PREFLIGHT_READY_GPU_STILL_REQUIRED",
+  "logical_model_FLOPs": 188361799214477,
+  "CPU_trace": "/data_add/testuser/zym-model-dev/training/gencast-qk-jax060-20261104/runs/qk-train-060-cpu-trace-a2/output",
+  "source_sha256": {
+    "train.py": "c6b9e05b7cd3781652b069518a0bc8b33f3fb2ed788632ed078da5a0e3c49cd2",
+    "host_run.py": "fa9c4bc794e49073547165e23454f9596242dfd4254656bcfbd68e782cea22f2",
+    "qk_training_runtime.py": "5da7070560d182bdc39a7f664bd146da99eefd190f282ffac9c9f279eacc4046",
+    "training_flops.py": "820d790c7df7d118e16d88bf0187303815b71d45bbc75140a6e6c087044ae5b9",
+    "micro_gate.py": "fc0cf81598388f05690e9d5cbf70bc68cddca8e68f9aab8de03b7cd1f7a4a1de",
+    "training_graph_cache.py": "44fa208d59cfaf4eda8441011c269e84b445f3f4c9fee21f7a2fcd266d47d474",
+    "official_graph_cache_adapter.py": "e95064409eb374788cd46da58e2c791df0205e3a24b5addcdcebba13191590f4",
+    "verify_training_precision.py": "0162724fc5dc6798d407fcabf985cdb2befa6edda84b58cfd318d1e6644aeee9"
+  },
+  "GPU_precision_gradient_gate_required": true,
+  "native_cpu_BMM_bug_preserved": true,
+  "parent_cpu_receipt_sha256": "16264072e6b8161695d6ec2018240dafff05ea3ee507bbab9a850cebc4fc530d",
+  "fixture_only_amendment_path": "/data_add/testuser/zym-model-dev/training/gencast-qk-jax060-20261104/evidence/micro-fixture-amendment-20261104.json",
+  "fixture_only_amendment_sha256": "1911e14a81636e1d3a4112fa16cde570303e2eb38aa4408cd3263f572cf60bc0",
+  "fixture_amendment_at_utc": "2026-11-04T08:00:33.842658+00:00"
+}

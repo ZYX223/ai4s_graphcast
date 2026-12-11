@@ -22,6 +22,12 @@
   "pending": [],
   "bw1100_replay": {
     "linear": "data/runtime/operational-bw1100/linear-20261129",
-    "training_programs": "data/runtime/operational-bw1100/training-20261129"
+    "training_programs": "data/runtime/operational-bw1100/training-20261129",
+    "training_memory_fraction": {
+      "default": 0.87,
+      "by_horizon": {
+        "12": 0.9
+      }
+    }
   }
 }
