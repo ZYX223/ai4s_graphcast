@@ -7,7 +7,7 @@
     "peak_tflops_per_device": 182.565,
     "peak_tflops_source": "FlagOS 365.13 / 2 per logical chip"
   },
-  "operator_runtime": "configs/flaggems/910c_source_mm.json",
+  "operator_runtime": "configs/flaggems/training/910c_source_mm.json",
   "environment": {
     "GEMS_VENDOR": "ascend",
     "TRITON_ALL_BLOCKS_PARALLEL": "1",

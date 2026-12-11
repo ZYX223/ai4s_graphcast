@@ -7,9 +7,13 @@ import runpy
 import shutil
 import sys
 
-from training_profile import ROOT, digest, load_profile, profile_defaults, verify_course_inputs, verify_tree
+from training_profile import (
+    ENGINE_PATH, ROOT, digest, load_profile, profile_defaults, public_engine_sources,
+    verify_course_inputs, verify_tree,
+)
+from platforms.common import configure_recipe_environment
 
-ENGINE = ROOT / "scripts/training/run_official_epoch_training.py"
+ENGINE = ROOT / ENGINE_PATH
 
 
 def configure_worker(args, plan, recipe, runtime):
@@ -21,11 +25,7 @@ def configure_worker(args, plan, recipe, runtime):
         raise ValueError(f"{name} requires one process on one device")
     out = Path(args.output_dir).resolve()
     env = plan["environment"]
-    env.update(recipe["environment"])
-    source = str(Path(args.flaggems_source_root).resolve()) if args.flaggems_source_root else ""
-    env["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"] = source
-    for key, leaf in (("FLAGGEMS_CACHE_DIR", "flaggems"), ("TRITON_CACHE_DIR", "triton"), ("XDG_CACHE_HOME", "xdg")):
-        env[key] = str(out / "cache" / leaf)
+    configure_recipe_environment(env, recipe, args.flaggems_source_root, out)
     plan["training_profile"] = dict(name=name, adapters=recipe["adapters"],
         scoped_operators=runtime.get("scoped_operators", {}), operator_imports=runtime["operator_imports"],
         source_provenance=runtime["source_provenance"],
@@ -67,12 +67,17 @@ def verify_source(source, runtime):
     return verify_tree(root, files)
 
 
+def verify_model_sources(archived):
+    sources = {**archived, **public_engine_sources(archived[ENGINE_PATH])}
+    return verify_tree(ROOT, sources, reject_unlisted=False)
+
+
 def execute(args, plan, *, launch):
     recipe, runtime = load_profile(args.training_profile)
     source = plan["environment"]["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"]
     files = verify_source(source, runtime)
     if "model_modules" in runtime:
-        verify_tree(ROOT, runtime["model_sha256"], reject_unlisted=False)
+        verify_model_sources(runtime["model_sha256"])
         verify_tree(ROOT, {v["path"]: v["sha256"] for v in runtime["model_modules"].values()},
                     reject_unlisted=False)
     if not (args.corpus and args.stats and args.pretrained_checkpoint):

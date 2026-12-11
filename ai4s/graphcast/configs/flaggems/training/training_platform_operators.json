@@ -1,0 +1,29 @@
+{
+  "thead": {
+    "name": "810e-clip-six",
+    "archive_profile": "810e-clip-six",
+    "device_name": "PPU-ZW810E",
+    "operator_config": "configs/flaggems/training/graphcast_training_full.yaml",
+    "operator_config_sha256": "edfa15d619a4c43672af9613a319dd124c69e189d57d87d55e7150e273a343ed",
+    "source_manifest_sha256": "a314a28851a08d17683f04a5f69d14adad409e61d2f631dad05f1c0499ef5874",
+    "environment": {
+      "GEMS_VENDOR": "thead",
+      "GRAPHCAST_TRAINING_FLAGGEMS_RUNTIME": "corrections"
+    },
+    "adapters": [
+      "ptg_clip",
+      "layernorm"
+    ],
+    "scoped_operators": {
+      "ptg_clip": [
+        "aten.clamp.default",
+        "aten.eq.Scalar",
+        "aten.logical_or.default",
+        "aten.reciprocal.default",
+        "aten._foreach_norm.Scalar",
+        "aten._foreach_mul_.Tensor"
+      ]
+    },
+    "git_source_profile": "810e-clip-six"
+  }
+}

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from graphcast_operator_guard import verify_loaded_modules
-from training_source_catalog import pinned_runtime
+from training_source_catalog import pinned_runtime, training_manifest
 
 LOCK_FORMAT = "graphcast.operator-lock.v1"
 
@@ -76,7 +76,8 @@ def release_selection(task, plan, selection):
                    for ref in [record, *record.get("implementation_files", [])]]
             for name, record in bindings.items()}
     if task == "inference":
-        flags = ("--np26-compat", "--feedback-mul-2d", "--fuse-post-layer-norm-residual")
+        from platforms.rollout import ROUTE_FLAGS
+        flags = ROUTE_FLAGS | {"--fuse-post-layer-norm-residual"}
         identity["model_routes"] = [arg for arg in plan["launch_command"] if arg in flags]
         identity["gather"] = env["GRAPHCAST_GATHER_MODE"]
         identity["fuse_residual"] = env["GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL"].strip().lower() in ("1", "on", "yes", "true")
@@ -102,7 +103,16 @@ def integration_digest(task):
     entry = {"training": "train.sh", "inference": "infer.sh"}[task]
     scripts = ROOT / "scripts"
     paths = {scripts / name for name in (entry, "launch_settings.py", "platform_catalog.py", "operator_release.py")}
-    for directory in (ROOT / "src", scripts / task):
+    paths.add(ROOT / "configs/platforms.json")
+    paths.add(ROOT / "configs/flaggems/sources/reproduction.json")
+    paths.update((ROOT / "configs/flaggems/sources").glob(task + "_*.json"))
+    paths.update(scripts.glob("training_source_catalog.py"))
+    if task == "inference":
+        # The 810E inference tree is assembled from a training source recipe.
+        paths.update((ROOT / "configs/flaggems/sources").glob("training_sources.json"))
+    paths.update((ROOT / "tools").glob("prepare_operator_sources.py"))
+    paths.update((ROOT / "tools").glob("prepare_flaggems_runtime.py"))
+    for directory in (ROOT / "src", scripts / "platforms", scripts / task):
         paths.update(directory.rglob("*.py"))
     return fingerprint({p.relative_to(ROOT).as_posix(): checksum(p.read_bytes()) for p in paths})
 
@@ -146,9 +156,16 @@ def verify_policy_files(root, release, selected, files):
     expected = release["source"].get("manifest_sha256")
     if expected:
         manifest = root / "retest-source-manifest.json"
+        runtime = {}
         if not manifest.is_file() and release["source"].get("parent_manifest_sha256"):
-            manifest = ROOT / "tools/c550_reproduction/locks/flaggems-accepted.json"
+            from training.training_profile import load_profile
+
+            _, runtime = load_profile(selected["recipe"])
+            if runtime.get("accepted_manifest"):
+                manifest = ROOT / runtime["accepted_manifest"]
         raw = manifest.read_bytes()
+        if runtime.get("accepted_manifest"):
+            raw = training_manifest(raw, runtime)
         if checksum(raw) != expected:
             raise ValueError(f"operator source manifest differs: {manifest}")
         verify_records(json.loads(raw), files)
@@ -157,7 +174,12 @@ def verify_policy_files(root, release, selected, files):
         if record["status"] == "pinned":
             refs.append(record)
         for ref in refs:
-            verify_records({ref["path"]: ref["sha256"]}, files, exact=False)
+            if ref.get("kind") == "graphcast_adapter":
+                path = ROOT / ref["path"]
+                if checksum(path.read_bytes()) != ref["sha256"]:
+                    raise ValueError(f"GraphCast adapter differs: {path}")
+            else:
+                verify_records({ref["path"]: ref["sha256"]}, files, exact=False)
 
 
 def save_new(path, payload):
@@ -175,6 +197,64 @@ def save_new(path, payload):
         temporary.unlink(missing_ok=True)
 
 
+REFERENCE_FORMAT = "graphcast.reference.v1"
+
+
+def public_sources(reference):
+    pins = json.loads((ROOT / "configs/flaggems/sources/reproduction.json").read_text())
+    commit = pins["flaggems"][reference.relative_to(ROOT).as_posix()]
+    group = pins["source_layers"][commit]
+    urls = pins["repositories"]
+    return {
+        "repository": urls["fork"], "commit": commit,
+        "base": {"repository": urls["official"], "commit": group["base"]},
+        "overrides": [
+            {"repository": urls["fork" if rev == commit else "official"], "commit": rev, "files": paths}
+            for rev, paths in group["overrides"].items()
+        ],
+    }
+
+
+def reference_path(task, selection):
+    model = selection.get("model")
+    if not model:
+        return None
+    policy = selection.get("operator_policy")
+    if policy == "native":
+        if model != "H100":
+            return None
+        name = "h100"
+    elif task == "inference":
+        if model == "H100" or policy != "inference-default":
+            return None
+        name = model.lower()
+    else:
+        name = selection.get("recipe") or policy
+        if name in (None, "training-default", "explicit-operators", "custom-config"):
+            return None
+    return ROOT / "configs/flaggems/locks" / task / (name + ".json")
+
+
+def reference_mode(plan):
+    return plan["mode"] + "/" + str(plan.get("requested_precision"))
+
+
+def check_reference(lock, release, selection, plan, integration):
+    if (lock.get("schema") != REFERENCE_FORMAT or lock.get("task") != release["task"]
+            or lock.get("model") != selection["model"] or lock.get("policy") != selection["operator_policy"]
+            or lock.get("selections", {}).get(reference_mode(plan)) != release["selection_sha256"]):
+        raise ValueError("reference selection differs from this model, mode or operator policy")
+    if lock.get("integration_sha256") != integration:
+        raise ValueError("GraphCast integration source differs from the reference lock")
+    files = lock.get("files")
+    if release["backend"] == "native":
+        if files != {} or lock.get("scope") != "native_selection_only":
+            raise ValueError("invalid Native reference")
+    elif (not files or lock.get("scope") != "portable_source"
+          or fingerprint(files) != lock.get("source_tree_sha256")):
+        raise ValueError("invalid reference source tree")
+
+
 def bind_release(task, args, plan, selection):
     """Export checks local bytes. Replay verifies the selection and tree before launching."""
     release = release_selection(task, plan, selection)
@@ -186,23 +266,46 @@ def bind_release(task, args, plan, selection):
     if release["backend"] == "flaggems":
         supplied = supplied or args.machine.get(task + "_operator_lock")
     writing = args.write_operator_lock
-    if not (writing or supplied):
-        return
-    if release["backend"] != "flaggems" or selection.get("requested_operators") is None:
-        raise ValueError("operator lock requires a resolved FlagGems selection")
+    reference = reference_path(task, selection)
+    source = env.get("GRAPHCAST_FLAGGEMS_SOURCE_ROOT")
+    automatic = not (writing or supplied)
+    if automatic:
+        # A vendor-only forecast does not select a model-specific set of bindings.
+        if reference is None or (task == "inference" and not plan.get("hardware_model")):
+            return
+        supplied = reference
     if writing and supplied:
         raise ValueError("choose either an existing operator lock or a new lock")
-    lock = None
     integration = integration_digest(task)
     if supplied:
         raw = Path(supplied).read_bytes()
         lock = json.loads(raw)
-        if (not isinstance(lock, dict) or lock.get("schema") != LOCK_FORMAT
+        if automatic or (isinstance(lock, dict) and lock.get("schema") == REFERENCE_FORMAT):
+            if (automatic and reference_mode(plan) not in lock["selections"]
+                    and plan.get("requested_precision") in ("bf16", "ieee_fp32")):
+                release["reference_status"] = "unlisted_mode"
+                return
+            check_reference(lock, release, selection, plan, integration)
+            release["reference_lock"] = (reference.relative_to(ROOT).as_posix() if automatic
+                                         else str(Path(supplied).resolve()))
+            if release["backend"] == "native":
+                release["reference_status"] = "native_selection_only"
+                return
+            if reference and Path(supplied).resolve() == reference.resolve():
+                release["public_sources"] = public_sources(reference)
+            if automatic and (not source or (args.dry_run and not Path(source).is_dir())):
+                release["reference_status"] = "source_required"
+                if not args.dry_run:
+                    raise ValueError("a locked FlagGems release requires a prepared --flaggems-source-root")
+                return
+            release["reference_status"] = "verified"
+        elif (not isinstance(lock, dict) or lock.get("schema") != LOCK_FORMAT
                 or lock.get("selection_sha256") != release["selection_sha256"]):
             raise ValueError("operator lock selection differs from this task, mode or policy")
-        if lock.get("integration_sha256") != integration:
+        elif lock.get("integration_sha256") != integration:
             raise ValueError("GraphCast integration source differs from the operator lock")
-    source = env.get("GRAPHCAST_FLAGGEMS_SOURCE_ROOT")
+    if release["backend"] != "flaggems" or selection.get("requested_operators") is None:
+        raise ValueError("operator lock requires a resolved FlagGems selection")
     if not source:
         raise ValueError("operator lock requires an explicit FlagGems source root in settings or on the CLI")
     root = Path(source).resolve()

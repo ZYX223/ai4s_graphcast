@@ -1,0 +1,81 @@
+{
+  "common": "configs/flaggems/training/s5000_dual80_ln.json",
+  "source_provenance": {
+    "base": {
+      "repository": "https://github.com/flagos-ai/FlagGems.git",
+      "commit": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "matching_files": 2972
+    },
+    "overlays": [
+      {
+        "repository": "https://github.com/ZYX223/FlagGems.git",
+        "commit": "f10fcd867b526c791047718b3b8bdb63ddbe853d",
+        "files": [
+          "src/flag_gems.egg-info/PKG-INFO",
+          "src/flag_gems/__init__.py",
+          "src/flag_gems/_version.py",
+          "src/flag_gems/runtime/backend/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/_matrix.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/_tf32.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/cat.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_put.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_select.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/pow.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/silu.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py",
+          "src/flag_gems/runtime/backend/_mthreads/tune_configs.yaml"
+        ],
+        "manifest": "docs/graphcast/retest-source-manifest.json"
+      },
+      {
+        "repository": "https://github.com/flagos-ai/FlagGems.git",
+        "commit": "feb68270d7caf8c42254c7820ef5631c0325c0c1",
+        "files": [
+          "src/flag_gems/runtime/backend/_mthreads/heuristics_config_utils.py"
+        ]
+      }
+    ]
+  },
+  "operator_imports": {
+    "layer_norm_backward": {
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py",
+      "sha256": "fd1c6d8dd6570f88aa28126aa7ebfe2a9e126ef809fb0307a4bc9494fd29b712"
+    },
+    "mm": {
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+      "sha256": "a13222a601d73bb621aecae411de1dc9990628da4e3fdfff42f17a2556a12a1c"
+    },
+    "addmm": {
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+      "sha256": "70c596436f82b5b5037feb245221ff12f3c003e3d20e8a787f9a53127c9f71ce"
+    },
+    "native_layer_norm": {
+      "file": "src/flag_gems/ops/native_layer_norm.py",
+      "sha256": "7917832a4671a01df5902e112fd4556593c875a404412c2148b906eb0d067d10"
+    },
+    "index_select": {
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/index_select.py",
+      "sha256": "352782289a91e1a08951b839ede8f1379ff028e5585d1d6c6f61a02db7261b04"
+    },
+    "foreach_norm": {
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "sha256": "5d8bd7d5b0735334fc3640600707ca12800bee3868dc40f81ec6b4a4ccecb721"
+    }
+  },
+  "files": 2993,
+  "historical_manifest_sha256": "bb24fc9577907334736642bae4c255b150b6f1afb1100031eb0a316baf1c0f1b",
+  "accepted_manifest_sha256": "bb24fc9577907334736642bae4c255b150b6f1afb1100031eb0a316baf1c0f1b",
+  "measured_runtime": {
+    "files": 2991,
+    "manifest_sha256": "eb88915357c2813b1fec29659904a0b64984f99aee5729249624a989b2ca22df",
+    "source_commit": "03913957c10153c03af9da4aa84cb396a1e8e906",
+    "evidence": "https://github.com/flagos-adaptation-lab/flagos-graphcast-adaptation/blob/4c203f1a2aa41f5a08738dce12d6a40a7ad860db/provenance/training/mthreads-matrix90/runtime.json"
+  }
+}

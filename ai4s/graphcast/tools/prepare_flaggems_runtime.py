@@ -524,7 +524,12 @@ def prepare_runtime(
 
 def load_training_runtime_policy() -> dict[str, Any]:
     root = Path(__file__).resolve().parents[1]
-    return json.loads((root / "configs/flaggems/c550_c03e.json").read_text())
+    # The two-directory legacy builder reproduces the original c03e archive.
+    policy = json.loads((root / "configs/flaggems/training/c550_c03e.json").read_text())
+    policy["accepted_manifest_sha256"] = policy.pop("historical_manifest_sha256")
+    original = json.loads((root / policy["accepted_manifest"]).read_text())
+    policy["overlay"] = {name: original[name] for name in policy["overlay"]}
+    return policy
 
 
 def _training_checks():
@@ -594,7 +599,7 @@ def prepare_training_runtime(base_root: Path, common_root: Path, destination: Pa
             source_files=policy["files"], overlay_files=len(overlays), destination=str(destination),
             gpu_work=False, hardware_validated=False)
         (staged / "training-runtime-provenance.json").write_text(json.dumps(receipt, indent=2) + "\n")
-        _publish_training_tree(staged, destination)
+        _publish_source_tree(staged, destination)
         return receipt
     except (ValueError, OSError) as exc:
         raise PreparationError(str(exc)) from exc
@@ -603,7 +608,7 @@ def prepare_training_runtime(base_root: Path, common_root: Path, destination: Pa
             shutil.rmtree(staged)
 
 
-def _publish_training_tree(staged: Path, destination: Path) -> None:
+def _publish_source_tree(staged: Path, destination: Path) -> None:
     try:
         destination.mkdir(exist_ok=False)
     except FileExistsError as exc:
@@ -635,10 +640,22 @@ def _pinned_files(repo, commit, paths):
         yield data
 
 
+def _metax_backward(original, merged):
+    """Take only the merged backward entry. The same file also defines vendor forward."""
+    import ast
+
+    def entry(data):
+        node, = (n for n in ast.parse(data).body
+                 if isinstance(n, ast.FunctionDef) and n.name == "layer_norm_backward")
+        return b"".join(data.splitlines(keepends=True)[node.lineno - 1:node.end_lineno])
+
+    return original.replace(entry(original), entry(merged), 1)
+
+
 def prepare_pinned_recipe(profile, cache_root, destination, offline):
     """Assemble a fresh source tree using the same repository locks as train.sh."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-    from training_source_catalog import catalog_policy
+    from training_source_catalog import METAX_LAYER_NORM, catalog_policy, training_manifest
     if profile in ("s5000-0e8", "s5000-dual80-ln", "910c-source-mm"):
         _, policy = _training_checks().load_profile(profile)
     else:
@@ -657,8 +674,7 @@ def prepare_pinned_recipe(profile, cache_root, destination, offline):
     _check_destination(destination, [cache_root / ".pinned", *inputs])
     repos = {(url, rev): _pinned_repo(cache_root, url, rev, offline=offline) for url, rev in sorted(refs)}
     (raw,) = _pinned_files(repos[lock["repository"], lock["commit"]], lock["commit"], [lock["manifest"]])
-    if hashlib.sha256(raw).hexdigest() != policy["accepted_manifest_sha256"]:
-        raise PreparationError("pinned training manifest SHA256 mismatch")
+    raw = training_manifest(raw, policy)
     records = json.loads(raw)
     assigned = [name for ref in overlays for name in ref["files"]]
     base_files = sorted(records.keys() - set(assigned))
@@ -673,38 +689,59 @@ def prepare_pinned_recipe(profile, cache_root, destination, offline):
             paths = [(Path(ref.get("snapshot", "")) / name).as_posix() for name in names]
             repo = repos[ref["repository"], ref["commit"]]
             for name, data in zip(names, _pinned_files(repo, ref["commit"], paths)):
+                if name == METAX_LAYER_NORM and policy.get("metax_backward_sha256"):
+                    common, = [r for r in overlays if "src/flag_gems/ops/layernorm.py" in r["files"]]
+                    rev = common["commit"]
+                    merged, = _pinned_files(repos[common["repository"], rev], rev, [name])
+                    data = _metax_backward(data, merged)
                 if hashlib.sha256(data).hexdigest() != records[name]:
                     raise PreparationError("source SHA256 mismatch: " + name)
                 target = staged / _safe_relative_path(name, "training source")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
         (staged / "retest-source-manifest.json").write_bytes(raw)
-        _publish_training_tree(staged, destination)
+        _publish_source_tree(staged, destination)
     return dict(profile=profile, destination=str(destination), source_files=len(records),
                 common_commit=lock["commit"], accepted_manifest_sha256=policy["accepted_manifest_sha256"])
 
 
-def prepare_training_diagnostics(profile, cache_root, destination, offline):
+def reproduction_pins():
+    path = Path(__file__).resolve().parents[1] / "configs/flaggems/sources/reproduction.json"
+    return json.loads(path.read_text())
+
+
+def prepare_training_diagnostics(profile, cache_root, destination, offline, reproduction_repo=None):
     """Reconstruct a relocatable worker package with the measured model source."""
     _, policy = _training_checks().load_profile(profile)
     bw = profile.startswith("bw1101-")
     model_key = "bw1101" if bw else profile
-    catalog = Path(__file__).resolve().parents[1] / "configs/flaggems/training_worker_sources.json"
+    catalog = Path(__file__).resolve().parents[1] / "configs/flaggems/sources/training_worker_sources.json"
     layers = json.loads(catalog.read_text())[model_key]
     cache_root, destination = Path(cache_root).resolve(), Path(destination).absolute()
-    names = {layer["repository"].rsplit("/", 1)[-1].removesuffix(".git") for layer in layers}
-    _check_destination(destination, [cache_root / ".pinned", *(cache_root / name for name in names)])
+    pins = reproduction_pins()
+    worker_commit = _commit_id(pins["graphcast"])
+    remote = pins["repositories"]["graphcast"]
+    if any(layer["repository"] != remote for layer in layers):
+        raise PreparationError("worker catalog must reference the public GraphCast repository")
+    if reproduction_repo is not None:
+        git_dir = _run_git("rev-parse", "--path-format=absolute", "--git-common-dir",
+                           cwd=reproduction_repo, offline=True).strip()
+        _check_destination(destination, [reproduction_repo, Path(git_dir)])
+    _check_destination(destination, [cache_root / ".pinned", cache_root / "ai4s_graphcast"])
     if destination.exists() or destination.is_symlink():
         raise PreparationError(f"destination exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     counts = {}
+    repos = {rev: reproduction_repo or _pinned_repo(cache_root, remote, rev, offline=offline)
+             for rev in sorted({worker_commit, *(layer["commit"] for layer in layers)})}
     with tempfile.TemporaryDirectory(prefix=".bw-workers-", dir=destination.parent) as temp:
         staged = Path(temp) / "runtime"
         for layer in layers:
-            repo = _pinned_repo(cache_root, layer["repository"], layer["commit"], offline=offline)
             records = layer["files"]
-            paths = [_safe_relative_path(layer["source_prefix"] + name, "worker source") for name in records]
-            for name, data in zip(records, _pinned_files(repo, layer["commit"], paths)):
+            commit, prefix = layer["commit"], layer["source_prefix"]
+            repo = repos[commit]
+            paths = [_safe_relative_path(prefix + name, "worker source") for name in records]
+            for name, data in zip(records, _pinned_files(repo, commit, paths)):
                 target = staged / _safe_relative_path(layer["destination_prefix"] + name, "worker member")
                 if target.exists() or hashlib.sha256(data).hexdigest() != records[name]:
                     raise PreparationError(f"duplicate or changed worker source: {name}")
@@ -712,8 +749,10 @@ def prepare_training_diagnostics(profile, cache_root, destination, offline):
                 target.write_bytes(data)
         if bw:
             ref = policy["diagnostic_source"]
-            commit = _commit_id(ref["commit"])
-            repo = _pinned_repo(cache_root, ref["repository"], commit, offline=offline)
+            if ref["repository"] != remote or ref["commit"] != worker_commit:
+                raise PreparationError("BW diagnostic source differs from the public worker lock")
+            repo, commit = repos[worker_commit], worker_commit
+            snapshot = _safe_relative_path(ref["snapshot"], "diagnostic snapshot")
             model_manifest = None
         else:
             ref = policy["source_provenance"]
@@ -727,7 +766,7 @@ def prepare_training_diagnostics(profile, cache_root, destination, offline):
             model_manifest = json.loads(raw)
         for mode, spec in policy.get("diagnostics", {}).items():
             directory = Path(_safe_relative_path(spec["directory"], "bundle directory")) / "bundle"
-            prefix = Path(ref["snapshot"]) / directory
+            prefix = Path(snapshot) / directory
             (manifest,) = _pinned_files(repo, commit, [(prefix / "bundle-manifest.json").as_posix()])
             if hashlib.sha256(manifest).hexdigest() != spec["manifest_sha256"]:
                 raise PreparationError(f"{mode} diagnostic manifest mismatch")
@@ -751,8 +790,9 @@ def prepare_training_diagnostics(profile, cache_root, destination, offline):
                 raise PreparationError("BW device adapter mismatch")
         _training_checks().verify_tree(staged / "model", model_manifest)
         counts["model"] = len(model_manifest)
-        _publish_training_tree(staged, destination)
-    return dict(profile=profile, files=counts, destination=str(destination))
+        _publish_source_tree(staged, destination)
+    return dict(profile=profile, files=counts, destination=str(destination),
+                worker_repository=remote, worker_commit=worker_commit, source_commits=sorted(repos))
 
 
 def _parse_args() -> argparse.Namespace:
@@ -771,13 +811,14 @@ def _parse_args() -> argparse.Namespace:
     )
     parser = argparse.ArgumentParser(description=__doc__)
     task = parser.add_mutually_exclusive_group()
-    task.add_argument("--training-profile", choices=("c550-c03e", "c550-parent", "s5000-0e8", "s5000-dual80-ln",
+    task.add_argument("--training-profile", choices=("c550-c03e", "c550-parent", "s5000-0e8", "s5000-dual80-ln", "s5000-matrix90",
         "910c-source-mm", "910c-v16-hybrid-mm", "810e-clip-six", "bw1101-mm-full-store",
         "bw1101-native-dw"), help="Rebuild the selected training FlagGems source from pinned Git objects")
     task.add_argument("--training-diagnostics", choices=("bw1101-mm-full-store", "bw1101-native-dw", "910c-v16-hybrid-mm"),
                       help="Prepare hash-verified model and worker sources for the external training recipe")
     parser.add_argument("--base-source", type=Path, help="Complete frozen project parent (not upstream master)")
     parser.add_argument("--common-root", type=Path, help="Read the C550 common commit from a local checkout")
+    parser.add_argument("--reproduction-repo", type=Path, help="Local GraphCast Git repository for pinned training diagnostics")
     parser.add_argument("--runtime-lock", type=Path, help="Replay exact common and upstream commits from runtime-lock.json")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--refresh", action="store_true", help="rebuild damaged caches")
@@ -798,18 +839,42 @@ def _parse_args() -> argparse.Namespace:
 def main() -> int:
     args = _parse_args()
     try:
+        if args.reproduction_repo and not args.training_diagnostics:
+            raise PreparationError("--reproduction-repo requires --training-diagnostics here")
         if args.runtime_lock and (args.training_profile or args.training_diagnostics):
             raise PreparationError("--runtime-lock and --training-profile select different source manifests")
         if args.training_diagnostics:
             if args.base_source or args.common_root or args.refresh:
                 raise PreparationError("use --cache-root for the pinned diagnostic repository")
-            result = prepare_training_diagnostics(args.training_diagnostics, args.cache_root, args.destination, args.offline)
+            result = prepare_training_diagnostics(args.training_diagnostics, args.cache_root, args.destination,
+                                                  args.offline, args.reproduction_repo)
             print(json.dumps(result, indent=2))
             return 0
         if args.training_profile and not (args.training_profile == "c550-c03e" and (args.base_source or args.common_root)):
             if args.refresh or args.base_source or args.common_root:
                 raise PreparationError("use --cache-root for the pinned source repositories")
-            result = prepare_pinned_recipe(args.training_profile, args.cache_root, args.destination, args.offline)
+            if args.training_profile == "c550-parent":
+                result = prepare_pinned_recipe(args.training_profile, args.cache_root, args.destination, args.offline)
+            else:
+                from prepare_operator_sources import ROOT, build_reproduction, preview
+
+                reference = ROOT / "configs/flaggems/locks/training" / (args.training_profile + ".json")
+                policy = json.loads(reference.read_text())
+                options = ["--platform", policy["model"]]
+                if args.training_profile != "810e-clip-six":
+                    options.extend(["--recipe", args.training_profile])
+                plan = preview("train", options)
+                selection, release = plan["platform_selection"], plan["operator_release"]
+                if selection["operator_policy"] != args.training_profile:
+                    raise PreparationError("training preparation selected a different operator policy")
+                commit = release["public_sources"]["commit"]
+                result = build_reproduction(None, commit, args.destination, release, selection,
+                                            cache=args.cache_root, offline=args.offline)
+                result.update(profile=args.training_profile, destination=str(args.destination), commit=commit)
+                result["source_files"] = result["hashed_source_files"]
+                result["accepted_manifest_sha256"] = release["source"]["manifest_sha256"]
+                result["common_commit"] = next(ref["commit"] for ref in release["source"]["repositories"]
+                                               if "manifest" in ref)
             print(json.dumps(result, indent=2))
             return 0
         if args.training_profile:

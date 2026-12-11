@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextvars import ContextVar
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -149,6 +150,26 @@ def load_model_only_checkpoint(
     return model_state, metadata, checkpoint_file_sha256(resolved)
 
 
+def _match_flat_operator_path(payload, current):
+    """Accept only the old spelling of the same bundled training YAML."""
+    try:
+        saved = payload["metadata"]["resume_contract"]["operator_replacement"]
+        old = saved["runtime"]["flaggems_ops_config"]
+        active = current["operator_replacement"]["runtime"]["flaggems_ops_config"]
+    except (KeyError, TypeError):
+        return current  # Leave missing or invalid fields to the normal contract check.
+    if not isinstance(old, str) or not active or old == active:
+        return current
+    root = Path(__file__).resolve().parents[2] / "configs/flaggems"
+    target = root / "training" / Path(old).name
+    if (Path(old).parent != root or target.suffix != ".yaml" or str(target) != active
+            or not target.is_file() or not Path(old).is_symlink() or Path(old).resolve() != target):
+        return current
+    comparable = deepcopy(current)
+    comparable["operator_replacement"]["runtime"]["flaggems_ops_config"] = old
+    return comparable
+
+
 def load_resume_checkpoint(
     path: str | Path,
     *,
@@ -163,7 +184,7 @@ def load_resume_checkpoint(
     compare_paths = resume_contract_paths.get()
     if compare_paths is not None:
         resume_contract = compare_paths(resolved, payload, resume_contract)
-    validate_resume_contract(payload, resume_contract)
+    validate_resume_contract(payload, _match_flat_operator_path(payload, resume_contract))
     metadata = payload.get("metadata")
     if not isinstance(metadata, Mapping):
         raise ValueError("resume checkpoint metadata is missing")

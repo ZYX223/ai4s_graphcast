@@ -6,9 +6,10 @@ from typing import Callable, NamedTuple, Optional
 
 import ascend_v16
 import bw1101_diagnostic
-import c550
+import c550 as c550_worker
 import pinned_formal38
 import short8
+from platforms import TRAINING_SETUP, ascend910c, bw1101, c550
 from platform_catalog import task_settings, training_recipes
 from training_profile import FORMAL38, configure_standard_worker, verify_course_inputs
 
@@ -19,11 +20,9 @@ def launch_engine(args, plan):
     if not args.corpus or not args.stats:
         raise ValueError("real training requires --corpus and --stats")
     os.environ.update(plan["environment"])
-    if plan["platform"] == "mthreads":
-        import resource
-        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
-        if soft < 65536:
-            resource.setrlimit(resource.RLIMIT_NOFILE, (min(65536, hard) if hard >= 0 else 65536, hard))
+    setup = TRAINING_SETUP.get(plan["platform"])
+    if setup:
+        setup()
     return subprocess.call(plan["launch_command"])
 
 
@@ -35,19 +34,19 @@ class TrainingRunner(NamedTuple):
 
 
 RUNNERS = {
-    "ascend-v16": TrainingRunner(ascend_v16.configure_worker, ascend_v16.execute, accepts_diagnostic_runtime=True),
-    "ascend-v16-diagnostic": TrainingRunner(ascend_v16.configure_worker, ascend_v16.execute,
-                                            ascend_v16.configure_sampling, accepts_diagnostic_runtime=True),
+    "ascend-v16": TrainingRunner(ascend910c.configure_worker, ascend_v16.execute, accepts_diagnostic_runtime=True),
+    "ascend-v16-diagnostic": TrainingRunner(ascend910c.configure_worker, ascend_v16.execute,
+                                            ascend910c.configure_sampling, accepts_diagnostic_runtime=True),
     "standard": TrainingRunner(configure_standard_worker, launch_engine),
     "pinned-formal38": TrainingRunner(pinned_formal38.configure_worker, partial(pinned_formal38.execute, launch=launch_engine)),
-    "c550": TrainingRunner(c550.configure_worker, partial(c550.execute, launch=launch_engine)),
+    "c550": TrainingRunner(c550.configure_worker, partial(c550_worker.execute, launch=launch_engine)),
     "c550-short8": TrainingRunner(partial(c550.configure_worker, short8=True),
-                                  partial(c550.execute, launch=launch_engine),
+                                  partial(c550_worker.execute, launch=launch_engine),
                                   short8.configure_sampling),
-    "bw1101-formal": TrainingRunner(bw1101_diagnostic.configure_worker, bw1101_diagnostic.execute,
+    "bw1101-formal": TrainingRunner(bw1101.configure_worker, bw1101_diagnostic.execute,
                                    accepts_diagnostic_runtime=True),
-    "bw1101-diagnostic": TrainingRunner(bw1101_diagnostic.configure_worker, bw1101_diagnostic.execute,
-                                       bw1101_diagnostic.configure_sampling, accepts_diagnostic_runtime=True),
+    "bw1101-diagnostic": TrainingRunner(bw1101.configure_worker, bw1101_diagnostic.execute,
+                                       bw1101.configure_sampling, accepts_diagnostic_runtime=True),
 }
 
 

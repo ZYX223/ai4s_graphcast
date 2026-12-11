@@ -7,8 +7,8 @@ import subprocess
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-FULL = ROOT / "configs/flaggems/graphcast_training_full.yaml"
-LEGACY = ROOT / "configs/flaggems/graphcast_training.yaml"
+FULL = ROOT / "configs/flaggems/training/graphcast_training_full.yaml"
+LEGACY = ROOT / "configs/flaggems/training/graphcast_training.yaml"
 
 
 def preview(*args):

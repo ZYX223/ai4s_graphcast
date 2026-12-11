@@ -7,7 +7,7 @@
     "peak_tflops_per_device": 224.07,
     "peak_tflops_source": "NP-25 single S5000 TF32"
   },
-  "operator_runtime": "configs/flaggems/s5000_dual80_ln.json",
+  "operator_runtime": "configs/flaggems/training/s5000_dual80_ln.json",
   "environment": {
     "GEMS_VENDOR": "mthreads",
     "S5000_HYBRID_NATIVE_MATRIX": "1",

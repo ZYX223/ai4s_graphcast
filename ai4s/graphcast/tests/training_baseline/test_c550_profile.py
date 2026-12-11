@@ -118,18 +118,20 @@ def test_real_profile_without_source_fails_before_importing_torch():
     assert "No module named" not in result.stderr
 
 
-def test_core_and_scoped_clip_math_remain_byte_identical():
+def test_core_and_scoped_clip_math_remain_byte_identical(monkeypatch):
+    monkeypatch.syspath_prepend(str(ENTRY.parent))
+    from training_profile import ENGINE_PATH, public_engine_sources, verify_tree
+
     ref = json.loads((HISTORY / "locks/reference.json").read_text())
     protected = {**ref["frozen_source_sha256"], **ref["integration_source_sha256"]}
-    io_locks = json.loads((ROOT / "configs/flaggems/c550_c03e.json").read_text())["resume_io_sha256"]
+    io_locks = json.loads((ROOT / "configs/flaggems/training/c550_c03e.json").read_text())["resume_io_sha256"]
     assert set(io_locks) == {"scripts/training/official_epoch_training_file_validation.py",
                              "scripts/training/c550_resume.py"}
     for name, sha in io_locks.items():
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == sha, name
+    verify_tree(ROOT, public_engine_sources(protected.pop(ENGINE_PATH)), reject_unlisted=False)
     for name, sha in protected.items():
-        if name.startswith("src/") or name in (
-            "scripts/training/run_official_epoch_training.py", "scripts/training/training_support.py",
-        ):
+        if name.startswith("src/") or name == "scripts/training/training_support.py":
             path = ROOT / name
             if name in {"src/graphcast_compat/" + f for f in
                         ("backend.py", "autoregressive_inference.py", "operator_profile.py")}:
@@ -281,7 +283,10 @@ output = Path(sys.argv[2])
 short8.ADAPTER = output / 'adapter.py'
 def bind(plan):
     assert plan['model'] == str(short8.ROOT) and plan['output_dir'] == str(output)
-    assert plan['runner_sha256'] and plan['checkpoint_sha256']
+    import hashlib
+    engine = short8.ROOT / 'scripts/training/run_official_epoch_training.py'
+    assert plan['runner_sha256'] == hashlib.sha256(engine.read_bytes()).hexdigest()
+    assert plan['checkpoint_sha256']
 def finalize():
     with (output / 'prediction.json').open('x') as f:
         json.dump({'test_only': True}, f)

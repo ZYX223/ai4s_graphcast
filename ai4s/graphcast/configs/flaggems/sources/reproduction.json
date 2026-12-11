@@ -1,0 +1,456 @@
+{
+  "flaggems": {
+    "configs/flaggems/locks/inference/910c.json": "bff4b92e366f79a61daf6a791dd1dc0476b76aac",
+    "configs/flaggems/locks/inference/bw1101.json": "e566b65d7c45cd5ededdbf38a7420bcefa91c3fc",
+    "configs/flaggems/locks/inference/c550.json": "f2ee0bbaaa959adfce55a5cba5d7f9ab79b7fa6c",
+    "configs/flaggems/locks/inference/ppu-zw810e.json": "a7fff12a625a4d03ff73f01679da6ffb0cd5e62a",
+    "configs/flaggems/locks/inference/s5000.json": "3e5eb5bca62978697775792c7127a4d22d5fb7cc",
+    "configs/flaggems/locks/training/810e-clip-six.json": "1cd6908599675dbd4db00a50be14c74c1d9f9ec8",
+    "configs/flaggems/locks/training/910c-source-mm.json": "0ef061d4bfe745798041794a985cba0991c78717",
+    "configs/flaggems/locks/training/910c-v16-hybrid-mm.json": "17acb8102616d681c376e8ba8f8622d500720f46",
+    "configs/flaggems/locks/training/bw1101-mm-full-store.json": "970217ef88f440020eddd9848238ed1a805b65e1",
+    "configs/flaggems/locks/training/bw1101-native-dw.json": "970217ef88f440020eddd9848238ed1a805b65e1",
+    "configs/flaggems/locks/training/c550-c03e.json": "ccd46c13b900e7c9acf70bf66546b331cf04eeb1",
+    "configs/flaggems/locks/training/s5000-0e8.json": "7c60d8e726863d3681983edafda1d19ec7d0144d",
+    "configs/flaggems/locks/training/s5000-dual80-ln.json": "770c5b6007c2a7f0ec9caaae14b9c9a9fb85fd12",
+    "configs/flaggems/locks/training/s5000-matrix90.json": "f10fcd867b526c791047718b3b8bdb63ddbe853d"
+  },
+  "graphcast": "9173eacf463224fb80b6e6a3b3652bc59bef7892",
+  "repositories": {
+    "official": "https://github.com/flagos-ai/FlagGems.git",
+    "fork": "https://github.com/ZYX223/FlagGems.git",
+    "graphcast": "https://github.com/ZYX223/ai4s_graphcast.git"
+  },
+  "source_layers": {
+    "bff4b92e366f79a61daf6a791dd1dc0476b76aac": {
+      "base": "a7620cc191a0b42e040194622c5758b22a7a25dc",
+      "overrides": {
+        "bff4b92e366f79a61daf6a791dd1dc0476b76aac": [
+          "src/flag_gems/fused/__init__.py",
+          "src/flag_gems/fused/add_add_silu.py",
+          "src/flag_gems/fused/add_add_silu_addmm.py",
+          "src/flag_gems/fused/addmm_silu.py",
+          "src/flag_gems/fused/post_layernorm_residual.py",
+          "src/flag_gems/fused/silu_addmm.py",
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/addmm_silu.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/add.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_ascend/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_hygon/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/addmm_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/gather_gather_add_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/post_layernorm_residual.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_hygon/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_mthreads/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/packed_mlp.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/post_layernorm_residual.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/tf32_cache.py",
+          "src/flag_gems/runtime/matmul_precision.py",
+          "src/flag_gems/utils/triton_lang_extension.py"
+        ],
+        "367d19367880eaf8843449abe11db4cfb7d47e03": [
+          "src/flag_gems/runtime/backend/_ascend/ops/mul.py"
+        ]
+      }
+    },
+    "e566b65d7c45cd5ededdbf38a7420bcefa91c3fc": {
+      "base": "a7620cc191a0b42e040194622c5758b22a7a25dc",
+      "overrides": {
+        "e566b65d7c45cd5ededdbf38a7420bcefa91c3fc": [
+          "src/flag_gems/fused/__init__.py",
+          "src/flag_gems/fused/add_add_silu.py",
+          "src/flag_gems/fused/add_add_silu_addmm.py",
+          "src/flag_gems/fused/addmm_silu.py",
+          "src/flag_gems/fused/post_layernorm_residual.py",
+          "src/flag_gems/fused/silu_addmm.py",
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/addmm_silu.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/add.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_hygon/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/addmm_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/gather_gather_add_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/post_layernorm_residual.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_hygon/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_mthreads/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/packed_mlp.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/post_layernorm_residual.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/tf32_cache.py",
+          "src/flag_gems/runtime/matmul_precision.py",
+          "src/flag_gems/utils/triton_lang_extension.py"
+        ]
+      }
+    },
+    "f2ee0bbaaa959adfce55a5cba5d7f9ab79b7fa6c": {
+      "base": "a7620cc191a0b42e040194622c5758b22a7a25dc",
+      "overrides": {
+        "6ed2f39071ef85db26b7e64f0652a162f434959c": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/silu.py",
+          "src/flag_gems/runtime/backend/_metax/ops/silu.py",
+          "src/flag_gems/utils/codegen_config_utils.py"
+        ],
+        "f2ee0bbaaa959adfce55a5cba5d7f9ab79b7fa6c": [
+          "src/flag_gems/ops/copy.py",
+          "src/flag_gems/ops/index_add.py",
+          "src/flag_gems/runtime/backend/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_metax/heuristics_config_utils.py",
+          "src/flag_gems/runtime/backend/_metax/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_metax/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_mthreads/fused/matmul_bias_activation.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/_tensor_descriptor.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/bmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/w8a8_block_fp8_matmul.py",
+          "src/flag_gems/runtime/matmul_precision.py",
+          "src/flag_gems/utils/pointwise_dynamic.py",
+          "src/flag_gems/utils/triton_lang_extension.py"
+        ]
+      }
+    },
+    "a7fff12a625a4d03ff73f01679da6ffb0cd5e62a": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "a7fff12a625a4d03ff73f01679da6ffb0cd5e62a": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/index_select.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "7f97e605a179b3017326f981f0da9e59e49e4df4": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_thead/tune_configs.yaml"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/runtime/backend/_thead/heuristics_config_utils.py"
+        ]
+      }
+    },
+    "3e5eb5bca62978697775792c7127a4d22d5fb7cc": {
+      "base": "a7620cc191a0b42e040194622c5758b22a7a25dc",
+      "overrides": {
+        "3e5eb5bca62978697775792c7127a4d22d5fb7cc": [
+          "src/flag_gems/fused/__init__.py",
+          "src/flag_gems/fused/add_add_silu.py",
+          "src/flag_gems/fused/add_add_silu_addmm.py",
+          "src/flag_gems/fused/addmm_silu.py",
+          "src/flag_gems/fused/post_layernorm_residual.py",
+          "src/flag_gems/fused/silu_addmm.py",
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_ascend/fused/addmm_silu.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/add.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_hygon/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/addmm_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/gather_gather_add_silu.py",
+          "src/flag_gems/runtime/backend/_hygon/fused/post_layernorm_residual.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_hygon/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_mthreads/fused/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/add_add_silu.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/packed_mlp.py",
+          "src/flag_gems/runtime/backend/_mthreads/fused/post_layernorm_residual.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/tf32_cache.py",
+          "src/flag_gems/runtime/matmul_precision.py",
+          "src/flag_gems/utils/triton_lang_extension.py"
+        ]
+      }
+    },
+    "1cd6908599675dbd4db00a50be14c74c1d9f9ec8": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "1cd6908599675dbd4db00a50be14c74c1d9f9ec8": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/index_select.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_thead/heuristics_config_utils.py"
+        ],
+        "7f97e605a179b3017326f981f0da9e59e49e4df4": [
+          "src/flag_gems/runtime/backend/_thead/tune_configs.yaml"
+        ]
+      }
+    },
+    "0ef061d4bfe745798041794a985cba0991c78717": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "0ef061d4bfe745798041794a985cba0991c78717": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/ops/mul.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/cat.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/index_put.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/index_select.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/libentry.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py"
+        ],
+        "7f97e605a179b3017326f981f0da9e59e49e4df4": [
+          "src/flag_gems/runtime/backend/_ascend/heuristics_config_utils.py",
+          "src/flag_gems/runtime/backend/_ascend/tune_configs.yaml"
+        ]
+      }
+    },
+    "17acb8102616d681c376e8ba8f8622d500720f46": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "17acb8102616d681c376e8ba8f8622d500720f46": [
+          "src/flag_gems/__init__.py",
+          "src/flag_gems/ops/add.py",
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/div.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/ops/mul.py",
+          "src/flag_gems/ops/silu.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/broadcast_v14.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/cat.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/index_put.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/index_select.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/nonmatrix_v13.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/silu.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/zeros.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/zeros_like.py",
+          "src/flag_gems/runtime/backend/_ascend/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/libentry.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py"
+        ],
+        "7f97e605a179b3017326f981f0da9e59e49e4df4": [
+          "src/flag_gems/runtime/backend/_ascend/heuristics_config_utils.py"
+        ]
+      }
+    },
+    "970217ef88f440020eddd9848238ed1a805b65e1": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "970217ef88f440020eddd9848238ed1a805b65e1": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/index_select.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/cat_rne_pair.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_hygon/heuristics_config_utils.py"
+        ],
+        "7f97e605a179b3017326f981f0da9e59e49e4df4": [
+          "src/flag_gems/runtime/backend/_hygon/tune_configs.yaml"
+        ]
+      }
+    },
+    "ccd46c13b900e7c9acf70bf66546b331cf04eeb1": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "ccd46c13b900e7c9acf70bf66546b331cf04eeb1": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/index_select.py",
+          "src/flag_gems/runtime/backend/_metax/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_metax/heuristics_config_utils.py"
+        ]
+      }
+    },
+    "7c60d8e726863d3681983edafda1d19ec7d0144d": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "7c60d8e726863d3681983edafda1d19ec7d0144d": [
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_mthreads/heuristics_config_utils.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py"
+        ],
+        "7f97e605a179b3017326f981f0da9e59e49e4df4": [
+          "src/flag_gems/runtime/backend/_mthreads/tune_configs.yaml"
+        ]
+      }
+    },
+    "770c5b6007c2a7f0ec9caaae14b9c9a9fb85fd12": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "770c5b6007c2a7f0ec9caaae14b9c9a9fb85fd12": [
+          "src/flag_gems/__init__.py",
+          "src/flag_gems/ops/addmm.py",
+          "src/flag_gems/ops/cat.py",
+          "src/flag_gems/ops/mm.py",
+          "src/flag_gems/ops/pow.py",
+          "src/flag_gems/ops/silu.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/four_feature_matrix.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_put.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_select.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/native_matrix_routing.py",
+          "src/flag_gems/runtime/backend/_mthreads/tune_configs.yaml",
+          "src/flag_gems/runtime/backend/_nvidia/hopper/ops/mm.py",
+          "src/flag_gems/utils/matmul_precision.py"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_mthreads/heuristics_config_utils.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py"
+        ]
+      }
+    },
+    "f10fcd867b526c791047718b3b8bdb63ddbe853d": {
+      "base": "6ed2f39071ef85db26b7e64f0652a162f434959c",
+      "overrides": {
+        "f10fcd867b526c791047718b3b8bdb63ddbe853d": [
+          "src/flag_gems.egg-info/PKG-INFO",
+          "src/flag_gems/__init__.py",
+          "src/flag_gems/_version.py",
+          "src/flag_gems/runtime/backend/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/__init__.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/_matrix.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/_tf32.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/cat.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_put.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/index_select.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/pow.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/silu.py",
+          "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py",
+          "src/flag_gems/runtime/backend/_mthreads/tune_configs.yaml"
+        ],
+        "feb68270d7caf8c42254c7820ef5631c0325c0c1": [
+          "src/flag_gems/runtime/backend/_mthreads/heuristics_config_utils.py"
+        ]
+      }
+    }
+  }
+}

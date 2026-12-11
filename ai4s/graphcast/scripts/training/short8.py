@@ -41,11 +41,15 @@ def run_worker(output, adapter_args):
     # used by ordinary training. It reads metrics from output/run at finalization.
     if not adapter_args or Path(adapter_args[0]).resolve() != ADAPTER:
         raise ValueError("short8 requires the public training adapter")
+    from training_profile import ENGINE_PATH, public_engine_sources, verify_tree
+
+    template = json.loads(TEMPLATE.read_text())
+    sources = public_engine_sources(template["runner_sha256"])
+    verify_tree(ROOT, sources, reject_unlisted=False)
     sys.path.insert(0, str(HARNESS))
     import sampling_runtime
 
-    template = json.loads(TEMPLATE.read_text())
-    plan = dict(model=str(ROOT), output_dir=str(output), runner_sha256=template["runner_sha256"],
+    plan = dict(model=str(ROOT), output_dir=str(output), runner_sha256=sources[ENGINE_PATH],
                 checkpoint_sha256=template["checkpoint_sha256"], comparison_scope=template["comparison_scope"])
 
     def finish():

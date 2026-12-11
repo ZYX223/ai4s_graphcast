@@ -44,7 +44,7 @@
   },
   "default_max_updates": 38,
   "model_config": "configs/inference/google_graphcast_operational_25km.yaml",
-  "operator_runtime": "configs/flaggems/bw1101_mm_full_store.json",
+  "operator_runtime": "configs/flaggems/training/bw1101_mm_full_store.json",
   "environment": {
     "GRAPHCAST_PLATFORM_LABEL": "BW1101",
     "GEMS_VENDOR": "hygon",

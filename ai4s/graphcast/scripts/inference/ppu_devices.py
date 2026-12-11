@@ -10,7 +10,15 @@ import stat
 import subprocess
 import sys
 
-MASK = "CUDA_VISIBLE_DEVICES"
+# visible_pci starts this file directly in a fresh interpreter.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if __package__ == "scripts.inference":
+    from ..platforms.common import PLATFORMS
+else:
+    from platforms.common import PLATFORMS
+
+MASK = PLATFORMS["thead"].visibility
 DEVICE_ID = re.compile(r"(?:0|[1-9][0-9]*|GPU-[a-fA-F0-9]+(?:-[a-fA-F0-9]+)*)")
 
 

@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
+from training_source_catalog import training_manifest
 from training_profile import ROOT, digest, load_profile, verify_tree
 
 HISTORY = ROOT / "tools/c550_reproduction"
@@ -14,17 +15,19 @@ def accepted_cp36_inputs():
     recovery = json.loads((HISTORY / "templates/recovery/config.json").read_text())
     inputs = json.loads((HISTORY / "templates/full38/candidate-template.json").read_text())["input_file_sha256"]
     model = json.loads((ROOT / runtime["model_reference"]).read_text())
+    # The archived CP36 manifest uses the original flat configuration path.
+    operator_sha = model["integration_source_sha256"]["configs/flaggems/graphcast_training_full.yaml"]
+    check_file(ROOT / runtime["operator_config"], operator_sha)
     manifest = ROOT / runtime["accepted_manifest"]
-    if digest(manifest) != runtime["accepted_manifest_sha256"]:
-        raise ValueError("C550 accepted operator manifest changed")
+    records = json.loads(training_manifest(manifest.read_bytes(), runtime))
     return dict(
         checkpoint=recovery["resume_configuration"]["resume_sha256"],
         config=inputs["${MODEL}/" + profile["model_config"]],
         corpus_index=inputs["${TRAIN_DATA}/corpora/era5_2017-01-01_07_train.json"],
         stats={Path(k).name: v for k, v in inputs.items() if k.startswith("${TRAIN_DATA}/stats/")},
         shards=profile["cp36_training_shards_sha256"],
-        operator_config=model["integration_source_sha256"][runtime["operator_config"]],
-        operator_files=json.loads(manifest.read_text()),
+        operator_config=operator_sha,
+        operator_files=records,
     )
 
 

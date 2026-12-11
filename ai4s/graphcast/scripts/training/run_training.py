@@ -16,8 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from platform_catalog import default_operator_config, platform_selection, training_cli_modes
 from launch_settings import add_launch_options
 from operator_release import bind_release, fingerprint, training_sources, graphcast_checkout
-from training.training_platform import PLATFORMS, platform_policy
+from platforms.common import DEFAULT_FAMILY, PLATFORMS
+from training.training_platform import platform_policy
 from training_profile import (
+    digest, worker_source_status,
     FORMAL38, PROFILES, TrainingArgumentParser, validate_profile_arguments,
 )
 from training_runners import select_training_runner
@@ -26,9 +28,6 @@ from training_runners import select_training_runner
 def parser():
     p = TrainingArgumentParser(description=__doc__, allow_abbrev=False)
     add_launch_options(p)
-    locks = p.add_mutually_exclusive_group()
-    locks.add_argument("--operator-lock", type=Path, help="Check an exported operator release before launch")
-    locks.add_argument("--write-operator-lock", type=Path, help="Verify and export this release without launching")
     p.add_argument("--mode", choices=training_cli_modes(), default="train",
                    help="Training course, R1/R6/R12 timing, or independent device coverage (recipe dependent)")
     p.add_argument("--training-profile", "--recipe", choices=tuple(PROFILES),
@@ -42,7 +41,7 @@ def parser():
     checkpoints.add_argument("--pretrained-checkpoint", help="Converted PyTorch model state dict")
     checkpoints.add_argument("--resume-checkpoint", help="Optimizer-boundary checkpoint plus SHA256 sidecar")
     p.add_argument("--output-dir", default="training-output")
-    p.add_argument("--device-type", choices=("cuda", "npu", "musa"), default=None)
+    p.add_argument("--device-type", choices=tuple(DEFAULT_FAMILY), default=None)
     p.add_argument("--devices", help="All contiguous logical device indices, e.g. 0,1,2,3")
     p.add_argument("--mp", type=int, default=1,
                    help="Devices per model replica (default: 1; use 2 or 4 explicitly for multi-device training)")
@@ -139,8 +138,15 @@ def plan_training(args):
     platform = env["GRAPHCAST_PLATFORM"]
     mode, runner = select_training_runner(args, platform)
     if runner.accepts_diagnostic_runtime and not args.diagnostic_runtime and settings.get("diagnostic_runtime"):
-        args.diagnostic_runtime = (Path(settings["diagnostic_runtime"])
-                                   / profile_data[0].get("runtime_relative_to_writeback", "."))
+        package = Path(settings["diagnostic_runtime"])
+        legacy = profile_data[0].get("runtime_relative_to_writeback")
+        if legacy:
+            spec = profile_data[1]["diagnostics"]["short8"]
+            manifest = package / spec["directory"] / "bundle/bundle-manifest.json"
+            if not manifest.is_file() or digest(manifest) != spec["manifest_sha256"]:
+                if not package.exists() or (package / legacy).is_dir():
+                    package = package / legacy
+        args.diagnostic_runtime = package
     for key, value in execution.items():
         if isinstance(value, (float, int)) and (not math.isfinite(value) or value < 0):
             raise ValueError(key + " must be finite and non-negative")
@@ -188,7 +194,7 @@ def plan_training(args):
     command = [sys.executable]
     if "RANK" not in os.environ:
         command += ["-m", "torch.distributed.run", "--standalone", "--nproc-per-node", str(args.dp)]
-    command += [str(Path(__file__).with_name("run_official_epoch_training.py"))] + argv
+    command += [str(Path(__file__).resolve().with_name("run_official_epoch_training.py"))] + argv
     contract = dict(mp=args.mp, dp=args.dp, rank_device_groups=[devices[r * args.mp:(r + 1) * args.mp] for r in range(args.dp)],
         global_batch_size=args.global_batch_size, local_batch_size=args.global_batch_size // args.dp,
         micro_batch_size_per_rank=args.micro_batch_size_per_rank,
@@ -205,7 +211,7 @@ def plan_training(args):
         engine_argv=argv, launch_command=command)
     contract = runner.configure_worker(args, contract, *profile_data)
     contract.update(mode=mode, platform=platform, hardware_model=args.hardware_model,
-                    device_mask=env.get(PLATFORMS[platform][3]),
+                    device_mask=env.get(PLATFORMS[platform].visibility),
                     inputs=dict(corpus=args.corpus, stats=args.stats,
                                 checkpoint=args.resume_checkpoint or args.pretrained_checkpoint),
                     output_dir=args.output_dir)
@@ -233,6 +239,8 @@ def main(argv=None):
         selected = platform_selection("training", contract, selected_platform=contract["platform"])
         bind_release("training", args, contract, selected)
         contract["operator_release"]["graphcast"] = graphcast_checkout()
+        if runner.accepts_diagnostic_runtime:
+            contract["worker_release"] = worker_source_status(args.training_profile, args.diagnostic_runtime)
         if args.dry_run or args.write_operator_lock:
             contract["platform_selection"] = selected
             print(json.dumps(contract, sort_keys=True))

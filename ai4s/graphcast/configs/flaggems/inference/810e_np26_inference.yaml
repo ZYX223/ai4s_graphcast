@@ -1,0 +1,11 @@
+version: 2
+profile: np26_current_source_inference
+scope: inference
+ops:
+  - addmm
+  - cat
+  - native_layer_norm
+  - index_add_
+  - silu
+  - index
+  - add

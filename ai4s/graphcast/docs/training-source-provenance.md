@@ -129,6 +129,17 @@ canonical mesh shape/dtype/digests, DP=1 zero synchronization, two-rank DDP
 accumulation with unused parameters, and bounded peer failure. These are
 primitive/integration checks, not full-model accelerator acceptance.
 
+## Public engine layout
+
+The [engine](../scripts/training/run_official_epoch_training.py) retains the update and validation loops.
+[Arguments](../scripts/training/epoch_arguments.py) and [run records](../scripts/training/epoch_reporting.py)
+are imported back into the engine so the sparse sampler can still intercept the same functions.
+The [source checks](../scripts/training/training_profile.py) recognize the archived engine
+`a827b135` and pin all three public files for C550 and the S5000 dual80-ln recipe.
+[Local tests](../tests/training_baseline/test_epoch_modules.py) compare function and class syntax
+against the C550 commit and reject changes to any pinned file. Keep the original
+[reproduction package](../tools/c550_reproduction/README.md) for byte-identical historical runs.
+
 ## Canonical training entry integration (2026-09-09, Task 2)
 
 The sole formal engine is the pinned source
@@ -180,7 +191,8 @@ the source resume contract records corpus/config/stats paths. It does not
 rehash all input content or permit path relocation like the retired target
 contract, and is documented accordingly. Prefix stops save numbered checkpoints.
 
-`training_platform.py` adapts execution/allocator/visibility policies from
+The [shared hardware table](../configs/platforms.json) and
+`training_platform.py` adapt execution/allocator/visibility policies from
 source `train_pipeline.sh` without its source locks, deploy paths, environment
 activation, default physical-card reservations, source maintenance, operator
 allowlists or engineering peaks. The public default global batch is 2; local

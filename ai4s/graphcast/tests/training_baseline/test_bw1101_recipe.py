@@ -38,7 +38,7 @@ class HygonDiagnostic(unittest.TestCase):
         self.assertEqual(plan["global_batch_size"], 2)
         self.assertEqual(plan["sampling"]["rollout_budget"], [1, 1, 1, 6, 6, 6, 12, 12, 12])
         self.assertEqual(plan["training_profile"]["accepted_source_manifest_sha256"],
-                         "c91bacc592c0359766f61c7bc74c7badb04c174e0a35ee817a2ebcdee5c63ff3")
+                         "5f54dd3a5cd1ef9af258e35d9fd20a1bc64f78d97530498f19e580471635e71d")
         self.assertFalse(plan["formal_mfu_eligible"])
 
     def test_train_uses_writeback_without_the_short8_controller(self):

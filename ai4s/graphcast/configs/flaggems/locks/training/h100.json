@@ -1,0 +1,14 @@
+{
+  "files": {},
+  "integration_sha256": "47beef7c723f5fc63a39dfed8486061af63658755ab46a63fa727a497d93cf37",
+  "model": "H100",
+  "policy": "native",
+  "schema": "graphcast.reference.v1",
+  "scope": "native_selection_only",
+  "selections": {
+    "resume/tf32_hf32": "82a8dae3416bcbbc4b8893d4e81134264123d59965ef99a7ede003e6b9cbf1b5",
+    "train/tf32_hf32": "2271d6d19e87e0fdf0a8e0d9a314110d6155945074e9d1c2004bc1c1d2b9abcb"
+  },
+  "source_tree_sha256": null,
+  "task": "training"
+}

@@ -10,6 +10,23 @@ PTG_CORE = ["addmm", "cat", "native_layer_norm", "index_add_", "silu", "index", 
 PTG_ROLLOUT = PTG_CORE + ["copy_", "fill_scalar_", "mul", "abs", "eq", "ne_scalar", "all", "zero_"]
 
 
+@pytest.mark.parametrize("model,extra,published", [
+    ("S5000", [], True), ("910C", [], True), ("C550", [], True), ("BW1101", [], True),
+    ("810e", [], True), ("H100", [], False), ("C550", ["--backend", "native"], False),
+    ("C550", ["--steps", "1"], False), ("C550", ["--precision", "bf16"], False),
+    ("810e", ["--flaggems-config", str(ROOT / "configs/flaggems/inference/810e_np26_inference.yaml")], False),
+])
+def test_historical_reference_attached_to_applicable_rollouts(tmp_path, model, extra, published):
+    result = launch(tmp_path, model, *extra)
+    assert result.returncode == 0, result.stderr
+    plan = json.loads(result.stdout)
+    assert ("historical_operator_reference" in plan) == published
+    if published:
+        history = plan["historical_operator_reference"]
+        assert history["documents"]["performance"]["url"].endswith("performance-20261021.md")
+        assert history["historical_coverage"]["core_operators"] == PTG_CORE
+
+
 def launch(tmp_path, model, *extra):
     case = tmp_path / "case.json"
     case.write_text(json.dumps(dict(inputs="inputs.nc", rollout_forcings="future.nc",
@@ -50,12 +67,12 @@ def test_public_rollout(tmp_path, model, worker, backend):
         }
         assert ops == PTG_CORE + helpers[worker]
     if ops:
-        assert Path(selection["operator_config"]) == ROOT / "configs/flaggems/graphcast_rollout.yaml"
+        assert Path(selection["operator_config"]) == ROOT / "configs/flaggems/inference/graphcast_rollout.yaml"
         assert selection["required_observed_operators"] == PTG_CORE + ["mul"]
         assert selection.get("historical_observed_operators", []) == (PTG_ROLLOUT if worker == "810e" else [])
         sources = selection["operator_sources"]
         assert set(sources) == set(ops)
-        catalog = json.loads((ROOT / "configs/flaggems/inference_sources.json").read_text())
+        catalog = json.loads((ROOT / "configs/flaggems/sources/inference_sources.json").read_text())
         profile = selection["model"]
         pinned = set(catalog["rollout_bindings"][profile])
         pending = set(catalog["unresolved"].get(profile, {}))
@@ -157,7 +174,9 @@ def test_c550_snapshot_and_ascend_adapter_sources(tmp_path):
     assert c550["native_layer_norm"]["path"].endswith("/ops/native_layer_norm.py")
     assert c550["native_layer_norm"]["implementation_files"][0]["path"].endswith("/ops/layernorm.py")
     index = json.loads(launch(tmp_path, "910C").stdout)["platform_selection"]["operator_sources"]["index"]
-    assert index["status"] == "resolve_at_runtime"
+    assert index["status"] == "pinned"
+    assert index["kind"] == "graphcast_adapter"
+    assert index["path"] == "src/graphcast_compat/backend.py"
     assert index["implementation_files"][0]["path"].endswith("/_ascend/ops/index.py")
 
 
@@ -265,3 +284,21 @@ def test_rollout_pinned_operator_files_have_repository_sources(tmp_path, model):
                 and copy["sha256"] == pin["sha256"] and copy["path"] == pin["path"]
                 for copy in (pin, *pin.get("identical_reference_files", ()))
             ), (model, op, pin["path"])
+
+
+@pytest.mark.parametrize("model", ["C550", "BW1101", "810e", "S5000", "910C"])
+def test_common_inference_pins_only_the_requested_subset(tmp_path, model):
+    rollout = json.loads(launch(tmp_path, model).stdout)
+    full = rollout["platform_selection"]["operator_sources"]
+    for args in (["--smoke"], ["a.nc", "b.nc", "c.nc"],
+                 ["--case", "case.json", "--precision", "fp32"]):
+        plan = json.loads(subprocess.check_output(
+            ["bash", str(ROOT / "scripts/infer.sh"), "--platform", model, "--dry-run", *args],
+            cwd=tmp_path, text=True))
+        selected = plan["platform_selection"]
+        assert plan["environment"]["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] == selected["model"]
+        assert not plan["environment"]["GRAPHCAST_INFERENCE_HISTORICAL_REFERENCE"]
+        assert not {"--np26-compat", "--feedback-mul-2d"}.intersection(plan["launch_command"])
+        assert selected["operator_sources"] == {op: full[op] for op in selected["requested_operators"]}
+        assert not plan["operator_release"]["source"]["unresolved_operators"]
+        assert ("addmm" in selected["requested_operators"]) == (model != "810e")

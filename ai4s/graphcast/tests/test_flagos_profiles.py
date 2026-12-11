@@ -14,7 +14,7 @@ import yaml
 
 GRAPHCAST_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_PATH = GRAPHCAST_ROOT / "src/graphcast_compat/backend.py"
-QUICKSTART_PATH = GRAPHCAST_ROOT / "quickstart"
+QUICKSTART_PATH = GRAPHCAST_ROOT / "tools/quickstart_docker.py"
 INFERENCE_OPS = (
     "addmm",
     "cat",
@@ -606,7 +606,7 @@ def test_inference_shell_runs_from_graphcast_root(tmp_path: Path) -> None:
 
     cwd, config_path = capture_path.read_text(encoding="utf-8").splitlines()
     assert Path(cwd) == GRAPHCAST_ROOT
-    assert Path(config_path) == (GRAPHCAST_ROOT / "configs/flaggems/graphcast_inference.yaml")
+    assert Path(config_path) == (GRAPHCAST_ROOT / "configs/flaggems/inference/graphcast_inference.yaml")
 
 
 def test_quickstart_propagates_container_command_failure(
@@ -626,11 +626,13 @@ def test_quickstart_propagates_container_command_failure(
         "start_container",
         lambda platform, device_ids, image=None: True,
     )
-    monkeypatch.setattr(
-        quickstart_module,
-        "run",
-        lambda *args, **kwargs: types.SimpleNamespace(returncode=7, stderr=""),
-    )
+    commands = []
+
+    def fail(command, **kwargs):
+        commands.append(command)
+        return types.SimpleNamespace(returncode=7, stderr="")
+
+    monkeypatch.setattr(quickstart_module, "run", fail)
     monkeypatch.setattr(sys, "argv", [str(QUICKSTART_PATH), "infer", "--devices", "0"])
 
     with pytest.raises(SystemExit) as exc_info:
@@ -638,6 +640,10 @@ def test_quickstart_propagates_container_command_failure(
 
     assert exc_info.value.code == 1
     assert "Inference failed." in capsys.readouterr().out
+    command = commands[-1][-1]
+    assert "bash scripts/infer.sh --smoke" in command
+    assert "OUTPUT=/tmp/pred.nc" in command
+    assert "REPORT=/dev/null" in command
 
 
 def test_quickstart_training_keeps_explicit_legacy_recipe(quickstart_module, monkeypatch, capsys):
@@ -669,14 +675,18 @@ def test_launch_catalog_matches_runtime_profiles(backend_module, monkeypatch):
     import platform_catalog as catalog
 
     assert set(catalog.CATALOG["platforms"]) == set(catalog.PLATFORMS)
-    configs = [GRAPHCAST_ROOT / "configs/flaggems/graphcast_training.yaml", catalog.default_operator_config("inference")]
+    configs = [catalog.default_operator_config(task) for task in ("training", "inference")]
     configs.append(GRAPHCAST_ROOT / "configs/flaggems/graphcast_training_full.yaml")
     configs.append(GRAPHCAST_ROOT / "configs/flaggems/graphcast_rollout.yaml")
     for name in ("810e_rollout.yaml", "810e_np26_inference.yaml"):
         path = GRAPHCAST_ROOT / "configs/flaggems" / name
         assert catalog.operators_from_file(path, "ptg") == list(backend_module._load_flaggems_selection(path, "ptg").requested)
+    assert {hw.vendor for hw in catalog.PLATFORMS.values()} == set(backend_module.BACKEND_PROFILES) - {"cpu"}
     for platform, fields in catalog.PLATFORMS.items():
-        vendor = fields[1]
+        vendor = fields.vendor
+        runtime = backend_module.BACKEND_PROFILES[vendor]
+        assert runtime.device_type == fields.device
+        assert catalog.platform_for_backend(vendor) == platform
         row = catalog.CATALOG["platforms"][platform]
         assert set(row["backend_aliases"]) == {
             alias for alias, target in backend_module.BACKEND_ALIASES.items() if target == vendor

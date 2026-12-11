@@ -3,8 +3,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 
+from training_source_catalog import pinned_runtime
 from training_profile import digest, load_profile, verify_tree
 
 NAME = "910c-v16-hybrid-mm"
@@ -13,44 +13,6 @@ ARCHIVE = Path("tools/training/experiments/ascend_v16_hybrid_mm/archive")
 MODEL_MANIFEST = "provenance/training/ascend-v16-static-gather/model-manifest.json"
 ROLLOUTS = (1, 1, 1, 6, 6, 6, 12, 12)
 SHARD_SHA = "f277accdd54a8d652b2357035fde107fc80f7cdcfceb71d0ba155ed92b3c02a3"
-
-
-def configure_sampling(args, values):
-    if args.max_updates is not None or args.profile_hotspots or args.resume_checkpoint:
-        raise ValueError("V16 diagnostics control their own schedule and profiling")
-    timing = args.mode == "short8"
-    rollouts = ROLLOUTS if timing else (1, *range(1, 13))
-    values.update(stop_after_global_step=len(rollouts), checkpoint_every_steps=10000)
-    return dict(rollout_budget=list(rollouts), min_updates=len(rollouts), max_updates=len(rollouts),
-                timed_steps=[2, 3, 5, 6, 7, 8] if timing else [], curve_prediction_only=timing)
-
-
-def configure_worker(args, plan, recipe, policy):
-    if (args.resume_checkpoint or args.profile_hotspots or sys.flags.optimize or os.getenv("PYTHONOPTIMIZE")
-            or args.mode == "train" and args.max_updates != 38
-            or any(os.environ.get(k, v) != v for k, v in
-                   (("WORLD_SIZE", "1"), ("LOCAL_WORLD_SIZE", "1"), ("RANK", "0"), ("LOCAL_RANK", "0")))):
-        raise ValueError("V16 requires one rank, original weights and the selected mode's fixed schedule")
-    out = Path(args.output_dir).resolve()
-    env = plan["environment"]
-    env.update(recipe["environment"])
-    env["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"] = str(Path(args.flaggems_source_root).resolve()) if args.flaggems_source_root else ""
-    for key, leaf in (("FLAGGEMS_CACHE_DIR", "flaggems"), ("TRITON_CACHE_DIR", "triton"), ("XDG_CACHE_HOME", "xdg")):
-        env[key] = str(out / "cache" / leaf)
-    argv = plan["engine_argv"]
-    argv[argv.index("--run-dir") + 1] = str(out / "run")
-    argv[argv.index("--save-checkpoint") + 1] = str(out / "run/final_checkpoint.pt")
-    argv.extend(["--profile-wait", "1", "--profile-warmup", "0" if args.mode == "coverage" else "1",
-                 "--profile-active", "12" if args.mode == "coverage" else "1",
-                 "--profile-repeat", "1", "--profile-top-k", "1000"])
-    if args.mode == "coverage":
-        argv.append("--profile-hotspots")
-    plan["launch_command"] = [sys.executable, "-m", "torch.distributed.run", "--standalone",
-                              "--nproc-per-node", "1", str(WORKER), str(out / "launch.json")]
-    plan["training_profile"] = dict(name=NAME, adapters=recipe["adapters"], native_cases=policy["native_cases"],
-                                    source_provenance=policy["source_provenance"], input_sha256=recipe["input_sha256"],
-                                    shard_sha256=SHARD_SHA, hardware_validated=False)
-    return plan
 
 
 def read(path):
@@ -78,7 +40,10 @@ def bind(args, contract):
     require_hash(lock_file, origin["sha256"])
     lock = read(lock_file)
     source_manifest = source / "retest-source-manifest.json"
-    require_hash(source_manifest, lock["runtime"]["manifest_sha256"])
+    current = pinned_runtime(policy)
+    if lock["runtime"]["manifest_sha256"] != current["historical_manifest_sha256"]:
+        raise ValueError("V16 historical source mismatch")
+    require_hash(source_manifest, current["accepted_manifest_sha256"])
     source_count = verify_tree(source, read(source_manifest))
     require_hash(repo / MODEL_MANIFEST, lock["model"]["active_source_manifest_sha256"])
     model_count = verify_tree(model, read(repo / MODEL_MANIFEST))
@@ -106,11 +71,11 @@ def bind(args, contract):
     plan = dict(command=command, model=str(model), new_source=str(source), output_dir=str(out), archive=str(archive),
                 backend="flaggems", mode=args.mode, matrix_policy="hybrid", matrix_method="native-functional",
                 clip_routing=True, project_routes=True, observer="none" if args.mode != "coverage" else "NPU profiler",
-                expected_ln_sha="78ff9b1465ba3af3aa68713abc8789e9869305b1a3e923b7f17e248297ee188a",
+                expected_ln_sha=read(source_manifest)["src/flag_gems/ops/layernorm.py"],
                 expected_operator_sha256=lock["operator_sha256"], native_cases=policy["native_cases"])
     return plan, dict(model_files=model_count, runtime_files=source_count, data_verified=True,
                       model_manifest=lock["model"]["active_source_manifest_sha256"],
-                      source_manifest=lock["runtime"]["manifest_sha256"], peak_tflops_per_device=182.565)
+                      source_manifest=current["accepted_manifest_sha256"], peak_tflops_per_device=182.565)
 
 
 def execute(args, contract):

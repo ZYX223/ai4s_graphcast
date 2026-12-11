@@ -1,6 +1,5 @@
 """Plan or launch the operational 25 km forecast. Planning uses the standard library."""
 import argparse
-from contextlib import nullcontext
 import json
 import math
 import os
@@ -10,10 +9,15 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-from platform_catalog import CATALOG, default_operator_config, platform_for_backend, platform_selection, task_settings
-from launch_settings import PLATFORMS, add_launch_options, machine_settings, read_path_config
-from inference import ppu_devices
-from inference.rollout_adapters import rollout_adapter
+from platform_catalog import (
+    CATALOG, default_operator_config, family_model, operator_backend, platform_for_backend,
+    platform_selection, task_settings,
+)
+from launch_settings import add_launch_options, machine_settings, read_path_config
+from operator_release import bind_release
+from platforms import PLATFORMS, inference_device, inference_scope
+from platforms.rollout import rollout_adapter
+from inference.report_operator_reference import report_operator_reference
 
 
 CASE_FIELDS = ("inputs", "target_template", "forcings")
@@ -58,13 +62,15 @@ def inherited(name, default):
 
 def build_plan(args):
     settings = machine_settings(args)
+    args.machine = settings
     workload, inputs = resolve_inputs(args, settings.get("inference_case_file"))
     vendor = inherited("GRAPHCAST_BACKEND", "auto")
     device = inherited("DEVICE", "auto")
     env = {}
     mask = None
     if args.platform:
-        kind, vendor, _, visibility, _ = PLATFORMS[args.platform]
+        hardware = PLATFORMS[args.platform]
+        kind, vendor, visibility = hardware.device, hardware.vendor, hardware.visibility
         if device != "auto" and device.split(":")[0] != kind:
             raise ValueError(f"DEVICE={device} conflicts with --platform {args.platform}")
         if args.physical_devices is not None:
@@ -79,15 +85,7 @@ def build_plan(args):
         raise ValueError("--physical-devices requires a platform in --settings or --platform")
 
     platform = args.platform or platform_for_backend(vendor)
-    selection = {}
-    if platform == "thead":
-        if device not in ("auto", "cuda", "cuda:0"):
-            raise ValueError(f"DEVICE={device} conflicts with single-device 810E inference")
-        device = "cuda" if device == "auto" else device
-        inherited_mask = os.environ.get(ppu_devices.MASK)
-        policy = ppu_devices.selection_policy(args.physical_devices, inherited_mask)
-        selection["device_selection"] = policy
-        mask = env.get(ppu_devices.MASK, inherited_mask)
+    device, mask, selection = inference_device(platform, device, mask, args.physical_devices, env)
     settings_for_task = task_settings("inference", platform)
     rollout = workload == "rollout"
     steps = getattr(args, "steps", None)
@@ -103,8 +101,7 @@ def build_plan(args):
     if steps is not None and steps < 1:
         raise ValueError("--steps must be positive")
     if rollout:
-        args.hardware_model = (args.hardware_model
-                               or CATALOG["platforms"].get(platform, {}).get("model"))
+        args.hardware_model = args.hardware_model or family_model(platform)
         if not args.hardware_model:
             raise ValueError("rollout requires a specific hardware model, e.g. --platform BW1101")
         precision = precision or "tf32"
@@ -115,20 +112,24 @@ def build_plan(args):
     explicit_config = getattr(args, "flaggems_config", None)
     if explicit_config and args.backend == "native":
         raise ValueError("--flaggems-config requires FlagGems inference")
-    default_backend = inherited("GRAPHCAST_FLAGOS_MODE", model.get("backend", "off"))
-    backend = args.backend or ("flaggems" if explicit_config else default_backend)
+    override = args.backend or ("flaggems" if explicit_config else os.environ.get("GRAPHCAST_FLAGOS_MODE"))
+    backend = operator_backend(args.hardware_model, override)
     mode = "off" if backend == "native" else backend
     config = default_operator_config("inference", platform, model=args.hardware_model, mode=workload)
     if rollout and precision != "tf32":
         config = default_operator_config("inference", platform)
     manual_config = explicit_config or os.environ.get("GRAPHCAST_FLAGGEMS_CONFIG")
     operator_config = str(explicit_config.resolve()) if explicit_config else inherited("GRAPHCAST_FLAGGEMS_CONFIG", str(config))
-    source = args.flaggems_source_root or (settings.get("flaggems_source_root") if mode == "flaggems" else None)
+    source = args.flaggems_source_root or ((settings.get("inference_flaggems_source_root") or settings.get("flaggems_source_root")) if mode == "flaggems" else None)
     if source:
         source = str(Path(source).resolve())
     else:
         source = os.environ.get("GRAPHCAST_FLAGGEMS_SOURCE_ROOT", "")
     env.update(
+        GRAPHCAST_INFERENCE_SOURCE_PROFILE="",
+        GRAPHCAST_INFERENCE_HISTORICAL_REFERENCE="",
+        GRAPHCAST_GATHER_MODE=inherited("GRAPHCAST_GATHER_MODE", "advanced_index"),
+        GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL=inherited("GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL", "0"),
         GRAPHCAST_BACKEND=vendor,
         GRAPHCAST_FLAGOS_MODE=mode,
         GRAPHCAST_FLAGGEMS_CONFIG=operator_config,
@@ -139,6 +140,12 @@ def build_plan(args):
         GRAPHCAST_STRICT_FLAGOS="1" if mode == "flaggems" and (args.backend or args.hardware_model or explicit_config)
         else inherited("GRAPHCAST_STRICT_FLAGOS", "0"),
     )
+    # Select source checks independently of the TF32-only model routes.
+    selected_config = (ROOT / operator_config).resolve()
+    use_model_sources = (mode == "flaggems" and operator_backend(args.hardware_model) == "flaggems"
+                         and not env["GRAPHCAST_FLAGGEMS_OPS"])
+    if use_model_sources and selected_config == (ROOT / CATALOG["inference"]["operator_config"]).resolve():
+        env["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] = args.hardware_model
     worker = "run_operational_40step_inference.py" if rollout else "run_google_small_inference.py"
     prediction_name = "rollout.nc" if rollout else "operational_25km_prediction.nc"
     report_name = "rollout.json" if rollout else "operational_25km_inference.md"
@@ -154,9 +161,9 @@ def build_plan(args):
            "--device", device, "--config", inherited("CONFIG", "configs/inference/google_graphcast_operational_25km.yaml"),
            "--weights", weights, "--stats-dir", stats, "--output", output, "--report", report]
     if rollout:
-        env["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] = ""
         worker_platform = model["rollout_platform"]
-        execution = "baseline" if worker_platform == "h100" else "domestic-v1"
+        adapter = rollout_adapter(worker_platform)
+        execution = adapter.execution_profile
         cmd.extend(["--platform", worker_platform, "--model-execution-profile", execution,
                     "--steps", str(steps or 40), "--step-hours", "6", "--warmup-calls", "3", "--precision", precision])
         if coverage_dir:
@@ -169,10 +176,14 @@ def build_plan(args):
         if mode == "flaggems":
             env["GRAPHCAST_FLAGGEMS_RECORD"] = "1"
             env["GRAPHCAST_STRICT_FLAGOS"] = "1"
-            adapter = rollout_adapter(worker_platform)
-            if (precision == "tf32" and adapter.accepts_config(ROOT / operator_config, config)
-                    and not env["GRAPHCAST_FLAGGEMS_OPS"] and model.get("inference_operator_configs")):
+            if (precision == "tf32" and use_model_sources
+                    and adapter.accepts_config(selected_config, ROOT / CATALOG["inference"]["rollout_operator_config"])):
                 env["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] = args.hardware_model
+                if (steps in (None, 40) and (ROOT / operator_config).resolve() == config.resolve()
+                        and env["GRAPHCAST_FLAGGEMS_VARIANT"] == "installed"
+                        and env["GRAPHCAST_GATHER_MODE"] == "advanced_index"):
+                    selection["historical_operator_reference"] = report_operator_reference(args.hardware_model)
+                    env["GRAPHCAST_INFERENCE_HISTORICAL_REFERENCE"] = args.hardware_model
                 if adapter.tf32_flag:
                     cmd.append(adapter.tf32_flag)
     if inputs:
@@ -207,8 +218,10 @@ def main():
     args = parser.parse_args()
     try:
         plan = build_plan(args)
-        if args.dry_run:
-            plan["platform_selection"] = platform_selection("inference", plan, selected_platform=args.platform)
+        selected = platform_selection("inference", plan, selected_platform=args.platform)
+        bind_release("inference", args, plan, selected)
+        if args.dry_run or args.write_operator_lock:
+            plan["platform_selection"] = selected
             print(json.dumps(plan, sort_keys=True))
             return
         os.chdir(ROOT)
@@ -224,8 +237,7 @@ def main():
         cmd = plan["launch_command"]
         print("running:", shlex.join(cmd), flush=True)
         print(f"requested backend: {env['GRAPHCAST_BACKEND']} / {plan['requested_backend']}", flush=True)
-        policy = plan.get("device_selection")
-        with ppu_devices.select_for_worker(policy, env) if policy else nullcontext():
+        with inference_scope(plan, env):
             os.execvpe(cmd[0], cmd, env)
     except (ValueError, OSError) as error:
         parser.error(str(error))

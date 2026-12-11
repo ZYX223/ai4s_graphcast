@@ -155,9 +155,14 @@ class SourceArchiveTest(unittest.TestCase):
 class PolicyTest(unittest.TestCase):
     def test_real_policies_are_independent_of_archive(self):
         self.assertEqual(archive.policy_sha256("c550-parent")[:8], "6fab0c5f")
-        self.assertEqual(archive.policy_sha256("810e-clip-six")[:8], "6cf91364")
-        self.assertEqual(archive.policy_sha256("bw1101-mm-full-store")[:8], "c91bacc5")
+        self.assertEqual(archive.policy_sha256("810e-clip-six")[:8], "a314a288")
+        self.assertEqual(archive.policy_sha256("bw1101-mm-full-store")[:8], "5f54dd3a")
         pin = archive.ROOT / "tools/c550_reproduction/locks/flaggems-accepted.json"
         self.assertEqual(
-            archive.policy_sha256("c550-c03e"), hashlib.sha256(pin.read_bytes()).hexdigest()
+            hashlib.sha256(pin.read_bytes()).hexdigest(),
+            "c03eb85f35abaf90665d922013f3ffe67f5c97b9bd919df60dd4d23c11510227",
+        )
+        self.assertEqual(
+            archive.policy_sha256("c550-c03e"),
+            "df65cf92496e800b1af0af363422c3f68192a06913b05e9d28aa52d636d4b0ef",
         )

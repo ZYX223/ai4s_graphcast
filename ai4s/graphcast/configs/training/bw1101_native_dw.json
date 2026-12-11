@@ -2,7 +2,7 @@
   "common": "configs/training/bw1101_mm_full_store.json",
   "name": "bw1101-native-dw",
   "description": "BW1101 MM writeback and native MM for two long-K weight gradients.",
-  "operator_runtime": "configs/flaggems/bw1101_native_dw.json",
+  "operator_runtime": "configs/flaggems/training/bw1101_native_dw.json",
   "runtime_relative_to_writeback": "../bw1101-dw-native-route-20261123/model-test/runtime",
   "adapters": [
     "feature_fusion",

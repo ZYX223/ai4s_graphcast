@@ -127,7 +127,7 @@ def test_source_locks_match_historical_records():
     assert len(lock["stats"]) == 3 and len(lock["operator_files"]) == 2984
     assert lock["config"] == digest(ROOT / "configs/inference/google_graphcast_operational_25km.yaml")
     assert lock["corpus_index"] == digest(ROOT / "tools/c550_reproduction/metadata/era5_2017-01-01_07_train.json")
-    assert lock["operator_config"] == digest(ROOT / "configs/flaggems/graphcast_training_full.yaml")
+    assert lock["operator_config"] == digest(ROOT / "configs/flaggems/training/graphcast_training_full.yaml")
 
 
 def test_unified_worker_enters_and_leaves_cp36_scope(case, monkeypatch, tmp_path):
@@ -204,3 +204,31 @@ def test_launcher_preflight_checks_the_supplied_config(case, tmp_path, monkeypat
     Path(c["config"]).write_bytes(b"drift")
     with pytest.raises(ValueError, match="input drift"):
         c550.preflight_profile(args)
+
+
+def test_exact_resume_accepts_only_the_bundled_flat_alias(case):
+    cp, _, saved, _ = case
+    root = ROOT / "configs/flaggems"
+    name = "graphcast_training_full.yaml"
+    payload = training_state.load_training_checkpoint(cp)
+    old = str(root / name)
+    saved["operator_replacement"]["runtime"]["flaggems_ops_config"] = old
+    payload["metadata"]["resume_contract"] = saved
+    torch.save(payload, cp)
+    cp.with_suffix(".pt.sha256").write_text(digest(cp) + "\n")
+
+    current = deepcopy(saved)
+    runtime = current["operator_replacement"]["runtime"]
+    target = str(root / "training" / name)
+    runtime["flaggems_ops_config"] = target
+    loaded = validation.load_resume_checkpoint(cp, resume_contract=current)
+    assert loaded["metadata"]["resume_contract"] == saved
+    assert runtime["flaggems_ops_config"] == target
+
+    runtime["chip"] = "different"
+    with pytest.raises(ValueError, match="resume contract mismatch"):
+        validation.load_resume_checkpoint(cp, resume_contract=current)
+    runtime["chip"] = saved["operator_replacement"]["runtime"]["chip"]
+    runtime["flaggems_ops_config"] = str(root / "training/graphcast_training.yaml")
+    with pytest.raises(ValueError, match="resume contract mismatch"):
+        validation.load_resume_checkpoint(cp, resume_contract=current)

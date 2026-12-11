@@ -1,13 +1,14 @@
 {
   "training": {
-    "operator_config": "configs/flaggems/graphcast_training.yaml",
+    "operator_config": "configs/flaggems/training/graphcast_training.yaml",
     "modes": {
       "train": "standard",
       "resume": "standard"
     }
   },
   "inference": {
-    "operator_config": "configs/flaggems/graphcast_inference.yaml",
+    "operator_config": "configs/flaggems/inference/graphcast_inference.yaml",
+    "rollout_operator_config": "configs/flaggems/inference/graphcast_rollout.yaml",
     "modes": ["smoke", "forecast", "rollout"]
   },
   "models": {
@@ -17,41 +18,51 @@
     },
     "C550": {
       "rollout_platform": "c550",
-      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
       "platform": "metax", "backend": "flaggems",
-      "training_recipes": {"train": "c550-c03e", "resume": "c550-c03e", "short8": "c550-c03e"}
+      "default_training_recipe": "c550-c03e"
     },
     "BW1101": {
       "rollout_platform": "bw1101",
-      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
       "platform": "hygon", "backend": "flaggems",
-      "training_recipes": {"train": "bw1101-native-dw", "short8": "bw1101-native-dw", "coverage": "bw1101-native-dw"}
+      "default_training_recipe": "bw1101-native-dw"
     },
     "PPU-ZW810E": {
       "rollout_platform": "810e",
-      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
       "platform": "thead", "aliases": ["810e"], "backend": "flaggems"
     },
     "S5000": {
       "rollout_platform": "s5000",
-      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
       "platform": "mthreads", "backend": "flaggems",
-      "training_recipes": {"train": "s5000-dual80-ln"}
+      "default_training_recipe": "s5000-matrix90"
     },
     "910C": {
       "rollout_platform": "910c",
-      "inference_operator_configs": {"rollout": "configs/flaggems/graphcast_rollout.yaml"},
       "platform": "ascend910c", "backend": "flaggems",
-      "training_recipes": {"train": "910c-source-mm"}
+      "default_training_recipe": "910c-source-mm"
     }
   },
+  "default_family": {"cuda": "h100", "npu": "ascend910c", "musa": "mthreads"},
   "platforms": {
     "h100": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "nvidia",
+        "label": "NVIDIA H100",
+        "visibility": "CUDA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_ALLOC_CONF"
+      },
       "model": "H100",
       "training": {"use_reference_execution": true},
       "backend_aliases": ["cuda", "native_cuda", "nvidia_flagos", "flagos_cuda", "flagos_nvidia"]
     },
     "metax": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "metax",
+        "label": "MetaX C550",
+        "visibility": "CUDA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_CUDA_ALLOC_CONF"
+      },
       "model": "C550",
       "backend_aliases": ["c550", "native_metax", "metax_native", "metax_flagos", "flagos_metax"],
       "training": {
@@ -68,6 +79,13 @@
       }
     },
     "hygon": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "hygon",
+        "label": "Hygon",
+        "visibility": "HIP_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_CUDA_ALLOC_CONF"
+      },
       "model": null,
       "backend_aliases": ["bw1000", "hip", "native_hygon", "hygon_native", "hygon_flagos", "flagos_hygon"],
       "training": {
@@ -94,24 +112,46 @@
       }
     },
     "thead": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "ptg",
+        "label": "T-Head PPU-ZW810E",
+        "visibility": "CUDA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_ALLOC_CONF"
+      },
       "model": "PPU-ZW810E",
       "backend_aliases": ["810e", "pingtouge", "native_ptg", "ptg_native", "ptg_flagos", "flagos_ptg", "flagos_pingtouge"],
       "training": {
         "use_reference_execution": true,
-        "operator_policy": "configs/flaggems/training_platform_operators.json"
+        "operator_policy": "configs/flaggems/training/training_platform_operators.json"
       }
     },
     "mthreads": {
+      "hardware": {
+        "device": "musa",
+        "vendor": "mthreads",
+        "label": "MThreads S5000",
+        "visibility": "MUSA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_MUSA_ALLOC_CONF"
+      },
       "model": "S5000",
       "backend_aliases": ["musa", "s5000", "native_mthreads", "mthreads_native", "mthreads_flagos", "flagos_mthreads"],
       "training": {
         "recipes": {
+          "s5000-matrix90": {"file": "configs/training/s5000_matrix90.json", "modes": {"train": "pinned-formal38"}},
           "s5000-dual80-ln": {"file": "configs/training/s5000_dual80_ln.json", "modes": {"train": "pinned-formal38"}},
           "s5000-0e8": {"file": "configs/training/s5000_0e8.json", "modes": {"train": "pinned-formal38"}}
         }
       }
     },
     "ascend910c": {
+      "hardware": {
+        "device": "npu",
+        "vendor": "ascend",
+        "label": "Ascend 910C",
+        "visibility": "ASCEND_RT_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_NPU_ALLOC_CONF"
+      },
       "model": "910C",
       "backend_aliases": ["npu", "native_npu", "ascend_native", "flagos_ascend", "flagos"],
       "training": {

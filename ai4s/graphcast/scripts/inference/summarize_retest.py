@@ -75,7 +75,7 @@ def frontend_dispatch(reports, platform):
     """Recheck each timing run against the shared rollout policy, including older reports."""
     family, model = resolve_hardware(platform)
     path = default_operator_config("inference", family, model=model, mode="rollout")
-    selection = operator_selection_from_file(path, PLATFORMS[family][1])
+    selection = operator_selection_from_file(path, PLATFORMS[family].vendor)
     rows = []
     for report in reports:
         dispatch = report["runtime"].get("flaggems_dispatch")

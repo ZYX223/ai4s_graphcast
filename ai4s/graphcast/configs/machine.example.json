@@ -3,6 +3,7 @@
   "corpus": "/data/corpora/era5_2017-01-01_07_train.json",
   "stats_dir": "/data/stats",
   "initial_checkpoint": "/data/weights.pt",
-  "flaggems_source_root": "/runtime/FlagGems-c03e",
+  "training_flaggems_source_root": "/runtime/c550/train/FlagGems",
+  "inference_flaggems_source_root": "/runtime/c550/infer/FlagGems",
   "inference_weights": "/data/checkpoints/google_graphcast_operational_25km_compat_state.pt"
 }

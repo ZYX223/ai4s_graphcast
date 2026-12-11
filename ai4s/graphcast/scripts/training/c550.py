@@ -1,46 +1,11 @@
-"""C550 c03e launch, source and input checks, and scoped worker adapters."""
+"""C550 c03e execution, source and input checks, and scoped worker adapters."""
 import json
 import os
 from pathlib import Path
 import sys
 
-from training_profile import PROFILES, ROOT, digest, load_profile, verify_tree
-
-
-def configure_worker(args, contract, profile, runtime, *, short8=False):
-    output = Path(args.output_dir).resolve()
-    if args.flaggems_source_root:
-        source = Path(args.flaggems_source_root).resolve()
-        if output == source or source in output.parents or output in source.parents:
-            raise ValueError("c550-c03e output overlaps FlagGems source")
-    env = contract["environment"]
-    env.update(profile["environment"])
-    # Never inherit an arbitrary installed or ambient source for this recipe.
-    env["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"] = str(Path(args.flaggems_source_root).resolve()) if args.flaggems_source_root else ""
-    for name, leaf in (("FLAGGEMS_CACHE_DIR", "flaggems"), ("TRITON_CACHE_DIR", "triton"), ("XDG_CACHE_HOME", "xdg")):
-        env[name] = str(output / "cache" / leaf)
-    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT / "src"), os.environ.get("PYTHONPATH", "")]))
-    engine = str(ROOT / "scripts/training/run_official_epoch_training.py")
-    command = contract["launch_command"]
-    index = command.index(engine)
-    # The frozen worker installed ClipRouting around the LayerNorm scope.
-    reports = {"clip": "clip-routes.json", "layernorm": "layernorm-routing.json"}
-    if profile["adapters"] != list(reports):
-        raise ValueError(f"{args.training_profile} requires clip then layernorm")
-    worker = ROOT / "src/graphcast_compat/training_adapters.py"
-    worker_args = [str(worker), "--training-profile", args.training_profile]
-    if short8:
-        worker_args[:0] = [str(Path(__file__).with_name("short8.py")), str(output)]
-    for name in profile["adapters"]:
-        worker_args.extend([f"--{name}-report", str(output / reports[name])])
-    command[index:index] = worker_args
-    contract["training_profile"] = dict(name=args.training_profile,
-        recipe_sha256=digest(PROFILES[args.training_profile]),
-        operator_runtime_sha256=digest(ROOT / profile["operator_runtime"]),
-        accepted_source_manifest_sha256=runtime["accepted_manifest_sha256"],
-        source_verification="not_run", adapters=profile["adapters"],
-        actual_coverage_requirement=profile["coverage_requirement"], hardware_validated=False)
-    return contract
+from training_source_catalog import training_manifest
+from training_profile import ENGINE_PATH, ROOT, digest, load_profile, public_engine_sources, verify_tree
 
 
 def verify_profile_sources(name, source_root):
@@ -48,10 +13,9 @@ def verify_profile_sources(name, source_root):
     if not source_root:
         raise ValueError(f"{name} requires --flaggems-source-root")
     manifest = ROOT / runtime["accepted_manifest"]
-    if digest(manifest) != runtime["accepted_manifest_sha256"]:
-        raise ValueError("FlagGems accepted manifest drift")
+    records = json.loads(training_manifest(manifest.read_bytes(), runtime))
     try:
-        count = verify_tree(source_root, json.loads(manifest.read_text()))
+        count = verify_tree(source_root, records)
     except (OSError, ValueError) as exc:
         raise ValueError("FlagGems " + str(exc)) from exc
     from c550_model_sources import pinned_modules
@@ -68,8 +32,8 @@ def verify_profile_sources(name, source_root):
                      "scripts/training/run_official_epoch_training.py",
                      "scripts/training/training_support.py",
                      "scripts/training/official_epoch_training_file_validation.py")}
-    # The numerical runner/model retain the historical lock. Only the two
-    # checkpoint I/O modules use the public relocation implementation.
+    protected.update(public_engine_sources(protected[ENGINE_PATH]))
+    # The public checkpoint reader also supports relocation.
     for name in ("scripts/training/official_epoch_training_file_validation.py",
                  "scripts/training/c550_resume.py"):
         protected[name] = runtime["resume_io_sha256"][name]

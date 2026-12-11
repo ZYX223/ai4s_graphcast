@@ -1,6 +1,6 @@
 """Named training recipes and read-only source checks. Standard library only.
 
-Device discovery stays in training_platform; numerical code stays in the shared
+Hardware definitions live in scripts/platforms; numerical code stays in the shared
 trainer/model and FlagGems. The archived C550 harness remains immutable.
 """
 from __future__ import annotations
@@ -16,14 +16,30 @@ ROOT = Path(__file__).resolve().parents[2]
 # The standalone adapter worker imports this file outside the launcher package.
 sys.path.insert(0, str(ROOT / "scripts"))
 from platform_catalog import (
-    CATALOG, automatic_training_policy, operators_from_file, resolve_hardware, task_settings,
+    CATALOG, automatic_training_policy, family_model, operator_backend, operators_from_file,
+    resolve_hardware, task_settings,
     training_recipe_for_mode, training_recipes,
 )
 from launch_settings import machine_settings
-from training.training_platform import PLATFORMS, training_platform
+from platforms import PLATFORMS
+from training.training_platform import training_platform
 
 FORMAL38 = json.loads((ROOT / "configs/training/single_device_formal38.json").read_text())
 PROFILES = {name: ROOT / recipe["file"] for name, recipe in training_recipes().items()}
+
+
+ENGINE_PATH = "scripts/training/run_official_epoch_training.py"
+
+
+def public_engine_sources(archived_digest):
+    """Bind only the reviewed split of the archived engine. Never trust live hashes."""
+    if archived_digest != "a827b1355eaff985ff032cd2a438dd52b1a09c5ea7c040c1fcee55cdc0a14365":
+        raise ValueError("unrecognized archived training engine")
+    return {
+        ENGINE_PATH: "ee4aa505701bc778c8b2f04128e8194de6a931ae2d2072d9cf41407055a37174",
+        "scripts/training/epoch_arguments.py": "5d6128c131c82f963e554ce1b570c420813a07b5b25757aa47e963dd6ec8ab8c",
+        "scripts/training/epoch_reporting.py": "eea3bd4aa0d185dd822c5f8124d8242d137a534d55e4b2e38adf0d67be0f13ad",
+    }
 
 
 def digest(path):
@@ -49,7 +65,7 @@ def load_profile(name):
 
 def profile_defaults(profile, runtime):
     config = ROOT / runtime["operator_config"]
-    vendor = PLATFORMS[profile["arguments"]["platform"]][1]
+    vendor = PLATFORMS[profile["arguments"]["platform"]].vendor
     ops = operators_from_file(config, vendor, expected_sha256=runtime["operator_config_sha256"])
     for adapter, scoped in runtime.get("scoped_operators", {}).items():
         if adapter not in profile["adapters"] or not set(scoped).issubset(ops):
@@ -74,9 +90,9 @@ class TrainingArgumentParser(argparse.ArgumentParser):
             if not parsed.platform and parsed.training_profile is None:
                 parsed.platform, parsed.hardware_model = resolve_hardware(os.environ.get("GRAPHCAST_PLATFORM"))
             platform, model = parsed.platform, parsed.hardware_model
-            spec = CATALOG["models"].get(model, {})
+            backend = operator_backend(model, parsed.backend)
             name = parsed.training_profile
-            if name is None and parsed.backend != "native":
+            if name is None and backend == "flaggems":
                 mode = "resume" if parsed.resume_checkpoint and parsed.mode == "train" else parsed.mode
                 name = training_recipe_for_mode(model, mode)
             reference_execution = (not name and (parsed.mp, parsed.dp) == (1, 1)
@@ -85,7 +101,7 @@ class TrainingArgumentParser(argparse.ArgumentParser):
                 profile, runtime = load_profile(name)
                 family = profile["arguments"]["platform"]
                 declared = task_settings("training", family)["recipes"][name]
-                recipe_model = declared.get("model", CATALOG["platforms"][family]["model"])
+                recipe_model = declared.get("model", family_model(family))
                 if (platform and platform != family) or (model and model != recipe_model):
                     raise ValueError(f"recipe {name} targets {recipe_model} and conflicts with {model or platform}")
                 # Reapply explicit CLI flags on top of the pinned recipe, including
@@ -94,6 +110,7 @@ class TrainingArgumentParser(argparse.ArgumentParser):
                 if parsed.mode == "train":
                     defaults["max_updates"] = profile["default_max_updates"]
                 parsed = super().parse_args(argv, argparse.Namespace(**defaults))
+                parsed.flaggems_config = str(Path(parsed.flaggems_config).resolve())
                 parsed.platform, parsed.hardware_model = family, recipe_model
                 parsed.training_profile = name
             else:
@@ -103,7 +120,7 @@ class TrainingArgumentParser(argparse.ArgumentParser):
                     defaults["max_updates"] = FORMAL38["default_max_updates"]
                     parsed = super().parse_args(argv, argparse.Namespace(**defaults))
                     parsed.platform, parsed.hardware_model = platform, model
-                parsed.backend = parsed.backend or spec.get("backend", "native")
+                parsed.backend = backend
             parsed.reference_execution = reference_execution
             parsed.machine = settings
             return parsed
@@ -183,6 +200,30 @@ def verify_course_inputs(args, locks):
         if digest(path) != sha:
             raise ValueError(f"training input SHA256 mismatch: {path}")
     return [Path(path) for path, _ in inputs]
+
+
+def worker_source_status(profile, package):
+    """Check the public auxiliary sources independently of devices and training inputs."""
+    catalog_dir = ROOT / "configs/flaggems/sources"
+    pins = json.loads((catalog_dir / "reproduction.json").read_text())
+    status = dict(repository=pins["repositories"]["graphcast"], commit=pins["graphcast"],
+                  status="source_required")
+    if package is None or not package.exists():
+        return status
+    key = "bw1101" if profile.startswith("bw1101-") else profile
+    layers = json.loads((catalog_dir / "training_worker_sources.json").read_text())[key]
+    records = {layer["destination_prefix"] + name: sha for layer in layers
+               for name, sha in layer["files"].items()}
+    _, policy = load_profile(profile)
+    for spec in policy.get("diagnostics", {}).values():
+        prefix = spec["directory"] + "/bundle/"
+        name = prefix + "bundle-manifest.json"
+        verify_tree(package, {name: spec["manifest_sha256"]}, reject_unlisted=False)
+        records[name] = spec["manifest_sha256"]
+        for member, sha in json.loads((package / name).read_bytes()).items():
+            records[prefix + member] = sha
+    count = verify_tree(package, records, reject_unlisted=False)
+    return dict(status, status="verified", verified_files=count)
 
 
 def verify_tree(root, records, *, reject_unlisted=True):

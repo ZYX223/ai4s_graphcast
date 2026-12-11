@@ -34,11 +34,17 @@ def source_fingerprint(project):
     """Portable content identity, independent of checkout location and Git dirt."""
     project = Path(project)
     paths = sorted((project / "src").rglob("*.py"))
+    paths.extend((project / "scripts/platforms").rglob("*.py"))
     paths.extend(project / name for name in (
+        "configs/platforms.json",
+        "scripts/platform_catalog.py",
+        "scripts/inference/ppu_devices.py",
         "scripts/inference/run_operational_40step_inference.py",
+        "scripts/inference/rollout_metrics.py",
+        "scripts/inference/rollout_output.py",
         "scripts/inference/operator_sources.py",
         "scripts/inference/rollout_adapters.py",
-        "configs/flaggems/inference_sources.json",
+        "configs/flaggems/sources/inference_sources.json",
     ))
     files = {str(path.relative_to(project)): file_sha256(path) for path in paths}
     return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()

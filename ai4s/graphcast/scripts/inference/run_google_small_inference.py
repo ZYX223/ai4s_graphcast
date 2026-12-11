@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from dataclasses import replace
@@ -30,7 +31,7 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-from inference.operator_sources import runtime_sources
+from inference.operator_sources import inference_source_receipt
 
 from graphcast_compat import (  # noqa: E402
     GoogleSmallCompatibleModel,
@@ -236,6 +237,10 @@ def main(argv: list[str] | None = None) -> int:
     runtime = resolve_runtime_backend(args.device)
     if args.fuse_post_layer_norm_residual and runtime.flagos.mode != "flaggems":
         raise ValueError("post LayerNorm residual fusion requires FlagGems mode")
+    source_receipt = inference_source_receipt(
+        runtime, profile=os.environ.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE") or None,
+        fused_residual=args.fuse_post_layer_norm_residual,
+    )
     device = runtime.device
     inputs, targets_template, forcings, data_mode = load_or_build_datasets(args)
     config = choose_config(args, data_mode)
@@ -300,6 +305,7 @@ def main(argv: list[str] | None = None) -> int:
         "stage": "inference",
         "flagos_mode": runtime.flagos.mode,
         "flaggems_ops": list(runtime.flagos.requested_ops),
+        "operator_identity": source_receipt["operator_identity"],
         "post_layer_norm_residual_fusion": args.fuse_post_layer_norm_residual,
         "device": str(device),
     }
@@ -338,9 +344,8 @@ def main(argv: list[str] | None = None) -> int:
         normalization_mode=normalization_mode,
     )
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    if runtime.flagos.mode == "flaggems":
-        report += "\n## Registered operator sources\n\n```json\n" + json.dumps(
-            runtime_sources(runtime), indent=2, sort_keys=True) + "\n```\n"
+    report += "\n## Inference source receipt\n\n```json\n" + json.dumps(
+        source_receipt, indent=2, sort_keys=True) + "\n```\n"
     report_path.write_text(report, encoding="utf-8")
 
     print(f"data_mode: {data_mode}", flush=True)

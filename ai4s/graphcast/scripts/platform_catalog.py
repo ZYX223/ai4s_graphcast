@@ -5,7 +5,10 @@ from pathlib import Path
 import re
 import sys
 
-from training.training_platform import PLATFORMS
+from platforms.common import (
+    BACKEND_FAMILIES, CATALOG, MODEL_NAMES, PLATFORMS, ROLLOUT_BACKENDS, canonical_model,
+)
+from platforms.rollout import COMPARISON_CONFIGS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,18 +16,23 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from graphcast_operator_config import resolve_operator_selection
 
-CATALOG = json.loads((ROOT / "configs/platforms.json").read_text())
-MODEL_NAMES = {alias.lower(): name for name, spec in CATALOG["models"].items()
-               for alias in (name, *spec.get("aliases", ()))}
+
+def family_model(platform):
+    """Legacy family fallback for rollout and reporting. Never opt training into a recipe."""
+    return CATALOG["platforms"].get(platform, {}).get("model")
+
+
+def operator_backend(model, override=None):
+    """An exact model supplies the default. Family-only launches keep Native."""
+    return override or (CATALOG["models"][model]["backend"] if model else "native")
 
 
 def resolve_hardware(*selectors):
     """Merge compatible family and exact-model declarations from the CLI and settings."""
     platform = model = None
     for value in filter(None, selectors):
-        key = value.strip().lower()
-        exact = MODEL_NAMES.get(key)
-        family = CATALOG["models"][exact]["platform"] if exact else key
+        exact = canonical_model(value)
+        family = CATALOG["models"][exact]["platform"] if exact else value.strip().lower()
         if family not in PLATFORMS:
             raise ValueError(f"unknown platform or model {value!r}")
         if (platform and platform != family) or (model and exact and model != exact):
@@ -40,16 +48,16 @@ def task_settings(task, platform=None):
 
 
 def platform_for_backend(vendor):
-    vendor = vendor.strip().lower()
-    return next((name for name, fields in PLATFORMS.items()
-                 if vendor == fields[1] or vendor in CATALOG["platforms"][name]["backend_aliases"]), None)
+    return BACKEND_FAMILIES.get(vendor.strip().lower())
 
 
 def default_operator_config(task, platform=None, *, model=None, mode=None):
     common = task_settings(task, platform)["operator_config"]
     if task == "inference" and model:
-        overrides = CATALOG["models"][model].get("inference_operator_configs", {})
-        return ROOT / overrides.get(mode, common)
+        spec = CATALOG["models"][model]
+        if mode == "rollout" and operator_backend(model) == "flaggems":
+            common = task_settings(task, platform)["rollout_operator_config"]
+        return ROOT / spec.get("inference_operator_configs", {}).get(mode, common)
     return ROOT / common
 
 
@@ -64,12 +72,17 @@ def training_recipes():
 
 
 def training_recipe_for_mode(model, mode):
-    recipes = CATALOG["models"].get(model, {}).get("training_recipes")
-    if recipes is None:
+    spec = CATALOG["models"].get(model, {})
+    name = spec.get("default_training_recipe")
+    if not name:
         return None
-    if mode not in recipes:
-        raise ValueError(f"{model} has no default recipe for {mode}; configured: {', '.join(recipes)}")
-    return recipes[mode]
+    recipes = task_settings("training", spec["platform"]).get("recipes", {})
+    if name not in recipes or recipes[name].get("model", family_model(spec["platform"])) != model:
+        raise ValueError(f"{model} has an invalid default training recipe: {name}")
+    modes = recipes[name]["modes"]
+    if mode not in modes:
+        raise ValueError(f"{model} has no default recipe for {mode}; configured: {', '.join(modes)}")
+    return name
 
 
 def training_cli_modes():
@@ -124,9 +137,9 @@ def operator_selection_from_file(path, vendor, *, expected_sha256=None):
         raise ValueError(f"operator config SHA256 mismatch: {path}")
     text = content.decode("utf-8")
     if path.resolve() in (default_operator_config("training"), default_operator_config("inference"),
-                ROOT / "configs/flaggems/graphcast_training_full.yaml",
-                ROOT / "configs/flaggems/graphcast_rollout.yaml",
-                ROOT / "configs/flaggems/810e_np26_inference.yaml"):
+                ROOT / "configs/flaggems/training/graphcast_training_full.yaml",
+                ROOT / CATALOG["inference"]["rollout_operator_config"],
+                *COMPARISON_CONFIGS):
         data = _bundled_lists(text)
     else:
         try:
@@ -153,15 +166,15 @@ def platform_selection(task, plan, *, selected_platform):
     vendor = env["GRAPHCAST_BACKEND"].strip().lower()
     platform = selected_platform or platform_for_backend(vendor)
     if platform:
-        vendor = PLATFORMS[platform][1]
-    row = CATALOG["platforms"].get(platform, {})
+        vendor = PLATFORMS[platform].vendor
     profile = plan.get("training_profile", {})
     policy = plan.get("operator_policy", {})
     settings = task_settings(task, platform)
     available = settings.get("recipes", {}) if task == "training" else {}
     recipe = available.get(profile.get("name"), {})
     backend = plan["requested_backend"].strip().lower()
-    result = dict(platform=platform, model=plan.get("hardware_model") or recipe.get("model", row.get("model") if selected_platform else None),
+    model = plan.get("hardware_model") or recipe.get("model", family_model(selected_platform))
+    result = dict(platform=platform, model=model,
                   recipe=profile.get("name"), available_recipes=list(available),
                   supported_modes=list(recipe.get("modes", settings["modes"])),
                   adapters=profile.get("adapters", policy.get("adapters", [])),
@@ -222,5 +235,7 @@ def platform_selection(task, plan, *, selected_platform):
                 result["requested_operators"], env.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"), vendor=vendor)
             result["operator_config_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     except (OSError, ValueError, RuntimeError) as exc:
+        if task == "inference" and env.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"):
+            raise
         result.update(requested_operators=None, unresolved_reason=str(exc))
     return result

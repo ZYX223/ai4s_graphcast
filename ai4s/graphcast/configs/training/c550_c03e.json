@@ -45,7 +45,7 @@
   "default_max_updates": 38,
   "resume_config_by_content": true,
   "model_config": "configs/inference/google_graphcast_operational_25km.yaml",
-  "operator_runtime": "configs/flaggems/c550_c03e.json",
+  "operator_runtime": "configs/flaggems/training/c550_c03e.json",
   "environment": {
     "GEMS_VENDOR": "metax",
     "OMP_NUM_THREADS": "8",

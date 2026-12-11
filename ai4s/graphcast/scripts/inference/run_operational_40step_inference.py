@@ -4,12 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import os
 import sys
-import tempfile
 import time
 import uuid
 from collections.abc import Callable
@@ -18,7 +16,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import torch
 import xarray as xr
 
@@ -28,8 +25,9 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 sys.path.insert(0, str(GRAPHCAST_ROOT / "scripts"))
-from inference.operator_sources import operator_identity, runtime_sources
-from inference.rollout_adapters import load_rollout_forcings, rollout_adapter
+from platform_catalog import ROLLOUT_BACKENDS as PLATFORM_RUNTIME_BACKENDS
+from inference.operator_sources import inference_source_receipt
+from platforms.rollout import EXECUTION_PROFILES, add_route_arguments, load_rollout_forcings, rollout_adapter
 
 from graphcast_compat import (  # noqa: E402
     GoogleSmallCompatibleModel,
@@ -59,295 +57,15 @@ from graphcast_compat.inference_precision import (  # noqa: E402
 )
 from graphcast_compat.normalization import REQUIRED_STATS_FILES  # noqa: E402
 
-FORWARD_FLOPS = 28_857_094_475_776
-
-
-@dataclass(frozen=True)
-class RolloutDtypeEvidence:
-    state: str
-    forcing: str
-    model_input: str
-    model_output: str
-    feedback: str
-    final_output: str
-
-
-@dataclass(frozen=True)
-class RolloutMeasurement:
-    steps: int
-    warmup_calls: int
-    e2e_seconds: float
-    final_output: torch.Tensor
-    finite: bool
-    dtype_evidence: RolloutDtypeEvidence
-
-
-class TrajectoryNetCDFWriter:
-    """Stream physical predictions into one terminally published NetCDF file."""
-
-    def __init__(
-        self,
-        output: Path,
-        *,
-        steps: int,
-        step_hours: int,
-        valid_times: xr.DataArray | None = None,
-    ) -> None:
-        if steps <= 0 or step_hours <= 0:
-            raise ValueError("trajectory steps and step hours must be positive")
-        self.output = output
-        self.steps = steps
-        self.step_hours = step_hours
-        self.output.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary = tempfile.mkstemp(
-            prefix=f".{output.stem}.", suffix=".tmp.nc", dir=output.parent
-        )
-        os.close(descriptor)
-        os.unlink(temporary)
-        self._temporary = Path(temporary)
-        self._dataset: Any | None = None
-        self._next_step = 0
-        self._signature: dict[str, tuple[tuple[str, ...], tuple[int, ...]]] | None = None
-        self._coordinate_values: dict[str, np.ndarray] = {}
-        self._valid_times = valid_times
-        if valid_times is None:
-            raise ValueError("diagnostic trajectories require forcing valid times")
-        time_dimensions = [
-            dimension
-            for dimension in ("time", "lead_time")
-            if dimension in valid_times.dims
-        ]
-        if len(time_dimensions) != 1 or valid_times.sizes[time_dimensions[0]] != steps:
-            raise ValueError("valid times must contain exactly one value per trajectory lead")
-        if not np.issubdtype(valid_times.dtype, np.datetime64):
-            raise ValueError("valid times must use a datetime64 dtype")
-        self._valid_time_dimension = time_dimensions[0]
-        reference_dimensions = tuple(
-            dimension
-            for dimension in valid_times.dims
-            if dimension != self._valid_time_dimension
-        )
-        if reference_dimensions not in ((), ("batch",)):
-            raise ValueError("valid times may vary only over batch and lead")
-        ordered_valid_times = np.moveaxis(
-            np.asarray(valid_times.values),
-            valid_times.dims.index(self._valid_time_dimension),
-            -1,
-        )
-        lead_offsets = (
-            np.arange(1, steps + 1, dtype=np.int64) * np.timedelta64(step_hours, "h")
-        )
-        references = ordered_valid_times - lead_offsets
-        if not np.all(references == references[..., :1]):
-            raise ValueError(
-                "valid times must be regular autoregressive leads from one initialization"
-            )
-        self._reference_dimensions = reference_dimensions
-        self._reference_values = references[..., 0]
-
-    @staticmethod
-    def _lead_dimension(prediction: xr.Dataset) -> str | None:
-        for name in ("time", "lead_time"):
-            if name in prediction.dims:
-                if prediction.sizes[name] != 1:
-                    raise ValueError("each trajectory prediction must contain one lead")
-                return name
-        return None
-
-    @staticmethod
-    def _copy_attributes(destination: Any, attributes: dict[str, Any]) -> None:
-        safe = {
-            name: value
-            for name, value in attributes.items()
-            if name != "_FillValue" and isinstance(value, (str, int, float, np.number))
-        }
-        if safe:
-            destination.setncatts(safe)
-
-    def _initialize(self, prediction: xr.Dataset, lead_dimension: str | None) -> None:
-        import netCDF4
-
-        dataset = netCDF4.Dataset(self._temporary, mode="w", format="NETCDF4")
-        dataset.setncatts(
-            {
-                "schema": "graphcast.inference_trajectory.v1",
-                "steps": self.steps,
-                "step_hours": self.step_hours,
-                "performance_eligible": 0,
-                "diagnostic_output_d2h_each_step": 1,
-            }
-        )
-        dataset.createDimension("lead_time", self.steps)
-        lead_coordinate = dataset.createVariable("lead_time", "i8", ("lead_time",))
-        lead_coordinate[:] = np.arange(1, self.steps + 1, dtype=np.int64) * self.step_hours
-        lead_coordinate.setncatts(
-            {
-                "units": "hours",
-                "dtype": "timedelta64[ns]",
-                "standard_name": "forecast_period",
-            }
-        )
-
-        for dimension, size in prediction.sizes.items():
-            if dimension != lead_dimension:
-                dataset.createDimension(dimension, int(size))
-        for name, coordinate in prediction.coords.items():
-            if name == lead_dimension or lead_dimension in coordinate.dims:
-                continue
-            if coordinate.ndim != 1 or coordinate.dims != (name,):
-                continue
-            values = np.asarray(coordinate.values)
-            if values.dtype.kind not in "biuf":
-                continue
-            variable = dataset.createVariable(name, values.dtype, (name,))
-            variable[:] = values
-            self._copy_attributes(variable, coordinate.attrs)
-            self._coordinate_values[name] = values.copy()
-
-        if "batch" not in dataset.dimensions:
-            raise ValueError("diagnostic trajectory predictions require a batch dimension")
-        if self._reference_dimensions == ():
-            if len(dataset.dimensions["batch"]) != 1:
-                raise ValueError("one-dimensional valid times require a single prediction batch")
-            reference_values = np.asarray([self._reference_values])
-            valid_time_values = np.asarray(self._valid_times.values).reshape(1, self.steps)
-        else:
-            if self._valid_times.sizes["batch"] != len(dataset.dimensions["batch"]):
-                raise ValueError("valid-time batch size differs from prediction")
-            if "batch" in self._valid_times.coords and "batch" in prediction.coords:
-                if not np.array_equal(
-                    np.asarray(self._valid_times["batch"].values),
-                    np.asarray(prediction["batch"].values),
-                ):
-                    raise ValueError("valid-time batch labels differ from prediction")
-            reference_values = np.asarray(self._reference_values)
-            valid_time_values = np.moveaxis(
-                np.asarray(self._valid_times.values),
-                self._valid_times.dims.index(self._valid_time_dimension),
-                -1,
-            )
-        forecast_reference_time = dataset.createVariable(
-            "forecast_reference_time", "i8", ("batch",)
-        )
-        forecast_reference_time[:] = reference_values.astype("datetime64[s]").astype(
-            np.int64
-        )
-        forecast_reference_time.setncatts(
-            {
-                "units": "seconds since 1970-01-01 00:00:00",
-                "calendar": "proleptic_gregorian",
-                "standard_name": "forecast_reference_time",
-            }
-        )
-        valid_time = dataset.createVariable(
-            "valid_time", "i8", ("batch", "lead_time")
-        )
-        valid_time[:] = valid_time_values.astype("datetime64[s]").astype(np.int64)
-        valid_time.setncatts(
-            {
-                "units": "seconds since 1970-01-01 00:00:00",
-                "calendar": "proleptic_gregorian",
-                "standard_name": "time",
-            }
-        )
-
-        signature: dict[str, tuple[tuple[str, ...], tuple[int, ...]]] = {}
-        for name, array in prediction.data_vars.items():
-            dimensions = tuple(
-                "lead_time" if dimension == lead_dimension else dimension
-                for dimension in array.dims
-            )
-            if lead_dimension is None:
-                dimensions = ("lead_time", *dimensions)
-            dataset.createVariable(
-                name,
-                np.asarray(array.values).dtype,
-                dimensions,
-                zlib=True,
-                complevel=1,
-            )
-            self._copy_attributes(dataset.variables[name], array.attrs)
-            existing = str(array.attrs.get("coordinates", "")).split()
-            dataset.variables[name].setncattr(
-                "coordinates",
-                " ".join([*existing, "valid_time", "forecast_reference_time"]),
-            )
-            shape = tuple(
-                int(size)
-                for dimension, size in zip(array.dims, array.shape)
-                if dimension != lead_dimension
-            )
-            signature[name] = (array.dims, shape)
-        self._dataset = dataset
-        self._signature = signature
-
-    def _validate(self, prediction: xr.Dataset, lead_dimension: str | None) -> None:
-        assert self._signature is not None
-        if set(prediction.data_vars) != set(self._signature):
-            raise ValueError("trajectory variables changed between leads")
-        for name, (dimensions, shape) in self._signature.items():
-            array = prediction[name]
-            current_shape = tuple(
-                int(size)
-                for dimension, size in zip(array.dims, array.shape)
-                if dimension != lead_dimension
-            )
-            if array.dims != dimensions or current_shape != shape:
-                raise ValueError(f"trajectory layout changed for {name!r}")
-        for name, expected in self._coordinate_values.items():
-            if name not in prediction.coords or not np.array_equal(
-                np.asarray(prediction[name].values), expected
-            ):
-                raise ValueError(f"trajectory coordinate changed between leads: {name}")
-
-    def append(self, step_index: int, prediction: xr.Dataset) -> None:
-        if step_index != self._next_step or step_index >= self.steps:
-            raise ValueError("trajectory leads must be appended once in order")
-        lead_dimension = self._lead_dimension(prediction)
-        if self._dataset is None:
-            self._initialize(prediction, lead_dimension)
-        else:
-            self._validate(prediction, lead_dimension)
-        assert self._dataset is not None
-        for name, array in prediction.data_vars.items():
-            values = np.asarray(array.values)
-            if lead_dimension is None:
-                target = (step_index, *([slice(None)] * values.ndim))
-            else:
-                source_axis = array.dims.index(lead_dimension)
-                values = np.take(values, 0, axis=source_axis)
-                target = tuple(
-                    step_index if dimension == lead_dimension else slice(None)
-                    for dimension in array.dims
-                )
-            self._dataset.variables[name][target] = values
-        self._dataset.sync()
-        self._next_step += 1
-
-    def seal(self) -> Path:
-        if self._next_step != self.steps or self._dataset is None:
-            self.abort()
-            raise RuntimeError(
-                f"trajectory is incomplete: wrote {self._next_step} of {self.steps} leads"
-            )
-        self._dataset.close()
-        self._dataset = None
-        return self._temporary
-
-    def publish(self) -> None:
-        if self._dataset is not None:
-            self.seal()
-        os.replace(self._temporary, self.output)
-
-    def finalize(self) -> None:
-        self.seal()
-        self.publish()
-
-    def abort(self) -> None:
-        if self._dataset is not None:
-            self._dataset.close()
-            self._dataset = None
-        self._temporary.unlink(missing_ok=True)
+from inference.rollout_metrics import (
+    FORWARD_FLOPS, RolloutDtypeEvidence, RolloutMeasurement, calculate_throughput,
+    dataset_is_finite, precision_metadata, validate_normalization_stats,
+)
+from inference.rollout_output import (
+    TrajectoryNetCDFWriter, _backup_existing_outputs, _require_distinct_paths,
+    _restore_output_backups, _sha256, _stage_json, _stage_netcdf,
+    _write_json, stamp_final_prediction_time,
+)
 
 
 @dataclass(frozen=True)
@@ -376,43 +94,14 @@ class ModelExecutionProfile:
         }
 
 
-DOMESTIC_PLATFORMS = frozenset(("c550", "bw1101", "s5000", "910c", "810e"))
-PLATFORM_RUNTIME_BACKENDS = {
-    "h100": "nvidia",
-    "c550": "metax",
-    "bw1101": "hygon",
-    "s5000": "mthreads",
-    "910c": "ascend",
-    "810e": "ptg",
-}
-
-
 def resolve_model_execution_profile(platform: str, name: str) -> ModelExecutionProfile:
-    if platform == "h100" and name == "baseline":
-        return ModelExecutionProfile(
-            name=name,
-            platform=platform,
-            runtime_backend=PLATFORM_RUNTIME_BACKENDS[platform],
-            edge_input_projection="concatenated",
-            grid2mesh_edge_chunk_size=None,
-            mesh2grid_edge_chunk_size=None,
-            mesh2grid_full_grid_fast_path=False,
-            index_add_execution="inline",
-        )
-    if platform in DOMESTIC_PLATFORMS and name == "domestic-v1":
-        return ModelExecutionProfile(
-            name=name,
-            platform=platform,
-            runtime_backend=PLATFORM_RUNTIME_BACKENDS[platform],
-            edge_input_projection="factorized",
-            grid2mesh_edge_chunk_size=131072,
-            mesh2grid_edge_chunk_size=131072,
-            mesh2grid_full_grid_fast_path=True,
-            index_add_execution=(
-                "prevalidated-static" if platform == "s5000" else "inline"
-            ),
-        )
-    raise ValueError(f"model execution profile {name!r} is not valid for platform {platform!r}")
+    adapter = rollout_adapter(platform)
+    if platform not in PLATFORM_RUNTIME_BACKENDS or name != adapter.execution_profile:
+        raise ValueError(f"model execution profile {name!r} is not valid for platform {platform!r}")
+    return ModelExecutionProfile(
+        name=name, platform=platform, runtime_backend=PLATFORM_RUNTIME_BACKENDS[platform],
+        index_add_execution=adapter.index_add_execution, **EXECUTION_PROFILES[name],
+    )
 
 
 def validate_runtime_platform(platform: str, backend: str) -> None:
@@ -421,78 +110,6 @@ def validate_runtime_platform(platform: str, backend: str) -> None:
         raise RuntimeError(
             f"platform {platform!r} requires runtime backend {expected!r}, found {backend!r}"
         )
-
-
-def calculate_throughput(
-    *,
-    forward_flops: int,
-    steps: int,
-    e2e_seconds: float,
-    peak_tflops_per_device: float,
-    device_count: int,
-) -> dict[str, int | float | None]:
-    if forward_flops <= 0 or steps <= 0:
-        raise ValueError("forward FLOPs and steps must be positive")
-    if not math.isfinite(e2e_seconds) or e2e_seconds <= 0:
-        raise ValueError("E2E seconds must be finite and positive")
-    if device_count <= 0:
-        raise ValueError("device count must be positive")
-    useful_flops = int(forward_flops) * int(steps)
-    effective_tflops = useful_flops / e2e_seconds / 1.0e12
-    mfu = None
-    if peak_tflops_per_device > 0:
-        mfu = effective_tflops / (peak_tflops_per_device * device_count)
-    return {
-        "useful_flops": useful_flops,
-        "effective_tflops": effective_tflops,
-        "mfu": mfu,
-    }
-
-
-def dataset_is_finite(dataset: xr.Dataset) -> bool:
-    return bool(dataset.data_vars) and all(
-        np.isfinite(np.asarray(variable.values)).all()
-        for variable in dataset.data_vars.values()
-    )
-
-
-def validate_normalization_stats(
-    stats: Any,
-    *,
-    inputs: xr.Dataset,
-    forcings: xr.Dataset,
-    target_template: xr.Dataset,
-) -> None:
-    standard_variables = (
-        set(inputs.data_vars)
-        | set(forcings.data_vars)
-        | set(target_template.data_vars)
-    )
-    residual_variables = set(inputs.data_vars) & set(target_template.data_vars)
-    required_variables = {
-        "mean_by_level": standard_variables,
-        "stddev_by_level": standard_variables,
-        "diffs_stddev_by_level": residual_variables,
-    }
-    for name, variables in required_variables.items():
-        dataset = getattr(stats, name)
-        if not dataset.data_vars:
-            raise ValueError(f"{name} requires a non-empty variable set")
-        missing = sorted(variables - set(dataset.data_vars))
-        if missing:
-            raise ValueError(f"{name} is missing required variables: {', '.join(missing)}")
-        for variable_name in sorted(variables):
-            variable = dataset[variable_name]
-            values = np.asarray(variable.values)
-            if not np.isfinite(values).all():
-                qualifier = "positive finite" if name != "mean_by_level" else "finite"
-                raise ValueError(
-                    f"{name} variable {variable_name!r} must contain {qualifier} values"
-                )
-            if name != "mean_by_level" and np.any(values <= 0.0):
-                raise ValueError(
-                    f"{name} variable {variable_name!r} must contain positive finite values"
-                )
 
 
 def run_tensor_resident_rollout(
@@ -613,45 +230,6 @@ def run_tensor_resident_rollout(
     )
 
 
-def precision_metadata(
-    policy: InferencePrecisionPolicy,
-    measurement: RolloutMeasurement,
-    *,
-    model: torch.nn.Module,
-    device_type: str,
-    float32_math_mode: str,
-) -> dict[str, Any]:
-    parameter_dtypes = {str(parameter.dtype) for parameter in model.parameters()}
-    if len(parameter_dtypes) != 1:
-        raise RuntimeError(f"model parameters require one dtype, found {sorted(parameter_dtypes)}")
-    evidence = measurement.dtype_evidence
-    return {
-        "requested": policy.requested,
-        "effective": policy.effective,
-        "autocast": {
-            "enabled": policy.autocast_dtype is not None,
-            "device_type": device_type,
-            "dtype": str(policy.autocast_dtype) if policy.autocast_dtype is not None else None,
-        },
-        "parameter_dtype": next(iter(parameter_dtypes)),
-        "state_dtype": evidence.state,
-        "forcing_dtype": evidence.forcing,
-        "model_input_dtype": evidence.model_input,
-        "model_output_dtype": evidence.model_output,
-        "feedback_dtype": evidence.feedback,
-        "final_output_dtype": evidence.final_output,
-        "float32_math_mode": float32_math_mode,
-    }
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _select_state_dict(payload: Any) -> dict[str, torch.Tensor]:
     if (
         isinstance(payload, dict)
@@ -669,122 +247,6 @@ def _select_state_dict(payload: Any) -> dict[str, torch.Tensor]:
             ):
                 return value
     raise ValueError("checkpoint does not contain a supported model state dictionary")
-
-
-def stamp_final_prediction_time(
-    prediction: xr.Dataset,
-    *,
-    steps: int,
-    step_hours: int,
-    valid_times: xr.DataArray | None,
-) -> xr.Dataset:
-    """Label the final physical output, not the reusable one-step template."""
-    if steps <= 0 or step_hours <= 0 or prediction.sizes.get("time") != 1:
-        raise ValueError("final prediction requires one frame and a positive rollout horizon")
-    result = prediction.drop_vars(
-        [name for name in ("datetime", "valid_time", "forecast_reference_time") if name in prediction]
-    ).assign_coords(time=[np.timedelta64(steps * step_hours, "h")])
-    if valid_times is None:
-        # Missing initialization evidence must remain missing, never copied from the template.
-        return result
-    if "time" not in valid_times.dims or valid_times.sizes["time"] != steps:
-        raise ValueError("forcing valid times do not cover the rollout horizon")
-    if valid_times.dims == ("time",):
-        values = np.asarray(valid_times)[None, :]
-    elif set(valid_times.dims) == {"batch", "time"}:
-        values = np.asarray(valid_times.transpose("batch", "time"))
-    else:
-        raise ValueError("forcing valid times require time and optional batch dimensions")
-    if (values.shape[0] != prediction.sizes.get("batch")
-            or not np.issubdtype(values.dtype, np.datetime64) or np.isnat(values).any()):
-        raise ValueError("forcing valid-time batch or dtype is invalid")
-    leads = np.arange(1, steps + 1) * np.timedelta64(step_hours, "h")
-    initializations = values - leads
-    if not np.all(initializations == initializations[:, :1]):
-        raise ValueError("forcing valid times do not describe a regular autoregressive rollout")
-    return result.assign_coords(
-        datetime=(("batch", "time"), values[:, -1:]),
-        forecast_reference_time=("batch", initializations[:, 0]),
-    )
-
-
-def _stage_json(path: Path, payload: dict[str, Any]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
-    )
-    temporary = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(
-                json.dumps(payload, allow_nan=False, indent=2, sort_keys=True) + "\n"
-            )
-            handle.flush()
-            os.fsync(handle.fileno())
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        raise
-    return temporary
-
-
-def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    """Atomically publish one JSON artifact for diagnostic-tool compatibility."""
-
-    os.replace(_stage_json(path, payload), path)
-
-
-def _stage_netcdf(path: Path, dataset: xr.Dataset) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.stem}.", suffix=f".tmp{path.suffix}", dir=path.parent
-    )
-    os.close(descriptor)
-    temporary = Path(temporary_name)
-    temporary.unlink()
-    try:
-        dataset.to_netcdf(temporary)
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        raise
-    return temporary
-
-
-def _require_distinct_paths(paths: dict[str, Path]) -> None:
-    seen: dict[Path, str] = {}
-    for label, path in paths.items():
-        canonical = path.resolve()
-        if canonical in seen:
-            raise ValueError(
-                f"runner input and output paths must be distinct: {seen[canonical]} and {label}"
-            )
-        seen[canonical] = label
-
-
-def _backup_existing_outputs(paths: list[Path]) -> dict[Path, Path]:
-    backups: dict[Path, Path] = {}
-    try:
-        for path in paths:
-            if not path.exists():
-                continue
-            descriptor, backup_name = tempfile.mkstemp(
-                prefix=f".{path.name}.", suffix=".backup", dir=path.parent
-            )
-            os.close(descriptor)
-            backup = Path(backup_name)
-            backup.unlink()
-            os.replace(path, backup)
-            backups[path] = backup
-    except BaseException:
-        for original, backup in reversed(tuple(backups.items())):
-            os.replace(backup, original)
-        raise
-    return backups
-
-
-def _restore_output_backups(backups: dict[Path, Path]) -> None:
-    for original, backup in reversed(tuple(backups.items())):
-        original.unlink(missing_ok=True)
-        os.replace(backup, original)
 
 
 def build_model_for_run(
@@ -857,12 +319,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--model-execution-profile",
         dest="model_execution_profile_name",
-        choices=("baseline", "domestic-v1"),
+        choices=tuple(EXECUTION_PROFILES),
         required=True,
     )
-    parser.add_argument("--feedback-mul-2d", action="store_true", help="910C batch-one TF32 feedback view")
-    parser.add_argument("--np26-compat", action="store_true",
-                        help="Enable the NP-26 FlagGems model LayerNorm route")
+    add_route_arguments(parser)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
     parser.add_argument(
@@ -971,7 +431,12 @@ def _run(args, layernorm_route=None):
     validate_runtime_platform(args.platform, runtime.profile.name)
     if layernorm_route is not None and runtime.flagos.mode != "flaggems":
         raise ValueError("NP-26 LayerNorm routing requires FlagGems")
-    operator_sources = runtime_sources(runtime, os.environ.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"))
+    runtime_metadata = inference_source_receipt(
+        runtime, profile=os.environ.get("GRAPHCAST_INFERENCE_SOURCE_PROFILE"),
+        layernorm=args.np26_compat, feedback=args.feedback_mul_2d,
+        fused_residual=os.environ.get("GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL", "").strip().lower()
+        in {"1", "true", "yes", "on"},
+    )
     precision_policy = resolve_inference_precision(args.precision)
     float32_math_mode = configure_float32_math(
         precision_policy.fast_float32_math,
@@ -1057,12 +522,9 @@ def _run(args, layernorm_route=None):
     output_backups: dict[Path, Path] = {}
     from graphcast_compat.inference_coverage import source_fingerprint
     project_source = source_fingerprint(GRAPHCAST_ROOT)
-    runtime_metadata = {**runtime.to_metadata(), "flagos_mode": runtime.flagos.mode}
-    if args.platform == "h100":
+    if rollout_adapter(args.platform).report_cuda_device:
         runtime_metadata["device_name"] = torch.cuda.get_device_name(runtime.device)
-    runtime_metadata.update(torch_version=str(torch.__version__),
-                            operator_identity=operator_identity(runtime_metadata, operator_sources,
-                                                                layernorm=args.np26_compat, feedback=args.feedback_mul_2d))
+    runtime_metadata["torch_version"] = str(torch.__version__)
     coverage = None
     if args.coverage_dir is not None:
         from graphcast_compat.inference_coverage import InferenceCoverage
@@ -1178,7 +640,6 @@ def _run(args, layernorm_route=None):
             },
             "runtime": {
                 **runtime_metadata,
-                "registered_operator_sources": operator_sources,
                 "feedback_mul_2d": args.feedback_mul_2d,
                 "layernorm_routing": layernorm_route.metadata() if layernorm_route else None,
                 "flaggems_dispatch": dispatch_metadata,
