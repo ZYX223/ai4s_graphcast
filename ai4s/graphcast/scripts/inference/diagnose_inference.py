@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Offline project 5% prediction acceptance against the handoff NPZ baselines.
 
-The metric and two-reference policy come from checkpoint_prediction_validation/
-diagnostic_package (2026-06-10). This is prediction consistency, not weather skill.
+Use --h100-reference for platform acceptance. The qualified NPZ pair calibrates H100. This is prediction consistency, not weather skill.
 No Torch/FlagGems import, device execution, or performance timing is involved.
 """
 
@@ -148,42 +147,46 @@ def _compare(candidate: xr.Dataset, baseline: Any) -> list[dict]:
     comparisons = []
     titles = dict(zip(baseline["baseline_keys"].tolist(), baseline["baseline_titles"].tolist(), strict=True))
     for key in REFERENCE_KEYS:
-        rows = []
-        for name, label in VARIABLES.items():
-            # Load one variable, not both complete 550 MB reference volumes or a full rollout.
-            reference = np.asarray(baseline[f"{key}__{name}"], dtype=np.float64)
-            values = np.asarray(candidate[name].transpose("level", "latitude", "longitude"), dtype=np.float64)
-            if reference.shape != values.shape:
-                raise ValueError(f"baseline shape differs for {key}/{name}")
-            if not np.isfinite(reference).all():
-                raise ValueError(f"non-finite reference: {key}/{name}")
-            for index, level in enumerate(LEVELS):
-                ref, diff = reference[index], values[index] - reference[index]
-                denominator = float(np.mean(np.abs(ref)))
-                if denominator == 0:
-                    raise ValueError(f"zero reference denominator: {key}/{name}/{level}")
-                mae = float(np.mean(np.abs(diff)))
-                percent = mae / denominator * 100
-                row = {
-                    "variable": name, "label": label, "level_hpa": level,
-                    "relative_error_percent": percent, "mae": mae,
-                    "rmse": float(np.sqrt(np.mean(diff * diff))),
-                    "max_abs": float(np.max(np.abs(diff))), "bias": float(np.mean(diff)),
-                    "reference_mean_abs": denominator,
-                }
-                if not all(np.isfinite(v) for v in row.values() if isinstance(v, float)):
-                    raise ValueError(f"non-finite diagnostic arithmetic: {key}/{name}/{level}")
-                rows.append(row)
-        overall = float(np.mean([row["relative_error_percent"] for row in rows]))
-        z500 = next(row for row in rows if row["variable"] == "geopotential" and row["level_hpa"] == 500)
-        comparisons.append({
-            "reference": key, "title": titles[key], "overall_mean_percent": overall,
-            "z500_percent": z500["relative_error_percent"],
-            "z500_mae_m": z500["mae"] / 9.80665, "z500_rmse_m": z500["rmse"] / 9.80665,
-            "metrics_within_limits": overall < THRESHOLD_PERCENT and z500["relative_error_percent"] < THRESHOLD_PERCENT,
-            "worst_layer": max(rows, key=lambda row: row["relative_error_percent"]), "layers": rows,
-        })
+        comparisons.append(_compare_fields(candidate, key, titles[key], lambda name: baseline[f"{key}__{name}"]))
     return comparisons
+
+
+def _compare_fields(candidate, key, title, reference_field):
+    rows = []
+    for name, label in VARIABLES.items():
+        # Load one variable, not both complete 550 MB reference volumes or a full rollout.
+        reference = np.asarray(reference_field(name), dtype=np.float64)
+        values = np.asarray(candidate[name].transpose("level", "latitude", "longitude"), dtype=np.float64)
+        if reference.shape != values.shape:
+            raise ValueError(f"baseline shape differs for {key}/{name}")
+        if not np.isfinite(reference).all():
+            raise ValueError(f"non-finite reference: {key}/{name}")
+        for index, level in enumerate(LEVELS):
+            ref, diff = reference[index], values[index] - reference[index]
+            denominator = float(np.mean(np.abs(ref)))
+            if denominator == 0:
+                raise ValueError(f"zero reference denominator: {key}/{name}/{level}")
+            mae = float(np.mean(np.abs(diff)))
+            percent = mae / denominator * 100
+            row = {
+                "variable": name, "label": label, "level_hpa": level,
+                "relative_error_percent": percent, "mae": mae,
+                "rmse": float(np.sqrt(np.mean(diff * diff))),
+                "max_abs": float(np.max(np.abs(diff))), "bias": float(np.mean(diff)),
+                "reference_mean_abs": denominator,
+            }
+            if not all(np.isfinite(v) for v in row.values() if isinstance(v, float)):
+                raise ValueError(f"non-finite diagnostic arithmetic: {key}/{name}/{level}")
+            rows.append(row)
+    overall = float(np.mean([row["relative_error_percent"] for row in rows]))
+    z500 = next(row for row in rows if row["variable"] == "geopotential" and row["level_hpa"] == 500)
+    return {
+        "reference": key, "title": title, "overall_mean_percent": overall,
+        "z500_percent": z500["relative_error_percent"],
+        "z500_mae_m": z500["mae"] / 9.80665, "z500_rmse_m": z500["rmse"] / 9.80665,
+        "metrics_within_limits": overall < THRESHOLD_PERCENT and z500["relative_error_percent"] < THRESHOLD_PERCENT,
+        "worst_layer": max(rows, key=lambda row: row["relative_error_percent"]), "layers": rows,
+    }
 
 
 def _open_prediction_dataset(path: Path) -> xr.Dataset:
@@ -277,25 +280,93 @@ def diagnose_run(run_dir: Path, baseline_path: Path, metadata: dict) -> dict:
     return result
 
 
+def diagnose_h100_run(run_dir, frozen_path, frozen, frozen_digest):
+    from scripts.inference.summarize_retest import run_contract
+
+    report_path = run_dir / "report.json"
+    report_digest = sha256(report_path)
+    report = json.loads(report_path.read_text())
+    contract, _ = run_contract(report)
+    _check_digest(contract["source_sha256"], frozen["contract"]["source_sha256"], "model source")
+    candidate_path = run_dir / "prediction.nc"
+    prediction_digest = report["artifacts"]["prediction"]["sha256"]
+    _check_digest(sha256(candidate_path), prediction_digest, "candidate prediction")
+    comparisons = []
+    with _open_prediction_dataset(candidate_path) as ds:
+        by_report = {r["report_sha256"]: r for r in frozen["accuracy"]}
+        for index, report_hash in enumerate(frozen["report_hashes"], 1):
+            row = by_report[report_hash]
+            directory = frozen_path.parent / f"r{index}"
+            ref_report_path = directory / "report.json"
+            _check_digest(sha256(ref_report_path), row["report_sha256"], "H100 report")
+            ref_report = json.loads(ref_report_path.read_text())
+            ref_path = directory / "prediction.nc"
+            ref_digest = ref_report["artifacts"]["prediction"]["sha256"]
+            _check_digest(sha256(ref_path), ref_digest, "H100 prediction")
+            with _open_prediction_dataset(ref_path) as reference:
+                canonical = _canonical_forecast(reference)
+                _validate_forecast_layout(canonical, label="H100")
+                _validate_time_semantics(canonical, label="H100")
+                if canonical.level.values.tolist() != LEVELS:
+                    raise ValueError("H100 reference requires the 13 project levels")
+                grid = dict(lead_hour=240, level=canonical.level, lat=canonical.latitude, lon=canonical.longitude)
+                case = dict(lead_hours=240, initialization_time=np.asarray(_initialization_times(canonical))[0],
+                            units={name: canonical[name].attrs.get("units") for name in VARIABLES})
+                frame = _select_prediction(reference, grid, case, True, 240)
+                candidate = _select_prediction(ds, grid, case, True, 240)
+                comparison = _compare_fields(candidate, row["execution_id"], f"H100 TF32 r{index}",
+                                             lambda name: frame[name].transpose("level", "latitude", "longitude"))
+                comparisons.append(dict(comparison, prediction_sha256=ref_digest))
+            _check_digest(sha256(ref_path), ref_digest, "H100 prediction")
+    _check_digest(sha256(candidate_path), prediction_digest, "candidate prediction")
+    _check_digest(sha256(report_path), report_digest, "candidate report")
+    passed = all(row["metrics_within_limits"] for row in comparisons)
+    return dict(run_dir=str(run_dir.resolve()), status="passed" if passed else "failed",
+                acceptance_passed=passed, provenance_verified=True, reference_qualified=True,
+                inputs=dict(run_report_sha256=report_digest, prediction_sha256=prediction_digest,
+                            baseline_sha256=frozen_digest), comparisons=comparisons)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, action="append", required=True)
-    parser.add_argument("--baseline", type=Path, required=True)
-    parser.add_argument("--baseline-metadata", type=Path, required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--baseline", type=Path, help="FP32 NPZ for H100 qualification or historical diagnostics")
+    group.add_argument("--h100-reference", type=Path, help="Frozen H100 TF32 manifest for platform acceptance")
+    parser.add_argument("--baseline-metadata", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        metadata_digest = sha256(args.baseline_metadata)
-        metadata = json.loads(args.baseline_metadata.read_text())
-        baseline_digest = sha256(args.baseline)
+        if args.h100_reference:
+            from scripts.inference.summarize_retest import measured_h100
+            if args.baseline_metadata:
+                raise ValueError("--baseline-metadata belongs with --baseline")
+            baseline_path = args.h100_reference
+            baseline_digest = sha256(baseline_path)
+            frozen = measured_h100(baseline_path.parent)
+            if json.loads(baseline_path.read_text()) != frozen:
+                raise ValueError("H100 reference differs from its calibration evidence")
+            baseline_info = {"path": str(baseline_path.resolve()), "sha256": baseline_digest}
+        else:
+            if not args.baseline_metadata:
+                raise ValueError("--baseline requires --baseline-metadata")
+            baseline_path = args.baseline
+            metadata_digest = sha256(args.baseline_metadata)
+            metadata = json.loads(args.baseline_metadata.read_text())
+            baseline_digest = sha256(baseline_path)
+            baseline_info = {"path": str(baseline_path.resolve()), "sha256": baseline_digest,
+                             "metadata_sha256": metadata_digest, "metadata": metadata}
         args.output_dir.mkdir(parents=True, exist_ok=False)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"diagnostic input/output error: {error}", file=sys.stderr)
         return 2
     runs = []
     for run_dir in args.run_dir:
         try:
-            result = diagnose_run(run_dir, args.baseline, metadata)
+            if args.h100_reference:
+                result = diagnose_h100_run(run_dir, baseline_path, frozen, baseline_digest)
+            else:
+                result = diagnose_run(run_dir, baseline_path, metadata)
         except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
             result = {"run_dir": str(run_dir.resolve()), "status": "invalid_inputs",
                       "acceptance_passed": False, "error": str(error), "comparisons": []}
@@ -321,18 +392,18 @@ def main(argv: list[str] | None = None) -> int:
             for comparison in result["comparisons"]:
                 for row in comparison["layers"]:
                     writer.writerow({"run_dir": result["run_dir"], "reference": comparison["reference"], **row})
-    if sha256(args.baseline_metadata) != metadata_digest or sha256(args.baseline) != baseline_digest:
+    if (sha256(baseline_path) != baseline_digest or
+            (args.baseline_metadata and sha256(args.baseline_metadata) != metadata_digest)):
         print("baseline evidence changed during campaign; no terminal summary published", file=sys.stderr)
         return 2
     summary = {
-        "schema": "graphcast.fixed_baseline_diagnostics.v1",
+        "schema": "graphcast.h100_tf32_diagnostics.v1" if args.h100_reference else "graphcast.fixed_baseline_diagnostics.v1",
         "methodology": {"threshold_percent": THRESHOLD_PERCENT, "comparison": "strict_less_than",
                         "metric": "mean(abs(candidate-reference))/mean(abs(reference))*100",
                         "aggregation": "equal_mean_of_78_variable_level_percentages",
-                        "gates": "overall_and_z500_against_both_references", "spatial_weight": "uniform",
+                        "gates": ("overall_and_z500_for_each_h100_run" if args.h100_reference else "overall_and_z500_against_both_references"), "spatial_weight": "uniform",
                         "weather_skill": "not_evaluated", "affects_e2e_timing": False},
-        "baseline": {"path": str(args.baseline.resolve()), "sha256": baseline_digest,
-                     "metadata_sha256": metadata_digest, "metadata": metadata},
+        "baseline": baseline_info,
         "implementation_sha256": sha256(Path(__file__)),
         "details_sha256": sha256(details), "runs": runs,
     }

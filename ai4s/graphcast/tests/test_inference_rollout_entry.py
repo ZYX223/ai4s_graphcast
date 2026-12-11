@@ -45,7 +45,7 @@ def test_public_rollout(tmp_path, model, worker, backend):
     plan = json.loads(proc.stdout)
     cmd = plan["launch_command"]
     assert cmd[1].endswith("/run_operational_40step_inference.py")
-    for flag, value in [("--platform", worker), ("--steps", "40"), ("--warmup-calls", "3"),
+    for flag, value in [("--platform", worker), ("--steps", "40"), ("--step-hours", "6"), ("--warmup-calls", "3"),
                         ("--precision", "tf32"), ("--rollout-forcings", str(tmp_path / "future.nc"))]:
         assert cmd[cmd.index(flag) + 1] == value
     assert plan["requested_backend"] == backend
@@ -67,7 +67,7 @@ def test_public_rollout(tmp_path, model, worker, backend):
         }
         assert ops == PTG_CORE + helpers[worker]
     if ops:
-        assert Path(selection["operator_config"]) == ROOT / "configs/flaggems/inference/graphcast_rollout.yaml"
+        assert Path(selection["operator_config"]).samefile(ROOT / "configs/operators/policies/inference/graphcast_rollout.yaml")
         assert selection["required_observed_operators"] == PTG_CORE + ["mul"]
         assert selection.get("historical_observed_operators", []) == (PTG_ROLLOUT if worker == "810e" else [])
         sources = selection["operator_sources"]
@@ -125,12 +125,21 @@ def test_rollout_errors_and_override(tmp_path):
     assert selected["operator_sources"]["mm"]["status"] == "resolve_at_runtime"
 
 
-def test_ptg_fp32_keeps_addmm_exclusion(tmp_path):
-    proc = launch(tmp_path, "810e", "--precision", "fp32")
+@pytest.mark.parametrize("model", ["h100", "c550", "bw1101", "810e", "s5000", "910c"])
+def test_explicit_fp32_rollout_uses_its_own_reference_selection(tmp_path, model):
+    proc = launch(tmp_path, model, "--precision", "fp32")
     assert proc.returncode == 0, proc.stderr
     plan = json.loads(proc.stdout)
-    assert "addmm" not in plan["platform_selection"]["requested_operators"]
-    assert "--np26-compat" not in plan["launch_command"]
+    cmd = plan["launch_command"]
+    assert cmd[cmd.index("--precision") + 1] == plan["requested_precision"] == "fp32"
+    assert "--peak-tflops-per-device" not in cmd
+    assert "historical_operator_reference" not in plan
+    release = plan["operator_release"]
+    lock = json.loads((ROOT / release["reference_lock"]).read_text())
+    assert release["selection_sha256"] == lock["selections"]["rollout/fp32"]
+    if model == "810e":
+        assert "addmm" not in plan["platform_selection"]["requested_operators"]
+        assert "--np26-compat" not in cmd
 
 
 def test_ptg_seven_operator_control_keeps_same_worker_and_inputs(tmp_path):

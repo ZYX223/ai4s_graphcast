@@ -6,7 +6,7 @@ import re
 import sys
 
 from platforms.common import (
-    BACKEND_FAMILIES, CATALOG, MODEL_NAMES, PLATFORMS, ROLLOUT_BACKENDS, canonical_model,
+    BACKEND_FAMILIES, CATALOG, MODEL_NAMES, PLATFORMS, RECIPES, ROLLOUT_BACKENDS, canonical_model,
 )
 from platforms.rollout import COMPARISON_CONFIGS
 
@@ -41,58 +41,51 @@ def resolve_hardware(*selectors):
     return platform, model
 
 
-def task_settings(task, platform=None):
-    """Overlay only this task's platform settings on its common defaults."""
-    row = CATALOG["platforms"].get(platform, {})
-    return {**CATALOG[task], **row.get(task, {})}
+def model_recipe(task, model):
+    """Resolve the exact model's default; family-only launches use the shared recipe."""
+    name = CATALOG["models"][model][{"training": "train", "inference": "infer"}[task]] if model else "standard"
+    recipe = RECIPES[task].get(name)
+    if recipe is None or recipe.get("model", model) != model:
+        raise ValueError(f"{model} has an invalid default {task} recipe: {name}")
+    return name
+
+
+def task_settings(task, platform=None, *, model=None):
+    recipe = RECIPES[task][model_recipe(task, model)]
+    return {**recipe, **recipe.get("platforms", {}).get(platform, {})}
 
 
 def platform_for_backend(vendor):
     return BACKEND_FAMILIES.get(vendor.strip().lower())
 
 
-def default_operator_config(task, platform=None, *, model=None, mode=None):
-    common = task_settings(task, platform)["operator_config"]
-    if task == "inference" and model:
-        spec = CATALOG["models"][model]
-        if mode == "rollout" and operator_backend(model) == "flaggems":
-            common = task_settings(task, platform)["rollout_operator_config"]
-        return ROOT / spec.get("inference_operator_configs", {}).get(mode, common)
-    return ROOT / common
+def default_operator_config(task, platform=None, *, model=None, mode=None, precision=None):
+    operators = task_settings(task, platform, model=model if task == "inference" else None)["operators"]
+    if task == "inference" and mode == "rollout" and model and operator_backend(model) == "flaggems":
+        if precision in (None, "tf32"):
+            return ROOT / operators["rollout_tf32_list"]
+    return ROOT / operators.get("by_mode", {}).get(mode, operators["list"])
 
 
-def training_recipes():
-    recipes = {}
-    for platform in CATALOG["platforms"]:
-        for name, recipe in task_settings("training", platform).get("recipes", {}).items():
-            if name in recipes:
-                raise ValueError(f"duplicate training recipe: {name}")
-            recipes[name] = recipe
-    return recipes
+def training_recipes(platform=None):
+    return {name: recipe for name, recipe in RECIPES["training"].items()
+            if name != "standard" and (platform is None or
+                CATALOG["models"][recipe["model"]]["platform"] == platform)}
 
 
 def training_recipe_for_mode(model, mode):
-    spec = CATALOG["models"].get(model, {})
-    name = spec.get("default_training_recipe")
-    if not name:
+    name = model_recipe("training", model)
+    if name == "standard":
         return None
-    recipes = task_settings("training", spec["platform"]).get("recipes", {})
-    if name not in recipes or recipes[name].get("model", family_model(spec["platform"])) != model:
-        raise ValueError(f"{model} has an invalid default training recipe: {name}")
-    modes = recipes[name]["modes"]
+    modes = RECIPES["training"][name]["modes"]
     if mode not in modes:
         raise ValueError(f"{model} has no default recipe for {mode}; configured: {', '.join(modes)}")
     return name
 
 
 def training_cli_modes():
-    modes = {}
-    for platform in CATALOG["platforms"]:
-        settings = task_settings("training", platform)
-        modes.update(settings["modes"])
-        for recipe in settings.get("recipes", {}).values():
-            modes.update(recipe["modes"])
-    return tuple(mode for mode in modes if mode != "resume")  # selected by --resume-checkpoint
+    return tuple(dict.fromkeys(mode for recipe in RECIPES["training"].values()
+                               for mode in recipe["modes"] if mode != "resume"))
 
 
 def automatic_training_policy(platform):
@@ -136,10 +129,11 @@ def operator_selection_from_file(path, vendor, *, expected_sha256=None):
     if expected_sha256 is not None and hashlib.sha256(content).hexdigest() != expected_sha256:
         raise ValueError(f"operator config SHA256 mismatch: {path}")
     text = content.decode("utf-8")
-    if path.resolve() in (default_operator_config("training"), default_operator_config("inference"),
-                ROOT / "configs/flaggems/training/graphcast_training_full.yaml",
-                ROOT / CATALOG["inference"]["rollout_operator_config"],
-                *COMPARISON_CONFIGS):
+    bundled = (default_operator_config("training"), default_operator_config("inference"),
+               ROOT / "configs/operators/policies/training/graphcast_training_full.yaml",
+               ROOT / RECIPES["inference"]["standard"]["operators"]["rollout_tf32_list"],
+               *COMPARISON_CONFIGS)
+    if path.resolve() in {item.resolve() for item in bundled}:
         data = _bundled_lists(text)
     else:
         try:
@@ -169,14 +163,16 @@ def platform_selection(task, plan, *, selected_platform):
         vendor = PLATFORMS[platform].vendor
     profile = plan.get("training_profile", {})
     policy = plan.get("operator_policy", {})
-    settings = task_settings(task, platform)
-    available = settings.get("recipes", {}) if task == "training" else {}
-    recipe = available.get(profile.get("name"), {})
     backend = plan["requested_backend"].strip().lower()
-    model = plan.get("hardware_model") or recipe.get("model", family_model(selected_platform))
-    result = dict(platform=platform, model=model,
-                  recipe=profile.get("name"), available_recipes=list(available),
-                  supported_modes=list(recipe.get("modes", settings["modes"])),
+    model = plan.get("hardware_model") or family_model(selected_platform)
+    name = (profile.get("name", "standard") if task == "training"
+            else model_recipe(task, plan.get("hardware_model")))
+    settings = task_settings(task, platform, model=plan.get("hardware_model") if task == "inference" else None)
+    available = training_recipes(platform) if task == "training" else RECIPES[task]
+    recipe = available[name] if profile else settings
+    result = dict(platform=platform, model=model, mode=plan["mode"], recipe=name,
+                  available_recipes=list(available), supported_modes=list(recipe["modes"]),
+                  workload=recipe["workload"], policy_file=settings["operator_policy"] if policy else recipe["policy"],
                   adapters=profile.get("adapters", policy.get("adapters", [])),
                   operator_policy=backend, operator_config=None, requested_operators=[],
                   hardware_verified=False, actual_coverage="unverified")
@@ -216,11 +212,9 @@ def platform_selection(task, plan, *, selected_platform):
             path = ROOT / path
         path = path.resolve()
         result["operator_config"] = str(path)
-        default_mode = plan.get("mode")
-        if task == "inference" and default_mode == "rollout" and plan.get("requested_precision") != "tf32":
-            default_mode = None
         if (not policy and not plan.get("operator_config_overridden")
-                and path == default_operator_config(task, platform, model=plan.get("hardware_model"), mode=default_mode)):
+                and path == default_operator_config(task, platform, model=plan.get("hardware_model"), mode=plan.get("mode"),
+                                                    precision=plan.get("requested_precision"))):
             result["operator_policy"] = task + "-default"
         known_vendor = vendor if platform or vendor == "cpu" else None
         selection = operator_selection_from_file(path, known_vendor)

@@ -2,7 +2,7 @@
 
 Start with the [public commands](../README.md). For the independent C550
 training check, see [the reproduction guide](c550_reproduction/README.md).
-For BW1101 and 910C V16 see [public worker preparation](../configs/flaggems/locks/README.md#public-training-workers).
+For BW1101 and 910C V16 see [public worker preparation](../configs/operators/locks/README.md#public-training-workers).
 
 ## FlagGems Runtime Preparation
 
@@ -18,7 +18,7 @@ or overwrite existing trees. Use a fresh directory for a different version.
 - Inference reconstructs the model's portable tree from fixed Git objects,
   including helpers, exports and tuning. All standard modes share that tree.
   The public preview lists the official and Fork layers in `operator_release.public_sources`.
-- Both commands check the bundled [reference locks](../configs/flaggems/locks/README.md).
+- Both commands check the bundled [reference locks](../configs/operators/locks/README.md).
   Use `--offline --cache-root DIR` with cached objects. Online preparation
   takes the locked operator files from flagos-ai/FlagGems and the public ZYX223/FlagGems Fork.
   Keep older exported locks with the checkout and mode that generated them.

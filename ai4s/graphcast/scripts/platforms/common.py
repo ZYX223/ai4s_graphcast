@@ -12,7 +12,13 @@ class Hardware(NamedTuple):
     allocator: str
 
 
-CATALOG = json.loads((Path(__file__).resolve().parents[2] / "configs/platforms.json").read_text())
+CONFIGS = Path(__file__).resolve().parents[2] / "configs"
+CATALOG = json.loads((CONFIGS / "platforms.json").read_text())
+RECIPES = CATALOG["recipes"]
+# The two tasks share field names but can select different operator implementations.
+for task, recipes in RECIPES.items():
+    shared = recipes["standard"]
+    shared["operators"] = json.loads((CONFIGS.parent / shared["policy"]).read_text())[task]
 PLATFORMS = {name: Hardware(**row["hardware"]) for name, row in CATALOG["platforms"].items()}
 DEFAULT_FAMILY = CATALOG["default_family"]
 

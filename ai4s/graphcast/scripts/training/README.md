@@ -18,7 +18,7 @@ inference FlagGems YAML 保持原样。来源和适配见
 
 参数、激活和 loss 保持 FP32；公开入口默认请求 TF32/HF32，使用现有 backend
 设置 CUDA、NPU 和 MUSA 的实际开关。`--tensor-core disabled` 请求 strict FP32。
-六个平台默认单卡 MP1/DP1。默认全局 batch 2、micro batch 1，共更新 38 步（6 次 R1 预热、10 次 R1、R2 至 R12 各 2 次）。H100 与 810E 单卡使用相同的[课程参数和输入校验值](../../configs/training/single_device_formal38.json)。首次训练使用原初始权重、ERA5 训练清单及统计量，恢复时使用训练检查点。
+六个平台默认单卡 MP1/DP1。默认全局 batch 2、micro batch 1，共更新 38 步（6 次 R1 预热、10 次 R1、R2 至 R12 各 2 次）。H100 与 810E 单卡使用相同的[课程参数和输入校验值](../../configs/workloads/training/single_device_formal38.json)。首次训练使用原初始权重、ERA5 训练清单及统计量，恢复时使用训练检查点。
 `--backend native` 使用所选平台的厂商 PyTorch 算子（例如 C550 的原生算子），
 `--backend flaggems` 使用选定的 FlagGems 实现，算子后端与设备数量独立。
 机器型号为 `c550` 时按模式自动选用 c03e，手动对照也可指定 `--recipe c550-c03e`；
@@ -44,9 +44,9 @@ dry-run 新增 `global_micro_batch_size/gradient_accumulation_steps`，保留
 
 从模型目录运行 `bash scripts/train.sh`。[平台索引](../../configs/platforms.json)列出六个平台、各自可选的命名配方和自动算子策略。加上 `--dry-run | jq '.platform_selection'` 可查看本次选择的型号、模式、请求的注册名和适配器。
 
-S5000 的 dual80-ln 使用[已验收的 52 项清单](../../configs/flaggems/training/s5000_dual80_ln_training.yaml)。C550、BW1101、S5000 的 0e8 对照和 910C 的默认配方引用[训练算子清单](../../configs/flaggems/training/graphcast_training_full.yaml)。注册名在 YAML 中维护，各配方的 JSON 锁定 YAML 和平台实现。910C 的 `copy_` 通过局部适配器接入，启动时从全局注册项中移除。固定配方拒绝与该版本冲突的手动名单。通用配方可用 `--flaggems-ops` 或 `--flaggems-config` 做临时对照。
+S5000 的 dual80-ln 使用[已验收的 52 项清单](../../configs/operators/policies/training/s5000_dual80_ln_training.yaml)。C550、BW1101、S5000 的 0e8 对照和 910C 的默认配方引用[训练算子清单](../../configs/operators/policies/training/graphcast_training_full.yaml)。注册名在 YAML 中维护，各配方的 JSON 锁定 YAML 和平台实现。910C 的 `copy_` 通过局部适配器接入，启动时从全局注册项中移除。固定配方拒绝与该版本冲突的手动名单。通用配方可用 `--flaggems-ops` 或 `--flaggems-config` 做临时对照。
 
-普通 FlagGems 单卡 TF32 训练会查[平台算子配置](../../configs/flaggems/training/training_platform_operators.json)，其余组合沿用[原训练清单](../../configs/flaggems/training/graphcast_training.yaml)。810E 的 `scoped_operators.ptg_clip` 另列梯度裁剪的六类算子，按实际输入条件触发。Native 直接使用厂商 PyTorch。
+普通 FlagGems 单卡 TF32 训练会查[平台算子配置](../../configs/operators/policies/training/training_platform_operators.json)，其余组合沿用[原训练清单](../../configs/operators/policies/training/graphcast_training.yaml)。810E 的 `scoped_operators.ptg_clip` 另列梯度裁剪的六类算子，按实际输入条件触发。Native 直接使用厂商 PyTorch。
 
 日常训练命令只写型号和模式。平台索引分别登记各模式当前启用的配方；预览保留具体实现名和源码校验值，便于复现。C550 的工作进程适配在 [c550.py](c550.py)，810E 在 [ppu_810e.py](ppu_810e.py)。共用训练引擎负责课程、梯度累积、优化器更新与检查点格式。
 
@@ -56,7 +56,7 @@ S5000 的 dual80-ln 使用[已验收的 52 项清单](../../configs/flaggems/tra
 
 | 平台 | 训练启动选项 | 实际选择 |
 |---|---|---|
-| 平头哥 810E | `--platform 810e` | 38 步单卡 TF32，自动加载[完整注册清单](../../configs/flaggems/training/graphcast_training_full.yaml)、六类梯度裁剪算子和模型 LayerNorm 适配器 |
+| 平头哥 810E | `--platform 810e` | 38 步单卡 TF32，自动加载[完整注册清单](../../configs/operators/policies/training/graphcast_training_full.yaml)、六类梯度裁剪算子和模型 LayerNorm 适配器 |
 | 沐曦 C550 | `--platform c550` | train、resume、short8 自动选 c03e 的算子源码、梯度裁剪和 LayerNorm |
 | 海光 BW1101 | `--platform bw1101` | train、short8、coverage 默认选 `bw1101-native-dw`，普通 MM 写回并对两组反向 dW 使用海光原生 MM |
 | 摩尔线程 S5000 | `--platform s5000` | `s5000-dual80-ln`，从初始权重开始，MUSA TF32，52 项请求、混合矩阵路由和模型 LayerNorm 适配 |
@@ -86,7 +86,7 @@ bash scripts/train.sh --settings machine.json --platform 810e --output-dir runs/
 | S5000 | `s5000-dual80-ln` | `s5000-0e8` 可显式选择作固定块宽 MM 对照 |
 | 910C | `910c-source-mm` | `910c-v16-hybrid-mm` 另锁定模型及原生混合路由 |
 
-以 C550 为例，先准备源码，再核对预览中的 `operator_release.reference_status` 为 `verified`。入口自动使用[仓库参考锁](../../configs/flaggems/locks/README.md)。换机器时使用同一版 GraphCast 和本机路径。做独立版本对照时仍可用 `--write-operator-lock` 导出，再用 `--operator-lock` 回放。
+以 C550 为例，先准备源码，再核对预览中的 `operator_release.reference_status` 为 `verified`。入口自动使用[仓库参考锁](../../configs/operators/locks/README.md)。换机器时使用同一版 GraphCast 和本机路径。做独立版本对照时仍可用 `--write-operator-lock` 导出，再用 `--operator-lock` 回放。
 
 ```bash
 bash scripts/prepare.sh train --platform c550 --flaggems-source-root runtimes/c550
@@ -100,7 +100,7 @@ python3 tools/prepare_flaggems_runtime.py --training-profile bw1101-native-dw --
 python3 tools/prepare_flaggems_runtime.py --training-diagnostics bw1101-native-dw --destination runtimes/bw-workers
 ```
 
-清单保存在 [训练源码索引](../../configs/flaggems/sources/training_sources.json)、[S5000 默认配置](../../configs/flaggems/training/s5000_dual80_ln.json)和 [910C 默认配置](../../configs/flaggems/training/910c_source_mm.json)。同一份上游文件可以在多个平台复用。更新算子时登记新的固定提交和完整运行时清单，使用新目录重建后再更新相应平台配方。运行期覆盖率需由前向、反向及优化器的设备记录计算。
+清单保存在 [训练源码索引](../../configs/operators/provenance/training_sources.json)、[S5000 默认 Matrix90 配置](../../configs/operators/policies/training/s5000_matrix90.json)和 [910C 默认配置](../../configs/operators/policies/training/910c_source_mm.json)。同一份上游文件可以在多个平台复用。更新算子时登记新的固定提交和完整运行时清单，使用新目录重建后再更新相应平台配方。运行期覆盖率需由前向、反向及优化器的设备记录计算。
 
 ### S5000 和 910C 的正式训练配方
 
@@ -111,9 +111,9 @@ bash scripts/train.sh --platform s5000 --dry-run
 bash scripts/train.sh --platform 910c --dry-run
 ```
 
-两端共用[单卡 38 步课程](../../configs/training/single_device_formal38.json)。`platform_selection` 展示全局名单和适配器，`training_profile` 展示源码清单、实际需要导入的 MM/LN 文件校验值和缓存来源。S5000 默认选 Matrix90。旧版可显式选 `--recipe s5000-dual80-ln` 或 `--recipe s5000-0e8`。910C 默认复现 108 的 formal38 round1 `source-mm`。
+两端共用[单卡 38 步课程](../../configs/workloads/training/single_device_formal38.json)。`platform_selection` 展示全局名单和适配器，`training_profile` 展示源码清单、实际需要导入的 MM/LN 文件校验值和缓存来源。S5000 默认选 Matrix90。旧版可显式选 `--recipe s5000-dual80-ln` 或 `--recipe s5000-0e8`。910C 默认复现 108 的 formal38 round1 `source-mm`。
 
-训练预览的 `operator_release.public_sources` 给出官方基线、各例外文件及 Fork 完整提交。[S5000 配方](../../configs/training/s5000_matrix90.json)绑定已测矩阵路由及固定图索引复用；[910C 配方](../../configs/flaggems/training/910c_source_mm.json)保留原训练来源记录。分平台的实际取件清单见[版本映射](../../configs/flaggems/sources/reproduction.json)。
+训练预览的 `operator_release.public_sources` 给出官方基线、各例外文件及 Fork 完整提交。[S5000 配方](../../configs/workloads/training/s5000_matrix90.json)绑定已测矩阵路由及固定图索引复用；[910C 配方](../../configs/operators/policies/training/910c_source_mm.json)保留原训练来源记录。分平台的实际取件清单见[版本映射](../../configs/operators/sources.json)。
 
 ```bash
 python tools/prepare_flaggems_runtime.py --training-profile s5000-matrix90 \
@@ -165,9 +165,9 @@ python3 scripts/training/ascend_v16_coverage.py /runs/v16-coverage \
 
 | 文件 | 职责 |
 |---|---|
-| `configs/training/c550_c03e.json` | MP1/DP1、B2/micro1、seed27、6/10/22课程、分块、驻留与checkpoint策略 |
-| `configs/flaggems/training/c550_c03e.json` | 固定 flagos-common 提交、完整源码清单、八个覆盖文件、算子 YAML 的路径与 SHA256，以及梯度裁剪依赖 |
-| [graphcast_training_full.yaml](../../configs/flaggems/training/graphcast_training_full.yaml) | 维护完整训练清单的 36 个注册名及其顺序。入口按配方生成 worker 使用的逗号分隔名单 |
+| `configs/workloads/training/c550_c03e.json` | MP1/DP1、B2/micro1、seed27、6/10/22课程、分块、驻留与checkpoint策略 |
+| `configs/operators/policies/training/c550_c03e.json` | 原验收版本的来源、算子 YAML 及 SHA256、梯度裁剪依赖。换机取件使用[公开源码版本锁](../../configs/operators/sources.json) |
+| [graphcast_training_full.yaml](../../configs/operators/policies/training/graphcast_training_full.yaml) | 维护完整训练清单的 36 个注册名及其顺序。入口按配方生成 worker 使用的逗号分隔名单 |
 | [training_profile.py](training_profile.py) | 公共配方解析、参数和算子名单校验 |
 | [c550.py](c550.py) | C550 的启动参数、缓存目录、输入与源码预检、梯度裁剪和恢复适配 |
 | `src/graphcast_compat/training_clip_routing.py` | 与原验收 ClipRouting 字节相同的作用域适配；没有修改算子数学 |
@@ -458,8 +458,7 @@ python scripts/training/diagnose_training_loss.py /runs/flaggems \
 同名 `.start.json`。旧 start/update JSONL 和显式 metadata CSV 仍可读。
 独立 reader 仅需 Python 标准库。必须提供完整区间，不能只比较历史交集；
 每 update 的有放回 global/local 样本顺序、权重和时间来源必须一致。
-使用 `sum(abs(candidate-reference))/sum(abs(reference))*100`，默认包含 5%
-边界；只在该边界容许最多 8 个 binary64 ULP（约 7.1e-15 个百分点）舍入差。
+正式对照取 `--start-step 1 --end-step 38`。参考使用已冻结的 H100 Native TF32 原始 segment 和起始清单，脚本校验两者 SHA-256。逐步计算 `100*abs(candidate-H100)/abs(H100)`，38 步等权平均 ≤5% 通过。两端同为零计 0%，参考为零而候选非零则该步差为无穷大。P95 取最近秩，同时列出最大值、步号和超限步数。较短区间只作诊断。
 例如 reference `[2,4]`、candidate `[2.1,4.2]` 为 5% 通过，`[2.2,4.4]`
 为 10% 失败。退出码 0=合格，1=合格配方但 loss 超阈值，2=不可比/证据缺失/
 无效输入。Native reference 必须有禁用替换的实际 runtime 证据。

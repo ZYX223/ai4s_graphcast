@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from graphcast_operator_guard import verify_loaded_modules
+from platforms.common import RECIPES
 from training_source_catalog import pinned_runtime, training_manifest
 
 LOCK_FORMAT = "graphcast.operator-lock.v1"
@@ -63,7 +64,8 @@ def release_selection(task, plan, selection):
     if backend == "native":
         source = {"kind": "native"}
     identity = dict(task=task, mode=plan["mode"], model=selection["model"], platform=selection["platform"],
-                    backend=backend, recipe=selection["recipe"], precision=plan.get("requested_precision"),
+                    # Lock format v1 recorded the shared recipe as null.
+                    backend=backend, recipe=None if selection["recipe"] == "standard" else selection["recipe"], precision=plan.get("requested_precision"),
                     variant=env.get("GRAPHCAST_FLAGGEMS_VARIANT") if backend == "flaggems" else None,
                     operators=selection["requested_operators"], adapters=selection.get("adapters", []),
                     scoped=selection.get("scoped_operators", {}), runtime_policy=plan.get("operator_policy_sha256"))
@@ -103,13 +105,15 @@ def integration_digest(task):
     entry = {"training": "train.sh", "inference": "infer.sh"}[task]
     scripts = ROOT / "scripts"
     paths = {scripts / name for name in (entry, "launch_settings.py", "platform_catalog.py", "operator_release.py")}
-    paths.add(ROOT / "configs/platforms.json")
-    paths.add(ROOT / "configs/flaggems/sources/reproduction.json")
-    paths.update((ROOT / "configs/flaggems/sources").glob(task + "_*.json"))
+    paths.update((ROOT / "configs/platforms.json", ROOT / "configs/operators/policies/standard.json"))
+    paths.add(ROOT / "configs/operators/sources.json")
+    paths.update((ROOT / "configs/operators/provenance").glob(task + "_*.json"))
+    for recipe in RECIPES[task].values():
+        paths.update(ROOT / recipe[key] for key in ("workload", "policy", "rollout_policy") if key in recipe)
     paths.update(scripts.glob("training_source_catalog.py"))
     if task == "inference":
         # The 810E inference tree is assembled from a training source recipe.
-        paths.update((ROOT / "configs/flaggems/sources").glob("training_sources.json"))
+        paths.update((ROOT / "configs/operators/provenance").glob("training_sources.json"))
     paths.update((ROOT / "tools").glob("prepare_operator_sources.py"))
     paths.update((ROOT / "tools").glob("prepare_flaggems_runtime.py"))
     for directory in (ROOT / "src", scripts / "platforms", scripts / task):
@@ -201,7 +205,7 @@ REFERENCE_FORMAT = "graphcast.reference.v1"
 
 
 def public_sources(reference):
-    pins = json.loads((ROOT / "configs/flaggems/sources/reproduction.json").read_text())
+    pins = json.loads((ROOT / "configs/operators/sources.json").read_text())
     commit = pins["flaggems"][reference.relative_to(ROOT).as_posix()]
     group = pins["source_layers"][commit]
     urls = pins["repositories"]
@@ -229,10 +233,95 @@ def reference_path(task, selection):
             return None
         name = model.lower()
     else:
-        name = selection.get("recipe") or policy
+        recipe = selection.get("recipe")
+        name = recipe if recipe and recipe != "standard" else policy
         if name in (None, "training-default", "explicit-operators", "custom-config"):
             return None
+    # This relative name is also the portable key in previously exported references.
     return ROOT / "configs/flaggems/locks" / task / (name + ".json")
+
+
+def preview_operators(task, plan, selection):
+    """Expose the selected list, its provenance and the validated source pin together."""
+    release = plan["operator_release"]
+    public = release.get("public_sources", {})
+    config = selection["operator_config"]
+    profile = plan.get("training_profile", {})
+    from platform_catalog import task_settings
+    exact = plan.get("hardware_model") if task == "inference" else None
+    policy = task_settings(task, selection.get("platform"), model=exact)["operators"]
+    runtime = {}
+    if task == "training" and profile.get("operator_runtime"):
+        from training.training_profile import load_profile
+        _, runtime = load_profile(profile["name"])
+    lock = release.get("reference_lock")
+    result = {"list": display_path(config), "sources": None, "lock": display_path(lock),
+              "repository": public.get("repository"), "commit": public.get("commit"),
+              "ops": {}, "fusions": {}}
+    if release["backend"] != "flaggems":
+        return result
+    result["sources"] = "configs/operators/sources.json" if public else None
+    result["provenance"] = display_path(profile.get("operator_runtime") or policy["sources"])
+    hashes = json.loads((ROOT / lock).read_text())["files"] if lock and public else {}
+    layers = {path: layer for layer in public.get("overrides", ()) for path in layer["files"]}
+
+    def source(path):
+        if not path or path not in hashes:
+            return None
+        layer = layers.get(path, public.get("base"))
+        return {"origin": "official" if layer["repository"] == public["base"]["repository"] else "fork",
+                "repository": layer["repository"], "commit": layer["commit"],
+                "file": path, "sha256": hashes[path]}
+
+    pins = json.loads((ROOT / "configs/operators/sources.json").read_text())
+    if task == "training" and public:
+        from training.operator_bindings import training_bindings
+        result["ops"], result["scoped_ops"] = training_bindings(
+            ROOT, Path(lock).stem, pins, public, selection, runtime, plan["mode"], source)
+    else:
+        for name in selection.get("requested_operators") or ():
+            record = selection.get("operator_sources", {}).get(name) or runtime.get("operator_imports", {}).get(name, {})
+            item = source(record.get("path") or record.get("file"))
+            if item and record.get("sha256") and record["sha256"] != item["sha256"]:
+                raise ValueError(f"{name}: operator provenance disagrees with the source lock")
+            if public and record.get("kind") == "graphcast_adapter":
+                item = {key: record[key] for key in ("repository", "commit", "sha256")}
+                item["origin"] = "graphcast"
+                item["file"] = record["url"].split("/blob/" + record["commit"] + "/", 1)[1]
+            result["ops"][name] = item
+    if not policy.get("fusions"):
+        return result
+    for name, route in policy["fusions"].items():
+        if "adapter" in route and route["adapter"] not in selection.get("adapters", ()):
+            continue
+        env = route.get("enable_env")
+        enabled = not env or plan["environment"].get(env, "").lower() in ("true", "on", "yes", "1")
+        model_file = route.get("model_file")
+        if "worker_file" in route:
+            mode = "short8" if plan["mode"] == "train" else plan["mode"]
+            model_file = "/".join((runtime["diagnostic_source"]["snapshot"],
+                                   runtime["diagnostics"][mode]["directory"], route["worker_file"]))
+        model = {"origin": "graphcast", "repository": pins["repositories"]["graphcast"], "commit": pins["graphcast"],
+                 "file": model_file, "callsite": route["callsite"]}
+        common = source(route.get("file"))
+        vendor_file = route.get("vendor_files", {}).get(plan["environment"]["GRAPHCAST_BACKEND"])
+        implementation = source(vendor_file) or common
+        if "model_implementation" in route:
+            implementation = dict(origin=model["origin"], repository=model["repository"], commit=model["commit"],
+                                  file=route["model_implementation"])
+        result["fusions"][name] = dict(enabled=enabled, model=model, implementation=implementation)
+        if env:
+            result["fusions"][name]["enable_env"] = env
+        if vendor_file and common and implementation != common:
+            result["fusions"][name]["fallback"] = common
+    return result
+
+
+def display_path(path):
+    if not path:
+        return None
+    path = (ROOT / path).resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
 def reference_mode(plan):

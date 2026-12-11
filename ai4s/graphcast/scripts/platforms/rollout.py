@@ -18,7 +18,9 @@ class RolloutAdapter:
     report_cuda_device: bool = False
 
     def accepts_config(self, selected: Path, default: Path) -> bool:
-        return selected.resolve() in (default.resolve(), self.comparison_config)
+        return selected.resolve() == default.resolve() or (
+            self.comparison_config is not None and selected.resolve() == self.comparison_config.resolve()
+        )
 
     def model_scope(self, args, model_type):
         """Validate direct worker flags as well as flags selected by infer.sh."""

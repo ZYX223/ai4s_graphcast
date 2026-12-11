@@ -51,7 +51,7 @@ def test_other_platforms_and_explicit_choices_keep_their_worker(args, config):
     plan = preview(*args)
     assert "operator_policy" not in plan
     assert "--platform-operators" not in plan["launch_command"]
-    assert plan["environment"]["GRAPHCAST_FLAGGEMS_CONFIG"] == config
+    assert Path(plan["environment"]["GRAPHCAST_FLAGGEMS_CONFIG"]).samefile(config)
     if "--flaggems-ops" in args:
         assert plan["environment"]["GRAPHCAST_FLAGGEMS_OPS"] == "add,mm"
 

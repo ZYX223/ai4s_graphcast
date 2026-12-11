@@ -205,11 +205,14 @@ def test_platform_task_settings_do_not_leak_between_train_and_infer(tmp_path, mo
     import platform_catalog as catalog
     import launch_inference
 
-    original = catalog.CATALOG["platforms"]["thead"]
-    assert original["training"]["operator_policy"]
+    assert catalog.task_settings("training", "thead")["operator_policy"]
     file = tmp_path / "inference.json"
     file.write_text('{"version":2,"ops":["silu"]}')
-    monkeypatch.setitem(original, "inference", {"operator_config": str(file), "modes": ["smoke"]})
+    shared = catalog.RECIPES["inference"]["standard"]
+    monkeypatch.setitem(shared, "platforms", {"thead": {
+        "operators": {**shared["operators"], "list": str(file)},
+        "modes": {"smoke": shared["modes"]["smoke"]},
+    }})
     monkeypatch.setenv("GRAPHCAST_BACKEND", "810e")
     monkeypatch.delenv("GRAPHCAST_FLAGGEMS_CONFIG", raising=False)
     monkeypatch.delenv("GRAPHCAST_FLAGGEMS_OPS", raising=False)
@@ -221,7 +224,7 @@ def test_platform_task_settings_do_not_leak_between_train_and_infer(tmp_path, mo
     assert plan["environment"]["GRAPHCAST_FLAGGEMS_CONFIG"] == str(file)
     selection = catalog.platform_selection("inference", plan, selected_platform=None)
     assert selection["supported_modes"] == ["smoke"] and selection["requested_operators"] == ["silu"]
-    assert selection["available_recipes"] == []
+    assert selection["available_recipes"] == ["standard"]
     assert catalog.default_operator_config("training", "thead").name == "graphcast_training.yaml"
     args.smoke, args.paths = False, ["a.nc", "b.nc", "c.nc"]
     with pytest.raises(ValueError, match="forecast"):
@@ -266,9 +269,9 @@ def test_public_execution_uses_the_previewed_plan(tmp_path, monkeypatch, capsys,
 def test_recipe_mode_declaration_controls_preview_and_execution(monkeypatch, capsys):
     monkeypatch.syspath_prepend(str(ROOT / "scripts/training"))
     import run_training
-    from platform_catalog import CATALOG
+    from platform_catalog import RECIPES
 
-    modes = CATALOG["platforms"]["metax"]["training"]["recipes"]["c550-c03e"]["modes"]
+    modes = RECIPES["training"]["c550-c03e"]["modes"]
     monkeypatch.delitem(modes, "short8")
     args = ["--recipe", "c550-c03e"]
     assert run_training.main([*args, "--dry-run"]) == 0
@@ -354,7 +357,13 @@ def test_inference_operator_list_by_model_mode_and_manual_override(tmp_path, mon
     machine.write_text('{"platform":"hygon","model":"BW1101"}')
     custom = tmp_path / "variant.json"
     custom.write_text('{"version":2,"ops":["mm"]}')
-    monkeypatch.setitem(CATALOG["models"]["BW1101"], "inference_operator_configs", {"forecast": str(custom)})
+    from platform_catalog import RECIPES
+    shared = RECIPES["inference"]["standard"]
+    monkeypatch.setitem(RECIPES["inference"], "comparison", {
+        **shared, "model": "BW1101",
+        "operators": {**shared["operators"], "by_mode": {"forecast": str(custom)}},
+    })
+    monkeypatch.setitem(CATALOG["models"]["BW1101"], "infer", "comparison")
     monkeypatch.delenv("GRAPHCAST_FLAGGEMS_CONFIG", raising=False)
     monkeypatch.delenv("GRAPHCAST_FLAGGEMS_OPS", raising=False)
     parser = argparse.ArgumentParser()
@@ -438,3 +447,34 @@ def test_reference_inputs_are_checked_before_launch(tmp_path, monkeypatch, model
     with pytest.raises(SystemExit):
         run_training.main(resume)
     assert len(worker_calls) == 2
+
+
+def test_s5000_inference_displays_locked_fusion_and_ordinary_sources(tmp_path):
+    selected = preview(tmp_path, "infer", "--platform", "s5000", "--smoke")["platform_selection"]
+    operators = selected["operators"]
+    pins = json.loads((ROOT / operators["sources"]).read_text())
+    lock = json.loads((ROOT / operators["lock"]).read_text())
+    route = operators["fusions"]["post_layer_norm_residual"]
+    assert route["enabled"] is False
+    assert route["enable_env"] == "GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL"
+    assert route["model"]["commit"] == pins["graphcast"]
+    assert route["model"]["repository"] == pins["repositories"]["graphcast"]
+    for binding in (route["implementation"], route["fallback"], operators["ops"]["index_add_"]):
+        assert binding["repository"] == pins["repositories"]["fork"]
+        assert binding["commit"] == operators["commit"]
+        assert binding["sha256"] == lock["files"][binding["file"]]
+    assert operators["ops"]["cat"]["repository"] == pins["repositories"]["official"]
+    assert selected["actual_coverage"] == "unverified"
+
+
+@pytest.mark.parametrize("mode,bundle", [("train", "eight-store-001"), ("coverage", "coverage-store-001")])
+def test_bw_training_displays_the_selected_fusion_bundle(tmp_path, mode, bundle):
+    ops = preview(tmp_path, "train", "--platform", "bw1101", "--mode", mode)["platform_selection"]["operators"]
+    route = ops["fusions"]["cat_rne_pair"]
+    assert route["enabled"] and route["implementation"]["file"].endswith("/cat_rne_pair.py")
+    assert route["model"]["file"].endswith(f"/{bundle}/bundle/fusion_routing.py")
+
+
+def test_native_policy_has_no_flaggems_fusions(tmp_path):
+    ops = preview(tmp_path, "infer", "--platform", "h100", "--smoke")["platform_selection"]["operators"]
+    assert ops["fusions"] == {} and ops["ops"] == {} and ops["repository"] is None

@@ -14,7 +14,7 @@ traces from the same revision when comparing coverage.
 ## Multi-step inference
 
 Set the exact model and `"inference_case_file": "rollout.json"` in
-[`machine.json`](../configs/inference/retest-machine.example.json). From the model directory:
+[`machine.json`](../configs/workloads/inference/retest-machine.example.json). From the model directory:
 
 ```bash
 bash scripts/infer.sh --settings machine.json --dry-run
@@ -41,7 +41,7 @@ For the five-platform retest, follow the [inference measurement guide](inference
 
 [Platform defaults](../configs/platforms.json) select the operator list by model
 and workload. All five domestic TF32/HF32 rollout profiles use
-[one operator configuration](../configs/flaggems/inference/graphcast_rollout.yaml).
+[one operator configuration](../configs/operators/policies/inference/graphcast_rollout.yaml).
 Start with `ops`, append the backend's ordered list from
 `additional_ops_by_backend` (or `default`), then apply `exclude_ops_by_backend`.
 Every selected operator must register. All five profiles require the same eight
@@ -54,7 +54,7 @@ The 810E order and sources match the [historical candidate](../../../docs/graphc
 with implementation files pinned to the 173 snapshot. Its historical device
 coverage was 13 of 14 Native operator types. Current coverage requires a paired device trace.
 To reproduce the seven-operator selection on 173, pass
-`--flaggems-config configs/flaggems/inference/810e_np26_inference.yaml` from the GraphCast directory.
+`--flaggems-config configs/operators/policies/inference/810e_np26_inference.yaml` from the GraphCast directory.
 The 810E Native and FlagGems backends use the same CF-unit forcing time decoder. The shared default and seven-operator 810E control both enable model-scoped LayerNorm routing.
 Existing 810E commands that name `810e_rollout.yaml` can use that path as an alias.
 Other precisions default to the ordinary inference list, including its
@@ -67,7 +67,7 @@ it replaces the operator selection. Supply the actual implementation tree via
 `operator_sources` under the same key. The 810E rollout also lists
 `historical_observed_operators`. After execution, its hit count and missing
 names are in `report.json` under `runtime.flaggems_dispatch.historical_dispatch`.
-The [source catalog](../configs/flaggems/sources/inference_sources.json) records upstream
+The [source catalog](../configs/operators/provenance/inference_sources.json) records upstream
 revisions, project revisions and frozen snapshots by path and SHA-256.
 The rollout report's `runtime.registered_operator_sources` identifies the registered
 callable by ATen schema, module, file and digest. A pinned default checks the
@@ -79,9 +79,9 @@ coverage requires a separate matched Native and FlagGems device trace.
 
 Inference and training use independent checked-in profiles:
 
-- `configs/flaggems/inference/graphcast_inference.yaml` controls the base inference operators.
+- `configs/operators/policies/inference/graphcast_inference.yaml` controls the base inference operators.
 - `configs/platforms.json` selects model-specific TF32 rollout lists.
-- `configs/flaggems/training/graphcast_training.yaml` controls training-forward operators.
+- `configs/operators/policies/training/graphcast_training.yaml` controls training-forward operators.
 
 The base inference profile starts from one platform-independent seven-operator request:
 `addmm`, `cat`, `native_layer_norm`, `index_add_`, `silu`, `index`, and `add`.
@@ -112,7 +112,7 @@ complete output is copied to the host.
 ```bash
 GRAPHCAST_BACKEND=metax \
 GRAPHCAST_FLAGOS_MODE=flaggems \
-GRAPHCAST_FLAGGEMS_CONFIG=configs/flaggems/inference/graphcast_inference.yaml \
+GRAPHCAST_FLAGGEMS_CONFIG=configs/operators/policies/inference/graphcast_inference.yaml \
 GRAPHCAST_FLAGGEMS_SOURCE_ROOT=/path/to/FlagGems \
 GRAPHCAST_FLAGGEMS_RECORD_PATH=outputs/logs/flaggems-dispatch.log \
 GRAPHCAST_STRICT_FLAGOS=1 \
@@ -120,7 +120,7 @@ python scripts/inference/run_operational_40step_inference.py \
   --platform c550 \
   --model-execution-profile domestic-v1 \
   --device cuda:0 \
-  --config configs/inference/google_graphcast_operational_25km.yaml \
+  --config configs/workloads/inference/google_graphcast_operational_25km.yaml \
   --weights /assets/google_graphcast_operational_25km_compat_state.pt \
   --inputs /assets/inputs_official_forcings.nc \
   --rollout-forcings /assets/rollout_forcings_40step.nc \
@@ -145,25 +145,22 @@ implementation, with model-side static-buffer validation before/after rollout.
 
 ### Project fixed-baseline inference acceptance (5%)
 
-`scripts/inference/diagnose_inference.py` is the project acceptance entry point
-for FP32, TF32/HF32 and BF16. It ports the metric from the colleague handoff
-`checkpoint_prediction_validation/diagnostic_package` (2026-06-10). It is **not**
-a weather-skill assessment or an operator-level allclose test.
+For platform acceptance use the [three-run H100 Native TF32 protocol](inference-retest.md).
+The reference is qualified once against the independently frozen JAX and PyTorch strict
+FP32 outputs. Compare each of three platform +240 h forecasts against each of three
+frozen H100 TF32 forecasts using `diagnose_inference.py --h100-reference`. For every pair,
+the equal mean of 78 variable/level relative MAEs and the relative MAE for geopotential
+at 500 hPa must both be strictly below 5%. Each field uses
+`100 * mean(abs(candidate-reference)) / mean(abs(reference))` with uniform grid weights.
+The nine pairs yield 702 field-level records.
 
-For each of U/V/P/T/Q/W and all 13 pressure levels, compute
-`mean(abs(candidate-reference)) / mean(abs(reference)) * 100`, then take the
-unweighted arithmetic mean of those 78 percentages. `P` means geopotential.
-Both that overall mean and the geopotential 500 hPa percentage must be **strictly
-less than 5%**, independently against **both** fixed references (JAX FP32 and
-PyTorch GPU). The worst layer is reported, not a separate gate. No latitude
-weights, standard-deviation normalization, pointwise MAPE, or averaging over
-rollout steps is substituted. Percentages are compared before display rounding.
+#### H100 calibration and historical FP32 diagnostics
 
 The supplied NPZ is an external ~550 MB asset, not a Git payload. Its checksum
 and the original diagnostic's checksum are pinned in
-`configs/inference/diagnostic_baseline_day10.json`. That manifest deliberately
+`configs/workloads/inference/diagnostic_baseline_day10.json`. That manifest deliberately
 starts as `unverified`: the original package lacks complete initialization and
-input/checkpoint lineage. To produce formal acceptance, make a reviewed copy
+input/checkpoint lineage. For a historical diagnostic, make a reviewed copy
 with `provenance_status: verified` and fill:
 
 - `provenance_evidence`: the reviewed source/conversion evidence;
@@ -195,9 +192,8 @@ The historical reference and its unknown-lineage status are not overwritten.
 python scripts/inference/diagnose_inference.py \
   --baseline /assets/graphcast_operational_25km_day10_uvptqw_baselines.npz \
   --baseline-metadata /assets/reviewed-diagnostic-baseline.json \
-  --run-dir /results/c550-native-tf32 \
-  --run-dir /results/c550-flaggems-tf32 \
-  --output-dir /results/c550-tf32-acceptance
+  --run-dir /results/H100/r1 --run-dir /results/H100/r2 --run-dir /results/H100/r3 \
+  --output-dir /results/H100/accuracy
 ```
 
 Each run directory must contain `prediction.nc` and its hash-binding
@@ -231,13 +227,12 @@ To score automatically after a new run, use the existing environment-driven
 `PRECISION=fp32|tf32|bf16`) with:
 
 ```bash
-export GRAPHCAST_ACCEPTANCE_BASELINE=/assets/graphcast_operational_25km_day10_uvptqw_baselines.npz
-export GRAPHCAST_ACCEPTANCE_METADATA=/assets/reviewed-diagnostic-baseline.json
+export GRAPHCAST_H100_REFERENCE=/assets/H100/h100-reference.json
 ```
 
 The hook runs after inference, retaining the model `rc` and separate
 `diagnostic_rc`, `diagnostic.log`, and `acceptance/` outputs. It propagates a
-nonzero diagnostic status. Omitting both variables keeps the existing execution
+nonzero diagnostic status. Leaving the diagnostic inputs unset keeps the existing execution
 workflow. Offline scoring does not enter E2E or MFU timing. Each platform's
 Native and FlagGems runs retain the same model execution profile. The TF32 entry
 sets the backend's math controls, including `torch.backends.musa.matmul` on

@@ -606,7 +606,7 @@ def test_inference_shell_runs_from_graphcast_root(tmp_path: Path) -> None:
 
     cwd, config_path = capture_path.read_text(encoding="utf-8").splitlines()
     assert Path(cwd) == GRAPHCAST_ROOT
-    assert Path(config_path) == (GRAPHCAST_ROOT / "configs/flaggems/inference/graphcast_inference.yaml")
+    assert Path(config_path).samefile(GRAPHCAST_ROOT / "configs/flaggems/inference/graphcast_inference.yaml")
 
 
 def test_quickstart_propagates_container_command_failure(

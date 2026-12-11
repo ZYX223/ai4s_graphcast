@@ -1,0 +1,530 @@
+{
+  "common": {
+    "_index_put_impl_": "src/flag_gems/ops/index_put.py",
+    "abs": "src/flag_gems/ops/abs.py",
+    "add": "src/flag_gems/ops/add.py",
+    "add_": "src/flag_gems/ops/add.py",
+    "addmm": "src/flag_gems/ops/addmm.py",
+    "all": "src/flag_gems/ops/all.py",
+    "arange": "src/flag_gems/ops/arange.py",
+    "cat": "src/flag_gems/ops/cat.py",
+    "clamp": "src/flag_gems/ops/clamp.py",
+    "clamp_min": "src/flag_gems/ops/clamp.py",
+    "copy_": "src/flag_gems/ops/copy.py",
+    "div_mode": "src/flag_gems/ops/div.py",
+    "div_mode_": "src/flag_gems/ops/div.py",
+    "eq": "src/flag_gems/ops/eq.py",
+    "eq_scalar": "src/flag_gems/ops/eq.py",
+    "fill_scalar_": "src/flag_gems/ops/fill.py",
+    "fill_tensor_": "src/flag_gems/ops/fill.py",
+    "gather": "src/flag_gems/ops/gather.py",
+    "index": "src/flag_gems/ops/index.py",
+    "index_add": "src/flag_gems/ops/index_add.py",
+    "index_add_": "src/flag_gems/ops/index_add.py",
+    "index_select": "src/flag_gems/ops/index_select.py",
+    "isinf": "src/flag_gems/ops/isinf.py",
+    "isnan": "src/flag_gems/ops/isnan.py",
+    "layer_norm_backward": "src/flag_gems/ops/layernorm.py",
+    "logical_or": "src/flag_gems/ops/logical_or.py",
+    "mean": "src/flag_gems/ops/mean.py",
+    "mm": "src/flag_gems/ops/mm.py",
+    "mul": "src/flag_gems/ops/mul.py",
+    "native_layer_norm": "src/flag_gems/ops/native_layer_norm.py",
+    "ne": "src/flag_gems/ops/ne.py",
+    "neg": "src/flag_gems/ops/neg.py",
+    "pow_scalar": "src/flag_gems/ops/pow.py",
+    "pow_tensor_scalar": "src/flag_gems/ops/pow.py",
+    "pow_tensor_tensor": "src/flag_gems/ops/pow.py",
+    "reciprocal": "src/flag_gems/ops/reciprocal.py",
+    "remainder": "src/flag_gems/ops/remainder.py",
+    "silu": "src/flag_gems/ops/silu.py",
+    "silu_backward": "src/flag_gems/ops/silu.py",
+    "sub": "src/flag_gems/ops/sub.py",
+    "sum": "src/flag_gems/ops/sum.py",
+    "true_divide": "src/flag_gems/ops/div.py",
+    "true_divide_": "src/flag_gems/ops/div.py",
+    "vector_norm": "src/flag_gems/ops/vector_norm.py",
+    "where_self": "src/flag_gems/ops/where.py"
+  },
+  "models": {
+    "910C": {
+      "_index_put_impl_": "src/flag_gems/runtime/backend/_ascend/ops/index_put.py",
+      "addmm": "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+      "all": "src/flag_gems/runtime/backend/_ascend/ops/all.py",
+      "arange": "src/flag_gems/runtime/backend/_ascend/ops/arange.py",
+      "cat": "src/flag_gems/runtime/backend/_ascend/ops/cat.py",
+      "fill_scalar_": "src/flag_gems/runtime/backend/_ascend/ops/fill.py",
+      "fill_tensor_": "src/flag_gems/runtime/backend/_ascend/ops/fill.py",
+      "gather": "src/flag_gems/runtime/backend/_ascend/ops/gather.py",
+      "index": "src/flag_gems/runtime/backend/_ascend/ops/index.py",
+      "index_add": "src/flag_gems/runtime/backend/_ascend/ops/index_add.py",
+      "index_add_": "src/flag_gems/runtime/backend/_ascend/ops/index_add.py",
+      "index_select": "src/flag_gems/runtime/backend/_ascend/ops/index_select.py",
+      "mean": "src/flag_gems/runtime/backend/_ascend/ops/mean.py",
+      "mm": "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+      "native_layer_norm": "src/flag_gems/runtime/backend/_ascend/ops/layernorm.py",
+      "new_zeros": "src/flag_gems/runtime/backend/_ascend/ops/zeros.py",
+      "pow_scalar": "src/flag_gems/runtime/backend/_ascend/ops/pow.py",
+      "pow_tensor_scalar": "src/flag_gems/runtime/backend/_ascend/ops/pow.py",
+      "pow_tensor_tensor": "src/flag_gems/runtime/backend/_ascend/ops/pow.py",
+      "silu": "src/flag_gems/runtime/backend/_ascend/ops/silu.py",
+      "vector_norm": "src/flag_gems/runtime/backend/_ascend/ops/vector_norm.py",
+      "where_self": "src/flag_gems/runtime/backend/_ascend/ops/where.py",
+      "zeros": "src/flag_gems/runtime/backend/_ascend/ops/zeros.py",
+      "zeros_like": "src/flag_gems/runtime/backend/_ascend/ops/zeros_like.py"
+    },
+    "BW1101": {
+      "div_mode": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "div_mode_": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "fill_scalar_": "src/flag_gems/runtime/backend/_hygon/ops/fill.py",
+      "fill_tensor_": "src/flag_gems/runtime/backend/_hygon/ops/fill.py",
+      "index_add": "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+      "index_add_": "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+      "mm": "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+      "mul": "src/flag_gems/runtime/backend/_hygon/ops/mul.py",
+      "pow_scalar": "src/flag_gems/runtime/backend/_hygon/ops/pow.py",
+      "pow_tensor_scalar": "src/flag_gems/runtime/backend/_hygon/ops/pow.py",
+      "pow_tensor_tensor": "src/flag_gems/runtime/backend/_hygon/ops/pow.py",
+      "remainder": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "silu": "src/flag_gems/runtime/backend/_hygon/ops/silu.py",
+      "silu_backward": "src/flag_gems/runtime/backend/_hygon/ops/silu.py",
+      "true_divide": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "true_divide_": "src/flag_gems/runtime/backend/_hygon/ops/div.py"
+    },
+    "C550": {
+      "addmm": "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+      "arange": "src/flag_gems/runtime/backend/_metax/ops/arange.py",
+      "index": "src/flag_gems/runtime/backend/_metax/ops/index.py",
+      "index_select": "src/flag_gems/runtime/backend/_metax/ops/index_select.py",
+      "layer_norm_backward": "src/flag_gems/runtime/backend/_metax/ops/layernorm.py",
+      "logical_or": "src/flag_gems/runtime/backend/_metax/ops/logical_or.py",
+      "mm": "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+      "silu": "src/flag_gems/runtime/backend/_metax/ops/silu.py"
+    },
+    "S5000": {
+      "_index_put_impl_": "src/flag_gems/runtime/backend/_mthreads/ops/index_put.py",
+      "addmm": "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+      "all": "src/flag_gems/runtime/backend/_mthreads/ops/all.py",
+      "arange": "src/flag_gems/runtime/backend/_mthreads/ops/arange.py",
+      "div_mode": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "div_mode_": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "foreach_add_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_addcdiv_scalarlist_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_addcmul_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_div_scalarlist_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_lerp_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_mul_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_norm": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "foreach_sqrt": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py",
+      "gather": "src/flag_gems/runtime/backend/_mthreads/ops/gather.py",
+      "index_add": "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+      "index_add_": "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+      "index_select": "src/flag_gems/runtime/backend/_mthreads/ops/index_select.py",
+      "layer_norm_backward": "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py",
+      "mm": "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+      "mul": "src/flag_gems/runtime/backend/_mthreads/ops/mul.py",
+      "true_divide": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "true_divide_": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "zero_": "src/flag_gems/runtime/backend/_mthreads/ops/graphcast_foreach.py"
+    }
+  },
+  "recipes": {
+    "s5000-matrix90": {
+      "cat": "src/flag_gems/runtime/backend/_mthreads/ops/cat.py",
+      "foreach_add_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_addcdiv_scalarlist_": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_addcmul_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_div_scalarlist_": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_lerp_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_mul_scalar_": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_norm": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "foreach_sqrt": "src/flag_gems/runtime/backend/_mthreads/ops/foreach.py",
+      "pow_tensor_scalar": "src/flag_gems/runtime/backend/_mthreads/ops/pow.py",
+      "silu": "src/flag_gems/runtime/backend/_mthreads/ops/silu.py",
+      "silu_backward": "src/flag_gems/runtime/backend/_mthreads/ops/silu.py",
+      "zero_": "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py"
+    },
+    "910c-v16-hybrid-mm": {
+      "sqrt": "src/flag_gems/ops/sqrt.py",
+      "optimized_clone": "src/flag_gems/runtime/backend/_ascend/ops/nonmatrix_v13.py",
+      "optimized_prefix_slice": "src/flag_gems/runtime/backend/_ascend/ops/nonmatrix_v13.py"
+    }
+  },
+  "reviewed_commits": {
+    "810e-clip-six": "1cd6908599675dbd4db00a50be14c74c1d9f9ec8",
+    "910c-source-mm": "0ef061d4bfe745798041794a985cba0991c78717",
+    "910c-v16-hybrid-mm": "17acb8102616d681c376e8ba8f8622d500720f46",
+    "bw1101-mm-full-store": "970217ef88f440020eddd9848238ed1a805b65e1",
+    "bw1101-native-dw": "970217ef88f440020eddd9848238ed1a805b65e1",
+    "c550-c03e": "ccd46c13b900e7c9acf70bf66546b331cf04eeb1",
+    "s5000-0e8": "7c60d8e726863d3681983edafda1d19ec7d0144d",
+    "s5000-dual80-ln": "770c5b6007c2a7f0ec9caaae14b9c9a9fb85fd12",
+    "s5000-matrix90": "f10fcd867b526c791047718b3b8bdb63ddbe853d"
+  },
+  "scopes": {
+    "clip": {
+      "aten._foreach_norm.Scalar": [
+        "vector_norm"
+      ],
+      "aten.linalg_vector_norm.default": [
+        "vector_norm"
+      ],
+      "aten.isinf.default": [
+        "isinf"
+      ],
+      "aten.reciprocal.default": [
+        "reciprocal"
+      ],
+      "aten.logical_or.default": [
+        "logical_or"
+      ],
+      "aten.clamp.default": [
+        "clamp",
+        "isnan",
+        "where_self"
+      ]
+    },
+    "ptg_clip": {
+      "aten._foreach_norm.Scalar": [
+        "vector_norm"
+      ],
+      "aten.isinf.default": [
+        "abs",
+        "eq_scalar"
+      ],
+      "aten.reciprocal.default": [
+        "reciprocal"
+      ],
+      "aten.logical_or.default": [
+        "logical_or"
+      ],
+      "aten.clamp.default": [
+        "clamp",
+        "isnan",
+        "where_self"
+      ],
+      "aten.eq.Scalar": [
+        "eq_scalar"
+      ],
+      "aten._foreach_mul_.Tensor": [
+        "mul",
+        "copy_"
+      ]
+    },
+    "copy": {
+      "copy_": [
+        "copy_"
+      ]
+    }
+  },
+  "native_routes": [
+    {
+      "recipes": [
+        "s5000-matrix90"
+      ],
+      "operators": [
+        "mm"
+      ],
+      "target": "aten.mm.out",
+      "when": "PH1 TF32, hybrid and Matrix90 enabled, exact NN strides",
+      "shapes_mkn": [
+        "131072x512x1536",
+        "327660x512x1536"
+      ],
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/_matrix.py",
+      "symbol": "_MM_NN"
+    },
+    {
+      "recipes": [
+        "s5000-matrix90"
+      ],
+      "operators": [
+        "mm"
+      ],
+      "target": "aten.mm.out",
+      "when": "PH1 TF32, hybrid and Matrix90 enabled, exact TN strides",
+      "shapes_mkn": [
+        "512x131072x1536",
+        "512x327660x1536"
+      ],
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/_matrix.py",
+      "symbol": "_MM_TN"
+    },
+    {
+      "recipes": [
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "mm"
+      ],
+      "target": "aten.mm.out",
+      "when": "Strided FP32 on the same MUSA device, hybrid enabled, exact dimensions@strides",
+      "signatures": [
+        "83x6048@1,83; 6048x512@512,1",
+        "83x16384@1,83; 16384x512@512,1",
+        "512x6048@1,512; 6048x512@512,1",
+        "512x6048@1,512; 6048x1024@1024,1",
+        "512x8194@1,512; 8194x512@512,1",
+        "512x8194@1,512; 8194x1024@1024,1",
+        "512x16384@1,512; 16384x512@512,1",
+        "512x16384@1,512; 16384x1024@1024,1",
+        "512x40962@1,512; 40962x184@184,1",
+        "512x40962@1,512; 40962x512@512,1",
+        "512x40962@1,512; 40962x1024@1024,1",
+        "512x45881@1,512; 45881x512@512,1",
+        "512x45881@1,512; 45881x1536@1536,1",
+        "512x100064@1,512; 100064x512@512,1",
+        "512x100064@1,512; 100064x1536@1536,1",
+        "512x131072@1,512; 131072x512@512,1",
+        "512x131072@1,512; 131072x1536@1536,1",
+        "512x327660@1,512; 327660x512@512,1",
+        "512x327660@1,512; 327660x1536@1536,1",
+        "512x1038240@1,512; 1038240x184@184,1",
+        "512x1038240@1,512; 1038240x512@512,1",
+        "6048x83@83,1; 83x512@512,1",
+        "6048x512@512,1; 512x512@512,1",
+        "6048x512@512,1; 512x1024@1024,1",
+        "8194x512@512,1; 512x512@512,1",
+        "8194x512@512,1; 512x1024@1024,1",
+        "16384x83@83,1; 83x512@512,1",
+        "16384x512@512,1; 512x512@512,1",
+        "16384x512@512,1; 512x1024@1024,1",
+        "40962x512@512,1; 512x512@512,1",
+        "40962x512@512,1; 512x1024@1024,1",
+        "45881x512@512,1; 512x512@512,1",
+        "45881x512@512,1; 512x1536@1536,1",
+        "100064x512@512,1; 512x512@512,1",
+        "100064x512@512,1; 512x1536@1536,1",
+        "131072x512@512,1; 512x512@512,1",
+        "131072x512@512,1; 512x1536@1536,1",
+        "327660x512@512,1; 512x512@512,1",
+        "327660x512@512,1; 512x1536@1536,1",
+        "1038240x512@512,1; 512x184@184,1",
+        "1038240x512@512,1; 512x512@512,1"
+      ],
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/native_matrix_routing.py",
+      "symbol": "_MM_SIGNATURES"
+    },
+    {
+      "recipes": [
+        "s5000-matrix90"
+      ],
+      "operators": [
+        "addmm"
+      ],
+      "target": "aten.addmm.out",
+      "when": "PH1 TF32, hybrid and Matrix90 enabled, exact NT strides, contiguous vector bias, alpha=beta=1",
+      "shapes_mkn": [
+        "131072x1536x512",
+        "327660x1536x512"
+      ],
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/_matrix.py",
+      "symbol": "_ADDMM_NT"
+    },
+    {
+      "recipes": [
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "addmm"
+      ],
+      "target": "aten.addmm.out",
+      "when": "Strided FP32 on the same MUSA device, hybrid enabled, exact dimensions@strides, alpha=beta=1 and vector bias",
+      "signatures": [
+        "83@1; 6048x512@512,1; 512x83@1,512",
+        "83@1; 16384x512@512,1; 512x83@1,512",
+        "512@1; 6048x512@512,1; 512x512@1,512",
+        "512@1; 6048x1024@1024,1; 1024x512@1,1024",
+        "512@1; 8194x512@512,1; 512x512@1,512",
+        "512@1; 8194x1024@1024,1; 1024x512@1,1024",
+        "512@1; 16384x512@512,1; 512x512@1,512",
+        "512@1; 16384x1024@1024,1; 1024x512@1,1024",
+        "512@1; 40962x184@184,1; 184x512@1,184",
+        "512@1; 40962x512@512,1; 512x512@1,512",
+        "512@1; 40962x1024@1024,1; 1024x512@1,1024",
+        "512@1; 45881x512@512,1; 512x512@1,512",
+        "512@1; 45881x1536@1536,1; 1536x512@1,1536",
+        "512@1; 100064x512@512,1; 512x512@1,512",
+        "512@1; 100064x1536@1536,1; 1536x512@1,1536",
+        "512@1; 131072x512@512,1; 512x512@1,512",
+        "512@1; 131072x1536@1536,1; 1536x512@1,1536",
+        "512@1; 327660x512@512,1; 512x512@1,512",
+        "512@1; 327660x1536@1536,1; 1536x512@1,1536",
+        "512@1; 1038240x184@184,1; 184x512@1,184",
+        "512@1; 1038240x512@512,1; 512x512@1,512"
+      ],
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/native_matrix_routing.py",
+      "symbol": "_ADDMM_SIGNATURES"
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "index_add_"
+      ],
+      "target": "aten.index_add.out",
+      "when": "Eligible PH1 feature rows (width 512), hybrid enabled in Matrix90 and vendor out available; for the mesh case only when a grouping plan is unavailable.",
+      "rows_length_src_stride": [
+        "40962x45881x512",
+        "40962x131072x512",
+        "1038240x100064x512",
+        "1038240x131072x512"
+      ],
+      "mesh_signature": "40962x327660x512",
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+      "symbol": "_ADD_NATIVE"
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "_index_put_impl_"
+      ],
+      "target": "aten.index_add.out",
+      "when": "Eligible PH1 feature rows (width 512), hybrid enabled in Matrix90 and vendor out available; for the mesh case only when a grouping plan is unavailable.",
+      "rows_length_src_stride": [
+        "40962x45881x1536",
+        "40962x493280x512",
+        "40962x524288x512",
+        "1038240x45881x1536",
+        "1038240x493280x512",
+        "1038240x524288x512"
+      ],
+      "mesh_signature": "40962x327660x1536",
+      "file": "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+      "symbol": "_PUT_NATIVE"
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_add_scalar_"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_add_.Scalar",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_addcdiv_scalarlist_"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_addcdiv_.ScalarList",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_addcmul_scalar_"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_addcmul_.Scalar",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_div_scalarlist_"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_div_.ScalarList",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_lerp_scalar_"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_lerp_.Scalar",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_mul_scalar_"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_mul_.Scalar",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_norm"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_norm.Scalar",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "foreach_sqrt"
+      ],
+      "target": "TorchMUSA boxed aten._foreach_sqrt",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    },
+    {
+      "recipes": [
+        "s5000-matrix90",
+        "s5000-dual80-ln"
+      ],
+      "operators": [
+        "zero_"
+      ],
+      "target": "TorchMUSA boxed aten.zero_",
+      "when": "Outside the supported FP32 fast path; see the guard in the registered function."
+    }
+  ],
+  "project_ops": {
+    "aten.clone.default": [
+      "optimized_clone",
+      "copy_"
+    ],
+    "aten.stack.default": [
+      "cat",
+      "copy_"
+    ],
+    "aten.slice_backward.default": [
+      "optimized_prefix_slice",
+      "fill_scalar_",
+      "copy_"
+    ],
+    "aten._foreach_sqrt.default": [
+      "sqrt"
+    ]
+  },
+  "upstream_functions": {
+    "c550-c03e": {
+      "layer_norm_backward": {
+        "commit": "feb68270d7caf8c42254c7820ef5631c0325c0c1",
+        "file": "src/flag_gems/runtime/backend/_metax/ops/layernorm.py",
+        "sha256": "a3be451c5e61f84cfd199f56c4db8ce607643be788f28a90eb2c71714e29de1f",
+        "symbol": "layer_norm_backward",
+        "symbol_sha256": "ba5bce1addea004414838a9b332d569836b5d7a9530e1f2d7517b33621e9aaab"
+      }
+    }
+  }
+}

@@ -3,8 +3,10 @@ import hashlib
 import json
 from pathlib import Path
 
+from platforms.common import RECIPES
+
 METAX_LAYER_NORM = "src/flag_gems/runtime/backend/_metax/ops/layernorm.py"
-CATALOG = Path(__file__).resolve().parents[1] / "configs/flaggems/sources/training_sources.json"
+CATALOG = Path(__file__).resolve().parents[1] / RECIPES["training"]["standard"]["operators"]["sources"]
 
 
 def catalog_policy(name):

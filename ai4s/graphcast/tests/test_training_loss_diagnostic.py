@@ -71,13 +71,13 @@ def compare(candidate, reference, **kwargs):
     return diagnostic().compare_losses(candidate, reference, start_step=1, end_step=2, **kwargs)
 
 
-def test_uses_ratio_of_sums_not_mean_step_percent_and_allows_backend_difference(tmp_path):
+def test_equally_weights_updates_and_allows_backend_difference(tmp_path):
     candidate, reference = pair(tmp_path)
     result = compare(candidate, reference)
-    # |24-20|/(20+180)=2%; mean of step percentages would incorrectly be 10%.
-    assert result["mean_relative_loss_percent"] == pytest.approx(2.)
+    # The 20% miss and the exact match have equal weight, independent of loss magnitude.
+    assert result["mean_relative_loss_percent"] == pytest.approx(10.)
     assert result["mean_step_relative_percent"] == pytest.approx(10.)
-    assert result["status"] == "passed"
+    assert result["status"] == "failed_loss"
     assert result["max_step_relative_percent"] == pytest.approx(20.)
     assert result["weather_skill"] == "not_evaluated"
 
@@ -156,7 +156,7 @@ def test_legacy_csv_column_mapping_measures_but_cannot_claim_verified_training(t
     reference.write_text("step,jax_loss\n1,20\n2,180\n")
     result = compare(candidate, reference, step_column="iteration", loss_column="train_loss",
                      baseline_step_column="step", baseline_loss_column="jax_loss")
-    assert result["mean_relative_loss_percent"] == pytest.approx(2.)
+    assert result["mean_relative_loss_percent"] == pytest.approx(10.)
     assert result["status"] == "unverified_comparison"
 
 
@@ -182,7 +182,9 @@ def test_inactive_learning_rate_and_zero_reference_are_not_acceptance(tmp_path):
         write_log(path, rows, start_record())
     assert compare(candidate, reference)["status"] == "unverified_comparison"
     candidate, reference = pair(tmp_path, (0., 0.), (0., 0.))
-    assert compare(candidate, reference)["status"] == "invalid_reference"
+    assert compare(candidate, reference)["status"] == "passed"
+    candidate, reference = pair(tmp_path, (1., 0.), (0., 0.))
+    assert compare(candidate, reference)["status"] == "failed_loss"
 
 
 def test_explicit_interval_ignores_other_complete_updates_but_does_not_hide_duplicate_steps(tmp_path):
@@ -251,7 +253,7 @@ def test_invalid_learning_rate_is_rejected_even_when_another_update_is_active(tm
 
 def test_cli_is_stdlib_only_explicit_baseline_and_outputs_nonpassing_exit_status(tmp_path):
     assert SCRIPT.is_file(), "training loss diagnostic has not been integrated"
-    candidate, reference = pair(tmp_path)
+    candidate, reference = pair(tmp_path, candidate_losses=(21., 180.))
     output = tmp_path / "diagnostic.json"
     # A real isolated interpreter cannot load site-packages (torch, numpy, xarray).
     command = [sys.executable, "-I", "-S", str(SCRIPT), str(candidate),
@@ -589,3 +591,17 @@ def test_cli_malformed_runtime_versions_return_invalid_input(tmp_path, versions)
         "--output-json", str(tmp_path / "result.json")], capture_output=True, text=True)
     assert completed.returncode == 2, completed.stdout + completed.stderr
     assert "Traceback" not in completed.stderr
+
+
+def test_formal38_refuses_unpinned_reference(tmp_path):
+    candidate, reference = pair(tmp_path)
+    with pytest.raises(diagnostic().DiagnosticError, match="frozen H100"):
+        diagnostic().compare_losses(candidate, reference, start_step=1, end_step=38)
+
+
+def test_decimal_threshold_in_step_counts_and_mean(tmp_path):
+    candidate, reference = pair(tmp_path, (2.1, 4.2), (2., 4.))
+    result = compare(candidate, reference)
+    assert result["status"] == "passed"
+    assert result["steps_above_threshold"] == 0
+    assert all(row["metric_passed"] for row in result["records"])

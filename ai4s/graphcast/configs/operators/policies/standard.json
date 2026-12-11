@@ -1,0 +1,40 @@
+{
+  "training": {
+    "list": "configs/operators/policies/training/graphcast_training.yaml",
+    "sources": "configs/operators/provenance/training_sources.json",
+    "fusions": {
+      "cat_rne_pair": {
+        "adapter": "feature_fusion",
+        "callsite": "ModelFusionRouting.install",
+        "worker_file": "bundle/fusion_routing.py",
+        "file": "src/flag_gems/runtime/backend/_hygon/ops/cat_rne_pair.py"
+      },
+      "graph_index_fusion_v10": {
+        "adapter": "project",
+        "enable_env": "GRAPHCAST_TRITON_GRAPH_FUSION",
+        "model_file": "ai4s/graphcast/tools/reproduction/worker_sources/910c-v16-hybrid-mm/model/src/graphcast_compat/training_model.py",
+        "model_implementation": "ai4s/graphcast/tools/reproduction/worker_sources/910c-v16-hybrid-mm/model/src/graphcast_compat/graph_index_fusion_v10.py",
+        "callsite": "gather_concat"
+      }
+    }
+  },
+  "inference": {
+    "list": "configs/operators/policies/inference/graphcast_inference.yaml",
+    "sources": "configs/operators/provenance/inference_sources.json",
+    "rollout_tf32_list": "configs/operators/policies/inference/graphcast_rollout.yaml",
+    "fusions": {
+      "post_layer_norm_residual": {
+        "entrypoint": "flag_gems.post_layer_norm_residual",
+        "enable_env": "GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL",
+        "default": false,
+        "model_file": "ai4s/graphcast/src/graphcast_compat/google_small.py",
+        "callsite": "GoogleSmallGraphNet._apply_mlp_with_layer_norm_residual",
+        "file": "src/flag_gems/fused/post_layernorm_residual.py",
+        "vendor_files": {
+          "mthreads": "src/flag_gems/runtime/backend/_mthreads/fused/post_layernorm_residual.py",
+          "hygon": "src/flag_gems/runtime/backend/_hygon/fused/post_layernorm_residual.py"
+        }
+      }
+    }
+  }
+}

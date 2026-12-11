@@ -58,7 +58,7 @@ def select_training_runner(args, platform):
         mode = "resume"
     settings = task_settings("training", platform)
     if args.training_profile:
-        recipe = settings.get("recipes", {}).get(args.training_profile)
+        recipe = training_recipes(platform).get(args.training_profile)
         if recipe is None:
             raise ValueError(f"recipe {args.training_profile} does not belong to {platform}")
         modes = recipe["modes"]
@@ -66,7 +66,7 @@ def select_training_runner(args, platform):
         modes = settings["modes"]
     if mode not in modes:
         if not args.training_profile and not args.hardware_model:
-            recipes = settings.get("recipes", {}) if args.platform else training_recipes()
+            recipes = training_recipes(platform if args.platform else None)
             candidates = [name for name, spec in recipes.items() if mode in spec["modes"]]
             if candidates:
                 raise ValueError(f"{mode} requires --recipe " + " or --recipe ".join(candidates))

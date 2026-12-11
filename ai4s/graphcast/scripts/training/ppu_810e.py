@@ -14,7 +14,7 @@ def platform_adapters(platform, directory):
     if (os.environ.get("GRAPHCAST_PLATFORM") != platform or os.environ.get("GRAPHCAST_FLAGOS_MODE") != "flaggems"
             or any(os.environ.get(k) != v for k, v in policy["environment"].items())):
         raise ValueError(f"{platform} operator environment mismatch")
-    config = ROOT / policy["operator_config"]
+    config = (ROOT / policy["operator_config"]).resolve()
     if (os.environ.get("GRAPHCAST_FLAGGEMS_OPS") or Path(os.environ["GRAPHCAST_FLAGGEMS_CONFIG"]).resolve() != config
             or digest(config) != policy["operator_config_sha256"]):
         raise ValueError(f"{platform} operator list mismatch")

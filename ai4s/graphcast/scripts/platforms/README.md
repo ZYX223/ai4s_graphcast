@@ -7,7 +7,8 @@ Both `scripts/train.sh` and `scripts/infer.sh` read
 | --- | --- |
 | `platforms.<family>.hardware` | Device type, runtime vendor, display name, visibility mask and allocator variable |
 | `platforms.<family>.backend_aliases` | Legacy runtime names accepted through `GRAPHCAST_BACKEND` |
-| `models.<model>` | Exact name, aliases, family, default operator backend, rollout name and optional training recipe |
+| `models.<model>` | Exact name, aliases, family, default operator backend, rollout name and default train/infer recipes |
+| `recipes.training` and `recipes.inference` | Workload, operator policy and supported modes for each recipe |
 | `default_family` | Training fallback when only the device type is known |
 
 [common.py](common.py) checks the registry and builds lookup tables without

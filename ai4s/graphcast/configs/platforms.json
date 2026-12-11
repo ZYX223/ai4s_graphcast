@@ -1,44 +1,146 @@
 {
-  "training": {
-    "operator_config": "configs/flaggems/training/graphcast_training.yaml",
-    "modes": {
-      "train": "standard",
-      "resume": "standard"
-    }
-  },
-  "inference": {
-    "operator_config": "configs/flaggems/inference/graphcast_inference.yaml",
-    "rollout_operator_config": "configs/flaggems/inference/graphcast_rollout.yaml",
-    "modes": ["smoke", "forecast", "rollout"]
-  },
   "models": {
     "H100": {
       "rollout_platform": "h100",
-      "platform": "h100", "backend": "native"
+      "platform": "h100",
+      "backend": "native",
+      "train": "standard", "infer": "standard"
     },
     "C550": {
       "rollout_platform": "c550",
-      "platform": "metax", "backend": "flaggems",
-      "default_training_recipe": "c550-c03e"
+      "platform": "metax",
+      "backend": "flaggems",
+      "train": "c550-c03e", "infer": "standard"
     },
     "BW1101": {
       "rollout_platform": "bw1101",
-      "platform": "hygon", "backend": "flaggems",
-      "default_training_recipe": "bw1101-native-dw"
+      "platform": "hygon",
+      "backend": "flaggems",
+      "train": "bw1101-native-dw", "infer": "standard"
     },
     "PPU-ZW810E": {
       "rollout_platform": "810e",
-      "platform": "thead", "aliases": ["810e"], "backend": "flaggems"
+      "platform": "thead",
+      "aliases": ["810e"],
+      "backend": "flaggems",
+      "train": "standard", "infer": "standard"
     },
     "S5000": {
       "rollout_platform": "s5000",
-      "platform": "mthreads", "backend": "flaggems",
-      "default_training_recipe": "s5000-matrix90"
+      "platform": "mthreads",
+      "backend": "flaggems",
+      "train": "s5000-matrix90", "infer": "standard"
     },
     "910C": {
       "rollout_platform": "910c",
-      "platform": "ascend910c", "backend": "flaggems",
-      "default_training_recipe": "910c-source-mm"
+      "platform": "ascend910c",
+      "backend": "flaggems",
+      "train": "910c-source-mm", "infer": "standard"
+    }
+  },
+  "recipes": {
+    "training": {
+      "standard": {
+        "modes": {
+          "train": "standard",
+          "resume": "standard"
+        },
+        "platforms": {
+          "h100": {
+            "use_reference_execution": true
+          },
+          "thead": {
+            "use_reference_execution": true,
+            "operator_policy": "configs/operators/policies/training/training_platform_operators.json"
+          }
+        },
+        "workload": "configs/workloads/training/single_device_formal38.json",
+        "policy": "configs/operators/policies/standard.json"
+      },
+      "c550-c03e": {
+        "model": "C550",
+        "modes": {
+          "train": "c550",
+          "resume": "c550",
+          "short8": "c550-short8"
+        },
+        "workload": "configs/workloads/training/c550_c03e.json",
+        "policy": "configs/operators/policies/training/c550_c03e.json"
+      },
+      "bw1101-native-dw": {
+        "model": "BW1101",
+        "modes": {
+          "train": "bw1101-formal",
+          "short8": "bw1101-diagnostic",
+          "coverage": "bw1101-diagnostic"
+        },
+        "workload": "configs/workloads/training/bw1101_native_dw.json",
+        "policy": "configs/operators/policies/training/bw1101_native_dw.json"
+      },
+      "bw1101-mm-full-store": {
+        "model": "BW1101",
+        "modes": {
+          "train": "bw1101-formal",
+          "short8": "bw1101-diagnostic",
+          "coverage": "bw1101-diagnostic"
+        },
+        "workload": "configs/workloads/training/bw1101_mm_full_store.json",
+        "policy": "configs/operators/policies/training/bw1101_mm_full_store.json"
+      },
+      "s5000-matrix90": {
+        "model": "S5000",
+        "modes": {
+          "train": "pinned-formal38"
+        },
+        "workload": "configs/workloads/training/s5000_matrix90.json",
+        "policy": "configs/operators/policies/training/s5000_matrix90.json"
+      },
+      "s5000-dual80-ln": {
+        "model": "S5000",
+        "modes": {
+          "train": "pinned-formal38"
+        },
+        "workload": "configs/workloads/training/s5000_dual80_ln.json",
+        "policy": "configs/operators/policies/training/s5000_dual80_ln.json"
+      },
+      "s5000-0e8": {
+        "model": "S5000",
+        "modes": {
+          "train": "pinned-formal38"
+        },
+        "workload": "configs/workloads/training/s5000_0e8.json",
+        "policy": "configs/operators/policies/training/s5000_0e8.json"
+      },
+      "910c-v16-hybrid-mm": {
+        "model": "910C",
+        "modes": {
+          "train": "ascend-v16",
+          "short8": "ascend-v16-diagnostic",
+          "coverage": "ascend-v16-diagnostic"
+        },
+        "workload": "configs/workloads/training/910c_v16.json",
+        "policy": "configs/operators/policies/training/910c_v16.json"
+      },
+      "910c-source-mm": {
+        "model": "910C",
+        "modes": {
+          "train": "pinned-formal38"
+        },
+        "workload": "configs/workloads/training/910c_source_mm.json",
+        "policy": "configs/operators/policies/training/910c_source_mm.json"
+      }
+    },
+    "inference": {
+      "standard": {
+        "modes": {
+          "smoke": "run_google_small_inference.py",
+          "forecast": "run_google_small_inference.py",
+          "rollout": "run_operational_40step_inference.py"
+        },
+        "workload": "configs/workloads/inference/google_graphcast_operational_25km.yaml",
+        "rollout_policy": "configs/workloads/inference/rollout_metrics.json",
+        "policy": "configs/operators/policies/standard.json"
+      }
     }
   },
   "default_family": {"cuda": "h100", "npu": "ascend910c", "musa": "mthreads"},
@@ -52,7 +154,6 @@
         "allocator": "PYTORCH_ALLOC_CONF"
       },
       "model": "H100",
-      "training": {"use_reference_execution": true},
       "backend_aliases": ["cuda", "native_cuda", "nvidia_flagos", "flagos_cuda", "flagos_nvidia"]
     },
     "metax": {
@@ -64,19 +165,7 @@
         "allocator": "PYTORCH_CUDA_ALLOC_CONF"
       },
       "model": "C550",
-      "backend_aliases": ["c550", "native_metax", "metax_native", "metax_flagos", "flagos_metax"],
-      "training": {
-        "recipes": {
-          "c550-c03e": {
-            "file": "configs/training/c550_c03e.json",
-            "modes": {
-              "train": "c550",
-              "resume": "c550",
-              "short8": "c550-short8"
-            }
-          }
-        }
-      }
+      "backend_aliases": ["c550", "native_metax", "metax_native", "metax_flagos", "flagos_metax"]
     },
     "hygon": {
       "hardware": {
@@ -87,29 +176,7 @@
         "allocator": "PYTORCH_CUDA_ALLOC_CONF"
       },
       "model": null,
-      "backend_aliases": ["bw1000", "hip", "native_hygon", "hygon_native", "hygon_flagos", "flagos_hygon"],
-      "training": {
-        "recipes": {
-          "bw1101-native-dw": {
-            "model": "BW1101",
-            "file": "configs/training/bw1101_native_dw.json",
-            "modes": {
-              "train": "bw1101-formal",
-              "short8": "bw1101-diagnostic",
-              "coverage": "bw1101-diagnostic"
-            }
-          },
-          "bw1101-mm-full-store": {
-            "model": "BW1101",
-            "file": "configs/training/bw1101_mm_full_store.json",
-            "modes": {
-              "train": "bw1101-formal",
-              "short8": "bw1101-diagnostic",
-              "coverage": "bw1101-diagnostic"
-            }
-          }
-        }
-      }
+      "backend_aliases": ["bw1000", "hip", "native_hygon", "hygon_native", "hygon_flagos", "flagos_hygon"]
     },
     "thead": {
       "hardware": {
@@ -120,11 +187,7 @@
         "allocator": "PYTORCH_ALLOC_CONF"
       },
       "model": "PPU-ZW810E",
-      "backend_aliases": ["810e", "pingtouge", "native_ptg", "ptg_native", "ptg_flagos", "flagos_ptg", "flagos_pingtouge"],
-      "training": {
-        "use_reference_execution": true,
-        "operator_policy": "configs/flaggems/training/training_platform_operators.json"
-      }
+      "backend_aliases": ["810e", "pingtouge", "native_ptg", "ptg_native", "ptg_flagos", "flagos_ptg", "flagos_pingtouge"]
     },
     "mthreads": {
       "hardware": {
@@ -135,14 +198,7 @@
         "allocator": "PYTORCH_MUSA_ALLOC_CONF"
       },
       "model": "S5000",
-      "backend_aliases": ["musa", "s5000", "native_mthreads", "mthreads_native", "mthreads_flagos", "flagos_mthreads"],
-      "training": {
-        "recipes": {
-          "s5000-matrix90": {"file": "configs/training/s5000_matrix90.json", "modes": {"train": "pinned-formal38"}},
-          "s5000-dual80-ln": {"file": "configs/training/s5000_dual80_ln.json", "modes": {"train": "pinned-formal38"}},
-          "s5000-0e8": {"file": "configs/training/s5000_0e8.json", "modes": {"train": "pinned-formal38"}}
-        }
-      }
+      "backend_aliases": ["musa", "s5000", "native_mthreads", "mthreads_native", "mthreads_flagos", "flagos_mthreads"]
     },
     "ascend910c": {
       "hardware": {
@@ -153,13 +209,7 @@
         "allocator": "PYTORCH_NPU_ALLOC_CONF"
       },
       "model": "910C",
-      "backend_aliases": ["npu", "native_npu", "ascend_native", "flagos_ascend", "flagos"],
-      "training": {
-        "recipes": {
-          "910c-v16-hybrid-mm": {"file": "configs/training/910c_v16.json", "modes": {"train": "ascend-v16", "short8": "ascend-v16-diagnostic", "coverage": "ascend-v16-diagnostic"}},
-          "910c-source-mm": {"file": "configs/training/910c_source_mm.json", "modes": {"train": "pinned-formal38"}}
-        }
-      }
+      "backend_aliases": ["npu", "native_npu", "ascend_native", "flagos_ascend", "flagos"]
     }
   }
 }

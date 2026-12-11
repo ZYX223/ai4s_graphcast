@@ -1,0 +1,14 @@
+{
+  "name": "s5000-0e8",
+  "common": "configs/workloads/training/single_device_formal38.json",
+  "arguments": {
+    "platform": "mthreads",
+    "device_type": "musa"
+  },
+  "environment": {
+    "GEMS_VENDOR": "mthreads",
+    "MATE_MUSA_ARCH_LIST": "3.1"
+  },
+  "fixed_tile_autotuner": true,
+  "adapters": []
+}

@@ -706,7 +706,7 @@ def prepare_pinned_recipe(profile, cache_root, destination, offline):
 
 
 def reproduction_pins():
-    path = Path(__file__).resolve().parents[1] / "configs/flaggems/sources/reproduction.json"
+    path = Path(__file__).resolve().parents[1] / "configs/operators/sources.json"
     return json.loads(path.read_text())
 
 

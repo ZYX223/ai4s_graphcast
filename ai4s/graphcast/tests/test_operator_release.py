@@ -174,7 +174,7 @@ def test_reference_relocation_and_unrelated_file_drift(tmp_path, monkeypatch):
     monkeypatch.setattr(release, "integration_digest", lambda task: "a" * 64)
     path = release.reference_path("training", selected)
     path.parent.mkdir(parents=True)
-    pins_path = tmp_path / "configs/flaggems/sources/reproduction.json"
+    pins_path = tmp_path / "configs/operators/sources.json"
     pins_path.parent.mkdir(parents=True)
     pins_path.write_text(json.dumps({"flaggems": {path.relative_to(tmp_path).as_posix(): "1" * 40},
         "repositories": {"official": "official", "fork": "fork"},
@@ -206,3 +206,80 @@ def test_train_entry_through_symlink_matches_real_checkout(tmp_path):
     actual = json.loads(subprocess.check_output(["bash", alias / "scripts/train.sh", *args], env=env))
     assert actual["launch_command"] == expected["launch_command"]
     assert actual["operator_release"] == expected["operator_release"]
+
+
+@pytest.mark.parametrize("model,recipe,count", [
+    ("c550", None, 36), ("bw1101", None, 36), ("bw1101", "bw1101-mm-full-store", 36),
+    ("810e", None, 36), ("910c", None, 35), ("910c", "910c-v16-hybrid-mm", 39),
+    ("s5000", None, 52), ("s5000", "s5000-dual80-ln", 52), ("s5000", "s5000-0e8", 36),
+])
+def test_training_preview_binds_each_requested_function(model, recipe, count):
+    args = ["--recipe", recipe] if recipe else []
+    plan = cli("train", "--platform", model, *args, "--dry-run")
+    selected = plan["platform_selection"]
+    preview = selected["operators"]
+    sources = json.loads((ROOT / preview["sources"]).read_text())["repositories"]
+    files = json.loads((ROOT / preview["lock"]).read_text())["files"]
+    ops = preview["ops"]
+    assert len(ops) == count and set(ops) == set(selected["requested_operators"])
+    public = plan["operator_release"]["public_sources"]
+    layers = {path: layer for layer in public["overrides"] for path in layer["files"]}
+    for entry in ops.values():
+        path = entry["file"]
+        layer = layers.get(path, public["base"])
+        assert (entry["repository"], entry["commit"]) == (layer["repository"], layer["commit"])
+        assert sources[entry["origin"]] == entry["repository"]
+        assert entry["sha256"] == files[path]
+    assert selected["actual_coverage"] == "unverified"
+    if model == "c550":
+        backward = ops["layer_norm_backward"]
+        assert backward["origin"] == "fork"
+        assert backward["upstream_function"]["origin"] == "official"
+        assert backward["upstream_function"]["symbol"] == "layer_norm_backward"
+    if model == "bw1101":
+        routes = ops["mm"].get("native_routes", [])
+        assert bool(routes) == (recipe is None)
+        if routes:
+            assert set(routes[0]["shapes_mkn"]) == {"512x327660x1536", "512x131072x1536"}
+            assert routes[0]["source"]["file"].endswith("/bundle/native_dw.py")
+        assert "native_routes" not in ops["addmm"]
+    if model == "910c":
+        assert "copy_" in preview["scoped_ops"]["copy"]["ops"]
+        assert "copy_" not in ops
+        if recipe:
+            assert len(ops["mm"]["native_routes"][0]["shapes_mkn"]) == 2
+            assert len(ops["addmm"]["native_routes"][0]["shapes_mkn"]) == 3
+            stack = preview["scoped_ops"]["project"]["ops"]["aten.stack.default"]
+            assert set(stack) == {"cat", "copy_"}
+        else:
+            assert "native_routes" not in ops["mm"]
+    if model == "s5000":
+        if recipe == "s5000-0e8":
+            assert "native_routes" not in ops["mm"]
+        elif recipe == "s5000-dual80-ln":
+            assert ops["mm"]["native_routes"][0]["signatures"]
+        else:
+            routes = ops["mm"]["native_routes"]
+            assert {s for route in routes for s in route["shapes_mkn"]} == {
+                "512x327660x1536", "512x131072x1536", "327660x512x1536", "131072x512x1536"}
+            assert ops["index_add_"]["native_routes"][0]["target"] == "aten.index_add.out"
+            assert "native_routes" not in ops["index_add"]
+    if model == "810e":
+        scoped = preview["scoped_ops"]["ptg_clip"]["ops"]
+        assert set(selected["scoped_operators"]["ptg_clip"]) <= set(scoped)
+        assert set(scoped["aten._foreach_mul_.Tensor"]) == {"mul", "copy_"}
+        assert set(scoped["aten.clamp.default"]) == {"clamp", "where_self", "isnan"}
+        assert scoped["aten.eq.Scalar"]["eq_scalar"]["file"].endswith("/eq.py")
+
+
+def test_unreviewed_training_pin_or_missing_source_is_rejected():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from training.operator_bindings import training_bindings
+    ref = "c550-c03e"
+    args = dict(root=ROOT, reference=ref, pins={}, selection={"model": "C550", "requested_operators": ["mm"]},
+                runtime={}, mode="train", source=lambda path: None)
+    with pytest.raises(ValueError, match="require review"):
+        training_bindings(public={"commit": "0" * 40}, **args)
+    pins = json.loads((ROOT / "configs/operators/sources.json").read_text())
+    with pytest.raises(ValueError, match="outside the source lock"):
+        training_bindings(public={"commit": pins["flaggems"][f"configs/flaggems/locks/training/{ref}.json"]}, **args)

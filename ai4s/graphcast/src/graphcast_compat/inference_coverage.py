@@ -37,6 +37,7 @@ def source_fingerprint(project):
     paths.extend((project / "scripts/platforms").rglob("*.py"))
     paths.extend(project / name for name in (
         "configs/platforms.json",
+        "configs/operators/policies/standard.json",
         "scripts/platform_catalog.py",
         "scripts/inference/ppu_devices.py",
         "scripts/inference/run_operational_40step_inference.py",

@@ -8,8 +8,10 @@ from pathlib import Path
 import subprocess
 import sys
 
+from platforms.common import RECIPES
+
 ROOT = Path(__file__).resolve().parents[2]
-LOCK = ROOT / "configs/flaggems/sources/inference_sources.json"
+LOCK = ROOT / RECIPES["inference"]["standard"]["operators"]["sources"]
 
 
 @lru_cache(maxsize=1)

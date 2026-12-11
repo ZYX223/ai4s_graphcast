@@ -31,9 +31,17 @@ if ! [[ "${STEPS}" =~ ^[1-9][0-9]*$ ]]; then
   echo "STEPS must be a positive integer" >&2
   exit 2
 fi
+diagnostic_args=()
 if [[ -n "${GRAPHCAST_ACCEPTANCE_BASELINE:-}${GRAPHCAST_ACCEPTANCE_METADATA:-}" ]]; then
+  if [[ -n "${GRAPHCAST_H100_REFERENCE:-}" ]]; then
+    echo "Choose the frozen H100 reference or the FP32 calibration pair" >&2
+    exit 2
+  fi
   : "${GRAPHCAST_ACCEPTANCE_BASELINE:?}"
   : "${GRAPHCAST_ACCEPTANCE_METADATA:?}"
+  diagnostic_args=(--baseline "${GRAPHCAST_ACCEPTANCE_BASELINE}" --baseline-metadata "${GRAPHCAST_ACCEPTANCE_METADATA}")
+elif [[ -n "${GRAPHCAST_H100_REFERENCE:-}" ]]; then
+  diagnostic_args=(--h100-reference "${GRAPHCAST_H100_REFERENCE}")
 fi
 
 RUN_OUTPUT="${OUTPUT_ROOT}/${RUN_NAME}"
@@ -128,14 +136,13 @@ if [[ "${status}" -eq 0 ]]; then
   fi
   sha256sum "${outputs[@]}" > "${RUN_OUTPUT}/output_sha256.txt"
 fi
-if [[ "${status}" -eq 0 && -n "${GRAPHCAST_ACCEPTANCE_BASELINE:-}" ]]; then
+if [[ "${status}" -eq 0 && "${#diagnostic_args[@]}" -gt 0 ]]; then
   # Offline evaluation is outside the runner's E2E timer. Keep execution and
   # acceptance return codes separate; finite output alone is not acceptance.
   set +e
   "${PYTHON_BIN}" "${PROJECT_ROOT}/scripts/inference/diagnose_inference.py" \
     --run-dir "${RUN_OUTPUT}" \
-    --baseline "${GRAPHCAST_ACCEPTANCE_BASELINE}" \
-    --baseline-metadata "${GRAPHCAST_ACCEPTANCE_METADATA}" \
+    "${diagnostic_args[@]}" \
     --output-dir "${RUN_OUTPUT}/acceptance" > "${RUN_OUTPUT}/diagnostic.log" 2>&1
   status=$?
   set -e

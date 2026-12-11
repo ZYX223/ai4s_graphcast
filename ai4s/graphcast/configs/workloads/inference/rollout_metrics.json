@@ -1,0 +1,44 @@
+{
+  "schema": "graphcast.inference_retest.tf32.v1",
+  "forward_flops_per_step": 28857094475776,
+  "precision": "tf32",
+  "steps": 40,
+  "step_hours": 6,
+  "warmup_calls": 3,
+  "measured_runs": 3,
+  "tf32_peak_tflops_per_device": {
+    "c550": 132.49,
+    "s5000": 224.07,
+    "910c": 182.565,
+    "bw1101": 170.3936,
+    "810e": 59.81,
+    "h100": 495
+  },
+  "peak_basis": {
+    "910c": "one logical chip; 365.13 / 2",
+    "bw1101": "project convention; dense TF32 at 1300 MHz",
+    "810e": "project convention on 173/174; not independently hardware-qualified",
+    "c550": "historical inference benchmark",
+    "s5000": "historical inference benchmark",
+    "h100": "historical Native TF32 inference reference"
+  },
+  "h100_native_reference": {
+    "id": "graphcast-h100-native-tf32-baseline-20260906/summary.json",
+    "e2e_seconds": 11.808168733958155,
+    "peak_tflops": 495,
+    "mfu_fraction": 0.19748078426241034,
+    "summary_sha256": "8f96aaf13a4205fd9587656d2461d999906b68578a7204792b366faf27c27124",
+    "baseline_npz_sha256": "10227f90bbd6dc94c032cf890ff6c6c9871e21d0a1678123c6ca183ae996be10",
+    "inputs": {
+      "config": "7ffbc9cc000dad8576d1c8e4be6a66a51897c8ebc20239e9ceb49448ceeeab5d",
+      "weights": "2bd1786e197b432d0f471ce4118f34b231c73c322dbaba0684e5f71097e010b4",
+      "inputs": "1a021ee9cd17828ec15d953a94242c27b534f7d6ce89e38177155e0962aca409",
+      "rollout_forcings": "58101077501da8f1e7cf7d3562ba5c0430f924d3a27697054ae35634353f98b4",
+      "target_template": "df35e0ede4805110cfcfa5c46ba48d296cbd1182378e477685270c709234ab07",
+      "stats/diffs_stddev_by_level.nc": "e688fc51fe72e1dc897678ef5ce9889add64e28e13f3cec4758d8e47d429c1ce",
+      "stats/mean_by_level.nc": "e6e724b94cd27707903cdc5cf5784d420bab306f722e631f4455e25c96da9931",
+      "stats/stddev_by_level.nc": "29f941d8c34906b87a1745f93b2308d1e169ec9bbdc4c5491479c771fe92c3cb"
+    },
+    "baseline_metadata_sha256": "f7efe0b7ae751a2d809a555585db7f9070c19a8399eb6d585fd33609bc7e2e28"
+  }
+}

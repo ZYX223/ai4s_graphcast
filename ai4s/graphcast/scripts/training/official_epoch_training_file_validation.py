@@ -150,20 +150,23 @@ def load_model_only_checkpoint(
     return model_state, metadata, checkpoint_file_sha256(resolved)
 
 
-def _match_flat_operator_path(payload, current):
-    """Accept only the old spelling of the same bundled training YAML."""
+def _match_bundled_operator_path(payload, current):
+    """Accept repository aliases for the same bundled training YAML on resume."""
     try:
         saved = payload["metadata"]["resume_contract"]["operator_replacement"]
         old = saved["runtime"]["flaggems_ops_config"]
         active = current["operator_replacement"]["runtime"]["flaggems_ops_config"]
     except (KeyError, TypeError):
         return current  # Leave missing or invalid fields to the normal contract check.
-    if not isinstance(old, str) or not active or old == active:
+    if not isinstance(old, str) or not isinstance(active, str) or old == active:
         return current
-    root = Path(__file__).resolve().parents[2] / "configs/flaggems"
-    target = root / "training" / Path(old).name
-    if (Path(old).parent != root or target.suffix != ".yaml" or str(target) != active
-            or not target.is_file() or not Path(old).is_symlink() or Path(old).resolve() != target):
+    old_path, active_path = Path(old), Path(active)
+    configs = Path(__file__).resolve().parents[2] / "configs"
+    target = configs / "operators/policies/training" / old_path.name
+    bundled_paths = {target, configs / "flaggems/training" / target.name,
+                     configs / "flaggems" / target.name}
+    if (target.suffix != ".yaml" or old_path not in bundled_paths or active_path not in bundled_paths
+            or not target.is_file() or old_path.resolve() != target or active_path.resolve() != target):
         return current
     comparable = deepcopy(current)
     comparable["operator_replacement"]["runtime"]["flaggems_ops_config"] = old
@@ -184,7 +187,7 @@ def load_resume_checkpoint(
     compare_paths = resume_contract_paths.get()
     if compare_paths is not None:
         resume_contract = compare_paths(resolved, payload, resume_contract)
-    validate_resume_contract(payload, _match_flat_operator_path(payload, resume_contract))
+    validate_resume_contract(payload, _match_bundled_operator_path(payload, resume_contract))
     metadata = payload.get("metadata")
     if not isinstance(metadata, Mapping):
         raise ValueError("resume checkpoint metadata is missing")

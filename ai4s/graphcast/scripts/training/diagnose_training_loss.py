@@ -3,20 +3,21 @@
 
 Adapted from the project team's diagnostic_package/diagnose_training_loss.py.
 Source SHA256 and adaptations are recorded in docs/training-source-provenance.md.
-The ratio-of-sums metric and inclusive threshold retain the colleague algorithm.
+The acceptance metric equally weights paired update errors against the frozen H100 Native TF32 run.
 Only the Python standard library is required; no model or accelerator is loaded.
 """
 import argparse
 import csv
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 import sys
 
 # Bypass package __init__, which intentionally imports model dependencies.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/graphcast_compat"))
 from training_diagnostics import (
-    COMMON_RUNTIME_VERSION_FIELDS, SEGMENT_SCHEMA, SOURCE_UPDATE_ALIASES, source_context,
+    COMMON_RUNTIME_VERSION_FIELDS, SEGMENT_SCHEMA, SOURCE_UPDATE_ALIASES, file_sha256, source_context,
 )
 
 
@@ -277,7 +278,26 @@ def _check_source_runtime(row, label, missing, mismatches):
                 missing.add(f"{label}: missing sample provenance {name}")
 
 
-def _comparability(candidate, reference, steps):
+# Original H100 Native TF32 formal38 collection, 2026-11-02.
+H100_LOG_SHA256 = "634cda426487cdc9738d3db06957737c5c7149303227d1431cea3c420ca6747f"
+H100_START_SHA256 = "f29ef7196eeb36931d329bd069ffdc353cf67617089f6e27196bf1051501ba31"
+
+
+def _verify_h100_reference(path, metadata):
+    path = Path(path)
+    if path.is_dir():
+        directory = path / "metrics" if (path / "metrics").is_dir() else path
+        segments = list(directory.glob("segment_*.jsonl"))
+        if len(segments) != 1:
+            raise DiagnosticError("full38 requires the frozen continuous H100 log")
+        path = segments[0]
+    sidecar = Path(metadata) if metadata else path.with_suffix(".start.json")
+    if file_sha256(path) != H100_LOG_SHA256 or file_sha256(sidecar) != H100_START_SHA256:
+        raise DiagnosticError("full38 reference does not match the frozen H100 Native TF32 log and sidecar")
+    return sidecar
+
+
+def _comparability(candidate, reference, steps, *, cross_platform=False):
     missing, mismatches = set(), set()
     positive_lr = False
     for step in steps:
@@ -290,7 +310,7 @@ def _comparability(candidate, reference, steps):
             if any(value is None or value == "" or isinstance(value, (list, dict)) and not value
                    for value in (a, b)):
                 missing.add(f"missing run metadata: {name}")
-            elif a != b:
+            elif a != b and not (cross_platform and name.startswith("runtime.")):
                 mismatches.add(f"run metadata differs: {name}")
         for label, context in zip(("candidate", "reference"), contexts):
             start = context.get("start_optimizer_step")
@@ -324,6 +344,11 @@ def _comparability(candidate, reference, steps):
     return status, sorted(mismatches | missing)
 
 
+def _decimal_relative_percent(candidate, reference):
+    ref = Fraction(str(reference))
+    return 100 * abs(Fraction(str(candidate)) - ref) / abs(ref) if ref else Fraction(0)
+
+
 def compare_losses(candidate, baseline, *, start_step, end_step, threshold=5.,
                    step_column=None, loss_column=None, baseline_step_column=None,
                    baseline_loss_column=None, candidate_metadata=None, baseline_metadata=None):
@@ -334,6 +359,13 @@ def compare_losses(candidate, baseline, *, start_step, end_step, threshold=5.,
     if end_step < start_step:
         raise DiagnosticError("end step must not precede start step")
     candidate_rows = load_loss_file(candidate, step_column, loss_column, candidate_metadata)
+    formal38 = start_step == 1 and end_step == 38
+    if formal38:
+        if threshold != 5:
+            raise DiagnosticError("the full38 threshold is fixed at 5%")
+        sidecar = _verify_h100_reference(baseline, baseline_metadata)
+        if not Path(baseline).is_dir():
+            baseline_metadata = sidecar
     baseline_rows = load_loss_file(baseline, baseline_step_column, baseline_loss_column, baseline_metadata)
     steps = list(range(start_step, end_step + 1))
     for label, records in (("candidate", candidate_rows), ("reference", baseline_rows)):
@@ -341,8 +373,6 @@ def compare_losses(candidate, baseline, *, start_step, end_step, threshold=5.,
         if missing:
             raise DiagnosticError(f"{label}: incomplete requested interval; missing steps {missing[:20]}")
 
-    # Colleague's ratio-of-sums algorithm. Per-step percentages are explanatory,
-    # not the aggregate threshold. Preserve <= threshold for the loss metric.
     rows = []
     sum_abs_diff = sum_signed_diff = sum_abs_ref = sum_candidate = sum_ref = 0.
     max_step_relative, max_step, sum_step_relative = -1., None, 0.
@@ -352,6 +382,10 @@ def compare_losses(candidate, baseline, *, start_step, end_step, threshold=5.,
         signed_diff = candidate_loss - ref
         abs_diff, abs_ref = abs(signed_diff), abs(ref)
         step_relative = (0. if abs_diff == 0. else math.inf) if abs_ref == 0. else abs_diff / abs_ref * 100.
+        step_passed = step_relative <= threshold
+        if math.isfinite(step_relative) and abs(step_relative - threshold) <= 8 * math.ulp(threshold):
+            exact = _decimal_relative_percent(candidate_loss, ref)
+            step_relative, step_passed = float(exact), exact <= Fraction(str(threshold))
         sum_abs_diff += abs_diff
         sum_signed_diff += signed_diff
         sum_abs_ref += abs_ref
@@ -363,24 +397,32 @@ def compare_losses(candidate, baseline, *, start_step, end_step, threshold=5.,
         rows.append({"step": step, "reference_loss": ref, "candidate_loss": candidate_loss,
                      "abs_diff": abs_diff, "signed_diff": signed_diff,
                      "step_relative_percent": step_relative,
-                     "metric_passed": step_relative <= threshold})
-    mean_relative = ((0. if sum_abs_diff == 0. else math.inf) if sum_abs_ref == 0.
-                     else sum_abs_diff / sum_abs_ref * 100.)
-    comparison_status, issues = _comparability(candidate_rows, baseline_rows, steps)
-    # Only roundoff at the agreed inclusive 5% boundary is tolerated (8 ULPs).
-    boundary_roundoff = threshold == 5. and abs(mean_relative - 5.) <= 8 * math.ulp(5.)
-    metric_passed = mean_relative <= threshold or boundary_roundoff
+                     "metric_passed": step_passed})
+    count = len(steps)
+    mean_relative = sum_step_relative / count
+    comparison_status, issues = _comparability(candidate_rows, baseline_rows, steps, cross_platform=formal38)
+    if formal38:
+        _verify_h100_reference(baseline, baseline_metadata)
+    metric_passed = mean_relative <= threshold
+    # Resolve only ambiguous binary64 boundary cases using the recorded decimal losses.
+    if math.isfinite(mean_relative) and abs(mean_relative - threshold) <= 8 * math.ulp(threshold):
+        exact_mean = sum(_decimal_relative_percent(row["candidate_loss"], row["reference_loss"])
+                         for row in rows) / count
+        mean_relative = float(exact_mean)
+        metric_passed = exact_mean <= Fraction(str(threshold))
     status = "passed" if metric_passed else "failed_loss"
     if comparison_status != "verified":
         status = comparison_status
-    if sum_abs_ref == 0. or not all(math.isfinite(v) for v in (
-            sum_abs_diff, sum_signed_diff, sum_abs_ref, sum_candidate, sum_ref, mean_relative)):
+    if not all(math.isfinite(v) for v in (sum_abs_diff, sum_signed_diff, sum_abs_ref, sum_candidate, sum_ref)):
         status = "invalid_reference"
-        issues.append("zero reference magnitude or nonfinite aggregate; not a valid relative-loss gate")
-    count = float(len(steps))
-    return {"schema": "graphcast.training_loss_diagnostic.v1", "status": status,
+        issues.append("nonfinite aggregate; not a valid relative-loss gate")
+    return {"schema": "graphcast.training_loss_diagnostic.v2", "status": status,
             "candidate": str(Path(candidate).resolve()), "baseline": str(Path(baseline).resolve()),
-            "metric": "sum(abs(candidate-reference))/sum(abs(reference))*100",
+            "metric": "mean(per_update_relative_error_percent)",
+            "reference_scope": "frozen_h100_native_tf32" if formal38 else "diagnostic_interval",
+            "reference_log_sha256": H100_LOG_SHA256 if formal38 else None,
+            "steps_above_threshold": sum(not row["metric_passed"] for row in rows),
+            "p95_step_relative_percent": sorted(row["step_relative_percent"] for row in rows)[math.ceil(.95 * count) - 1],
             "threshold_percent": threshold, "threshold_comparison": "less_than_or_equal",
             "evaluated_steps": steps, "candidate_steps": len(candidate_rows), "reference_steps": len(baseline_rows),
             "reference_mean_loss": sum_ref / count, "candidate_mean_loss": sum_candidate / count,
@@ -402,7 +444,7 @@ def _json_safe(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path, help="candidate run/metrics directory, segment JSONL, legacy updates.jsonl or CSV")
-    parser.add_argument("--baseline", type=Path, required=True, help="same-recipe Native reference log; no implicit JAX baseline")
+    parser.add_argument("--baseline", type=Path, required=True, help="frozen H100 Native TF32 segment for full38; same-recipe Native log for shorter diagnostics")
     parser.add_argument("--start-step", type=int, required=True, help="first required optimizer step (inclusive)")
     parser.add_argument("--end-step", type=int, required=True, help="last required optimizer step (inclusive)")
     parser.add_argument("--threshold", type=float, default=5.)

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # The standalone adapter worker imports this file outside the launcher package.
 sys.path.insert(0, str(ROOT / "scripts"))
 from platform_catalog import (
-    CATALOG, automatic_training_policy, family_model, operator_backend, operators_from_file,
+    CATALOG, RECIPES, automatic_training_policy, family_model, operator_backend, operators_from_file,
     resolve_hardware, task_settings,
     training_recipe_for_mode, training_recipes,
 )
@@ -24,8 +24,8 @@ from launch_settings import machine_settings
 from platforms import PLATFORMS
 from training.training_platform import training_platform
 
-FORMAL38 = json.loads((ROOT / "configs/training/single_device_formal38.json").read_text())
-PROFILES = {name: ROOT / recipe["file"] for name, recipe in training_recipes().items()}
+FORMAL38 = json.loads((ROOT / RECIPES["training"]["standard"]["workload"]).read_text())
+PROFILES = {name: ROOT / recipe["workload"] for name, recipe in training_recipes().items()}
 
 
 ENGINE_PATH = "scripts/training/run_official_epoch_training.py"
@@ -57,6 +57,9 @@ def load_profile(name):
         profile = {**common, **profile,
                    "arguments": {**common["arguments"], **profile.get("arguments", {})},
                    "environment": {**common["environment"], **profile.get("environment", {})}}
+    if profile["name"] != name:
+        raise ValueError(f"{name}: workload declares a different recipe")
+    profile["operator_runtime"] = RECIPES["training"][name]["policy"]
     runtime = json.loads((ROOT / profile["operator_runtime"]).read_text())
     if "common" in runtime:
         runtime = {**json.loads((ROOT / runtime["common"]).read_text()), **runtime}
@@ -100,7 +103,7 @@ class TrainingArgumentParser(argparse.ArgumentParser):
             if name:
                 profile, runtime = load_profile(name)
                 family = profile["arguments"]["platform"]
-                declared = task_settings("training", family)["recipes"][name]
+                declared = training_recipes(family)[name]
                 recipe_model = declared.get("model", family_model(family))
                 if (platform and platform != family) or (model and model != recipe_model):
                     raise ValueError(f"recipe {name} targets {recipe_model} and conflicts with {model or platform}")
@@ -182,6 +185,7 @@ def validate_profile_arguments(args):
             continue  # Real preflight checks this caller-supplied file against the frozen digest.
         if name in ("config", "flaggems_config"):
             actual = str(Path(actual).resolve())
+            expected = str(Path(expected).resolve())
         if actual != expected:
             raise ValueError(f"{args.training_profile} conflict: --{name.replace('_', '-')} must be {expected!r}")
     return profile, runtime
@@ -204,8 +208,8 @@ def verify_course_inputs(args, locks):
 
 def worker_source_status(profile, package):
     """Check the public auxiliary sources independently of devices and training inputs."""
-    catalog_dir = ROOT / "configs/flaggems/sources"
-    pins = json.loads((catalog_dir / "reproduction.json").read_text())
+    catalog_dir = ROOT / "configs/operators/provenance"
+    pins = json.loads((ROOT / "configs/operators/sources.json").read_text())
     status = dict(repository=pins["repositories"]["graphcast"], commit=pins["graphcast"],
                   status="source_required")
     if package is None or not package.exists():

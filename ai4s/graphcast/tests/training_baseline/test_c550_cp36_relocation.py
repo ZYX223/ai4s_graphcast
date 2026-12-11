@@ -9,7 +9,7 @@ import pytest
 import torch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "scripts/training"), str(ROOT / "src")]
+sys.path[:0] = [str(ROOT / "scripts/training"), str(ROOT / "scripts"), str(ROOT / "src")]
 import official_epoch_training_file_validation as validation
 from graphcast_compat import training_state
 from training_support import state_dict_sha256
@@ -206,12 +206,17 @@ def test_launcher_preflight_checks_the_supplied_config(case, tmp_path, monkeypat
         c550.preflight_profile(args)
 
 
-def test_exact_resume_accepts_only_the_bundled_flat_alias(case):
+@pytest.mark.parametrize(("old_dir", "active_dir"), [
+    ("flaggems", "flaggems/training"),
+    ("flaggems", "operators/policies/training"),
+    ("flaggems/training", "operators/policies/training"),
+])
+def test_exact_resume_accepts_only_bundled_operator_paths(case, old_dir, active_dir):
     cp, _, saved, _ = case
-    root = ROOT / "configs/flaggems"
+    root = ROOT / "configs"
     name = "graphcast_training_full.yaml"
     payload = training_state.load_training_checkpoint(cp)
-    old = str(root / name)
+    old = str(root / old_dir / name)
     saved["operator_replacement"]["runtime"]["flaggems_ops_config"] = old
     payload["metadata"]["resume_contract"] = saved
     torch.save(payload, cp)
@@ -219,7 +224,7 @@ def test_exact_resume_accepts_only_the_bundled_flat_alias(case):
 
     current = deepcopy(saved)
     runtime = current["operator_replacement"]["runtime"]
-    target = str(root / "training" / name)
+    target = str(root / active_dir / name)
     runtime["flaggems_ops_config"] = target
     loaded = validation.load_resume_checkpoint(cp, resume_contract=current)
     assert loaded["metadata"]["resume_contract"] == saved
@@ -229,6 +234,12 @@ def test_exact_resume_accepts_only_the_bundled_flat_alias(case):
     with pytest.raises(ValueError, match="resume contract mismatch"):
         validation.load_resume_checkpoint(cp, resume_contract=current)
     runtime["chip"] = saved["operator_replacement"]["runtime"]["chip"]
-    runtime["flaggems_ops_config"] = str(root / "training/graphcast_training.yaml")
+    runtime["flaggems_ops_config"] = str(root / active_dir / "graphcast_training.yaml")
+    with pytest.raises(ValueError, match="resume contract mismatch"):
+        validation.load_resume_checkpoint(cp, resume_contract=current)
+
+    external = cp.parent / name
+    external.symlink_to(target)
+    runtime["flaggems_ops_config"] = str(external)
     with pytest.raises(ValueError, match="resume contract mismatch"):
         validation.load_resume_checkpoint(cp, resume_contract=current)

@@ -3,7 +3,8 @@
 Project inference acceptance is now the separate fixed-baseline 5% evaluator:
 `scripts/inference/diagnose_inference.py`. See the GraphCast README for its
 reference-provenance requirements, offline/batch CLI and optional
-`GRAPHCAST_ACCEPTANCE_BASELINE` / `GRAPHCAST_ACCEPTANCE_METADATA` post-run hook.
+`GRAPHCAST_H100_REFERENCE` post-run hook for the formal TF32/HF32 workload.
+The previous NPZ/metadata pair remains available for H100 calibration and historical runs.
 These legacy-named runners support `PRECISION=fp32|tf32|bf16`. The historical
 finite/drift checks and the BF16-only MFU summarizer below are auxiliary evidence,
 not substitutes for the new acceptance summary. No training policy changes.

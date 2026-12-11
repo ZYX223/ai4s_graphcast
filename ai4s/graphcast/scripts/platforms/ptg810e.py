@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 ROLLOUT_FLAG = "--np26-compat"
-COMPARISON_CONFIG = Path(__file__).resolve().parents[2] / "configs/flaggems/inference/810e_np26_inference.yaml"
+COMPARISON_CONFIG = Path(__file__).resolve().parents[2] / "configs/operators/policies/inference/810e_np26_inference.yaml"
 
 
 def training_defaults(args, values, env):

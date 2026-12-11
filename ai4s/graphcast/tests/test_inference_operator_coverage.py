@@ -742,6 +742,12 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     history = dict(status="failed_missing_ops", hits=14, total=15, missing_ops=["copy_"])
     runtime["flaggems_dispatch"] = dict(status="passed", counts=counts, required_observed_ops=core,
                                          historical_dispatch=history)
+    from test_fixed_baseline_diagnostics import fixture
+    data = tmp_path / "weather"
+    data.mkdir()
+    _, _, sample, _ = fixture(data)
+    prediction = (sample / "prediction.nc").read_bytes()
+    prediction_hash = coverage.sha256(sample / "prediction.nc")
     timing, diagnostics = [], []
     for i, seconds in enumerate((81, 100, 96)):
         directory = tmp_path / f"r{i}"
@@ -751,12 +757,13 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
                           performance_eligible=True, finite=True, peak_tflops_per_device=59.81,
                           forward_flops_per_step=28_857_094_475_776, e2e_seconds=seconds),
                       precision=dict(requested="tf32", effective="fast_fp32", float32_math_mode="tf32"),
-                      artifacts={"prediction":{"sha256":"c"*64}})
+                      artifacts={"prediction":{"sha256":prediction_hash}})
+        (directory / "prediction.nc").write_bytes(prediction)
         path = directory / "report.json"
         path.write_text(json.dumps(report))
         timing.append(directory)
         diagnostics.append(dict(inputs=dict(run_report_sha256=coverage.sha256(path),
-                                            prediction_sha256="c"*64, baseline_sha256=ref["baseline_npz_sha256"]),
+                                            prediction_sha256=prediction_hash, baseline_sha256=ref["baseline_npz_sha256"]),
                                 acceptance_passed=True, provenance_verified=True, reference_qualified=True,
                                 comparisons=[dict(reference=k,overall_mean_percent=0.3,z500_percent=0.02)
                                              for k in ("pytorch_gpu","jax_fp32_no_bf16")]))
@@ -781,8 +788,7 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     assert perf["median_e2e_seconds"] == 96
     assert perf["mfu_percent"] == pytest.approx(100 * 28.857094475776 * 40 / 96 / 59.81)
     assert perf["relative_h100_mfu_percent"] == pytest.approx(100 * perf["mfu_percent"] / 19.748078426241034)
-    # A colleague can copy the four small H100 reports and the frozen reference to
-    # another host. The published commands verify their linkage before comparing.
+    # The H100 evidence bundle includes the prediction file from each timed run.
     h100 = tmp_path / "h100"
     summary = json.loads(accuracy.read_text())
     for idx, seconds in enumerate((8, 9, 12), 1):
@@ -794,6 +800,7 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
         rp = h100 / f"r{idx}" / "report.json"
         rp.parent.mkdir(parents=True)
         rp.write_text(json.dumps(r))
+        (rp.parent / "prediction.nc").write_bytes(prediction)
         summary["runs"][idx-1]["inputs"]["run_report_sha256"] = coverage.sha256(rp)
     (h100 / "accuracy").mkdir()
     (h100 / "accuracy/summary.json").write_text(json.dumps(summary))
@@ -803,8 +810,24 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     basis = json.loads(frozen.read_text())
     assert basis["median_e2e_seconds"] == 9
     assert basis["mfu_percent"] == pytest.approx(100 * 28.857094475776 * 40 / 9 / 495)
+    calibrated = tmp_path / "against-h100"
+    from scripts.inference import diagnose_inference
+    assert diagnose_inference.main(["--h100-reference", str(frozen), "--output-dir", str(calibrated),
+                                    *[arg for d in timing for arg in ("--run-dir", str(d))]]) == 0
+    current = calibrated / "summary.json"
+    checked = json.loads(current.read_text())
+    assert [len(r["comparisons"]) for r in checked["runs"]] == [3, 3, 3]
+    assert all(len(c["layers"]) == 78 and c["overall_mean_percent"] == 0
+               for r in checked["runs"] for c in r["comparisons"])
+    middle = h100 / "r2/prediction.nc"
+    middle.write_bytes(b"changed H100 prediction")
+    assert diagnose_inference.main(["--h100-reference", str(frozen), "--output-dir", str(tmp_path / "tampered"),
+                                    "--run-dir", str(timing[0])]) == 2
+    middle.write_bytes(prediction)
+    with pytest.raises(ValueError, match="same frozen H100"):
+        retest.accuracy_rows(json.loads(accuracy.read_text()), {}, {"predictions": {}, "sha256": coverage.sha256(frozen)})
     joined = tmp_path / "with-new-h100"
-    subprocess.run(cli + ["--timing", *map(str, timing), "--accuracy", str(accuracy),
+    subprocess.run(cli + ["--timing", *map(str, timing), "--accuracy", str(current),
                           "--native", str(args.native), "--flaggems", str(args.flaggems),
                           "--output", str(joined), "--h100-reference", str(frozen)], cwd=tmp_path,
                    check=False)  # Performance may fall below 80%; the measured comparison still exists.

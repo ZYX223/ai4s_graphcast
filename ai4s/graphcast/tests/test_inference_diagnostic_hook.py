@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("diagnostic_rc", [0, 1, 2])
-def test_tf32_runner_calls_offline_diagnostic_and_propagates_status(tmp_path, diagnostic_rc):
+@pytest.mark.parametrize("h100_reference", [True, False])
+def test_tf32_runner_calls_offline_diagnostic_and_propagates_status(tmp_path, diagnostic_rc, h100_reference):
     calls = tmp_path / "calls.jsonl"
     fake = tmp_path / "python"
     fake.write_text('''#!/usr/bin/python3
@@ -39,6 +40,10 @@ for flag in ('--output', '--report'):
     for key in ("DIAGNOSTIC_TRAJECTORY", "GRAPHCAST_TRAJECTORY_REFERENCE",
                 "GRAPHCAST_TRAJECTORY_DRIVER", "EXECUTABLE_CACHE_PARENT"):
         env.pop(key, None)
+    env.pop("GRAPHCAST_H100_REFERENCE", None)
+    if h100_reference:
+        del env["GRAPHCAST_ACCEPTANCE_BASELINE"], env["GRAPHCAST_ACCEPTANCE_METADATA"]
+        env["GRAPHCAST_H100_REFERENCE"] = str(tmp_path / "h100-reference.json")
     result = subprocess.run(["bash", str(ROOT / "tools/bf16_inference/run_bf16_case.sh")],
                             env=env, capture_output=True, text=True)
     assert result.returncode == diagnostic_rc, result.stderr
@@ -46,6 +51,8 @@ for flag in ('--output', '--report'):
     assert len(invocations) == 2
     assert invocations[0][invocations[0].index("--precision") + 1] == "tf32"
     assert invocations[1][0].endswith("diagnose_inference.py")
+    assert ("--h100-reference" in invocations[1]) == h100_reference
+    assert ("--baseline" in invocations[1]) != h100_reference
     run = tmp_path / "outputs/test"
     assert (run / "rc").read_text().strip() == "0"
     assert (run / "diagnostic_rc").read_text().strip() == str(diagnostic_rc)

@@ -10,11 +10,11 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from platform_catalog import (
-    CATALOG, default_operator_config, family_model, operator_backend, platform_for_backend,
+    CATALOG, RECIPES, default_operator_config, family_model, operator_backend, platform_for_backend,
     platform_selection, task_settings,
 )
 from launch_settings import add_launch_options, machine_settings, read_path_config
-from operator_release import bind_release
+from operator_release import bind_release, preview_operators
 from platforms import PLATFORMS, inference_device, inference_scope
 from platforms.rollout import rollout_adapter
 from inference.report_operator_reference import report_operator_reference
@@ -86,7 +86,6 @@ def build_plan(args):
 
     platform = args.platform or platform_for_backend(vendor)
     device, mask, selection = inference_device(platform, device, mask, args.physical_devices, env)
-    settings_for_task = task_settings("inference", platform)
     rollout = workload == "rollout"
     steps = getattr(args, "steps", None)
     precision = getattr(args, "precision", None)
@@ -104,9 +103,14 @@ def build_plan(args):
         args.hardware_model = args.hardware_model or family_model(platform)
         if not args.hardware_model:
             raise ValueError("rollout requires a specific hardware model, e.g. --platform BW1101")
-        precision = precision or "tf32"
+    settings_for_task = task_settings("inference", platform, model=args.hardware_model)
     if workload not in settings_for_task["modes"]:
         raise ValueError(f"{platform} inference does not support {workload}; supported: {settings_for_task['modes']}")
+
+    if rollout:
+        policy = json.loads((ROOT / settings_for_task["rollout_policy"]).read_text())
+        precision = precision or policy["precision"]
+        steps = steps or policy["steps"]
 
     model = CATALOG["models"].get(args.hardware_model, {})
     explicit_config = getattr(args, "flaggems_config", None)
@@ -115,9 +119,7 @@ def build_plan(args):
     override = args.backend or ("flaggems" if explicit_config else os.environ.get("GRAPHCAST_FLAGOS_MODE"))
     backend = operator_backend(args.hardware_model, override)
     mode = "off" if backend == "native" else backend
-    config = default_operator_config("inference", platform, model=args.hardware_model, mode=workload)
-    if rollout and precision != "tf32":
-        config = default_operator_config("inference", platform)
+    config = default_operator_config("inference", platform, model=args.hardware_model, mode=workload, precision=precision)
     manual_config = explicit_config or os.environ.get("GRAPHCAST_FLAGGEMS_CONFIG")
     operator_config = str(explicit_config.resolve()) if explicit_config else inherited("GRAPHCAST_FLAGGEMS_CONFIG", str(config))
     source = args.flaggems_source_root or ((settings.get("inference_flaggems_source_root") or settings.get("flaggems_source_root")) if mode == "flaggems" else None)
@@ -125,11 +127,13 @@ def build_plan(args):
         source = str(Path(source).resolve())
     else:
         source = os.environ.get("GRAPHCAST_FLAGGEMS_SOURCE_ROOT", "")
+    fusion = settings_for_task["operators"]["fusions"]["post_layer_norm_residual"]
+    residual = inherited(fusion["enable_env"], "1" if fusion["default"] else "0")
     env.update(
         GRAPHCAST_INFERENCE_SOURCE_PROFILE="",
         GRAPHCAST_INFERENCE_HISTORICAL_REFERENCE="",
         GRAPHCAST_GATHER_MODE=inherited("GRAPHCAST_GATHER_MODE", "advanced_index"),
-        GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL=inherited("GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL", "0"),
+        GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL=residual,
         GRAPHCAST_BACKEND=vendor,
         GRAPHCAST_FLAGOS_MODE=mode,
         GRAPHCAST_FLAGGEMS_CONFIG=operator_config,
@@ -144,9 +148,9 @@ def build_plan(args):
     selected_config = (ROOT / operator_config).resolve()
     use_model_sources = (mode == "flaggems" and operator_backend(args.hardware_model) == "flaggems"
                          and not env["GRAPHCAST_FLAGGEMS_OPS"])
-    if use_model_sources and selected_config == (ROOT / CATALOG["inference"]["operator_config"]).resolve():
+    if use_model_sources and selected_config == (ROOT / RECIPES["inference"]["standard"]["operators"]["list"]).resolve():
         env["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] = args.hardware_model
-    worker = "run_operational_40step_inference.py" if rollout else "run_google_small_inference.py"
+    worker = settings_for_task["modes"][workload]
     prediction_name = "rollout.nc" if rollout else "operational_25km_prediction.nc"
     report_name = "rollout.json" if rollout else "operational_25km_inference.md"
     output = inherited("OUTPUT", f"outputs/predictions/{prediction_name}")
@@ -158,18 +162,18 @@ def build_plan(args):
     weights = settings.get("inference_weights") or inherited("WEIGHTS", "data/checkpoints/google_graphcast_operational_25km_compat_state.pt")
     stats = settings.get("stats_dir") or inherited("STATS_DIR", "stats")
     cmd = [inherited("PYTHON_BIN", "python"), f"scripts/inference/{worker}",
-           "--device", device, "--config", inherited("CONFIG", "configs/inference/google_graphcast_operational_25km.yaml"),
+           "--device", device, "--config", inherited("CONFIG", settings_for_task["workload"]),
            "--weights", weights, "--stats-dir", stats, "--output", output, "--report", report]
     if rollout:
         worker_platform = model["rollout_platform"]
         adapter = rollout_adapter(worker_platform)
         execution = adapter.execution_profile
         cmd.extend(["--platform", worker_platform, "--model-execution-profile", execution,
-                    "--steps", str(steps or 40), "--step-hours", "6", "--warmup-calls", "3", "--precision", precision])
+                    "--steps", str(steps), "--step-hours", str(policy["step_hours"]),
+                    "--warmup-calls", str(policy["warmup_calls"]), "--precision", precision])
         if coverage_dir:
             cmd.extend(["--coverage-dir", str(coverage_dir.resolve())])
         if peak is None and precision == "tf32":
-            policy = json.loads((ROOT / "configs/inference/rollout_metrics.json").read_text())
             peak = policy["tf32_peak_tflops_per_device"][worker_platform]
         if peak is not None:
             cmd.extend(["--peak-tflops-per-device", str(peak)])
@@ -177,9 +181,9 @@ def build_plan(args):
             env["GRAPHCAST_FLAGGEMS_RECORD"] = "1"
             env["GRAPHCAST_STRICT_FLAGOS"] = "1"
             if (precision == "tf32" and use_model_sources
-                    and adapter.accepts_config(selected_config, ROOT / CATALOG["inference"]["rollout_operator_config"])):
+                    and adapter.accepts_config(selected_config, ROOT / RECIPES["inference"]["standard"]["operators"]["rollout_tf32_list"])):
                 env["GRAPHCAST_INFERENCE_SOURCE_PROFILE"] = args.hardware_model
-                if (steps in (None, 40) and (ROOT / operator_config).resolve() == config.resolve()
+                if (steps == 40 and (ROOT / operator_config).resolve() == config.resolve()
                         and env["GRAPHCAST_FLAGGEMS_VARIANT"] == "installed"
                         and env["GRAPHCAST_GATHER_MODE"] == "advanced_index"):
                     selection["historical_operator_reference"] = report_operator_reference(args.hardware_model)
@@ -191,7 +195,7 @@ def build_plan(args):
             cmd.extend(["--" + key.replace("_", "-"), inputs[key]])
     else:
         cmd.extend(["--synthetic-grid", "tiny"])
-    if not rollout and inherited("GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL", "0").lower() in ("1", "true", "yes", "on"):
+    if not rollout and residual.lower() in ("1", "true", "yes", "on"):
         cmd.append("--fuse-post-layer-norm-residual")
     native_modes = ("off", "none", "native", "0", "false")
     return dict(mode=workload, operator_config_overridden=bool(manual_config), platform=args.platform or vendor, hardware_model=args.hardware_model, device=device,
@@ -205,9 +209,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     add_launch_options(parser)
     parser.add_argument("--flaggems-config", type=Path, help="Explicit inference operator list for version comparisons")
-    parser.add_argument("--mode", choices=("smoke", "forecast", "rollout"), help="Default: infer the mode from the selected inputs")
-    parser.add_argument("--steps", type=int, help="Dependent rollout leads (default 40)")
-    parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), help="Rollout precision (default tf32)")
+    parser.add_argument("--mode", choices=tuple(dict.fromkeys(mode for recipe in RECIPES["inference"].values() for mode in recipe["modes"])), help="Default: infer the mode from the selected inputs")
+    parser.add_argument("--steps", type=int, help="Override the number of dependent leads in the rollout recipe")
+    parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), help="Override the rollout recipe precision, e.g. fp32 for a numerical comparison")
     parser.add_argument("--coverage-dir", type=Path, help="Fresh directory for the measured rollout device trace (diagnostic run)")
     parser.add_argument("--peak-tflops-per-device", type=float, help="Explicit per-device dense peak for this rollout precision")
     modes = parser.add_mutually_exclusive_group()
@@ -221,6 +225,7 @@ def main():
         selected = platform_selection("inference", plan, selected_platform=args.platform)
         bind_release("inference", args, plan, selected)
         if args.dry_run or args.write_operator_lock:
+            selected["operators"] = preview_operators("inference", plan, selected)
             plan["platform_selection"] = selected
             print(json.dumps(plan, sort_keys=True))
             return

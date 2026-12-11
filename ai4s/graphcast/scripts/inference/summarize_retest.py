@@ -12,10 +12,10 @@ sys.path.insert(0, str(ROOT / "src/graphcast_compat"))
 from operator_coverage import build_report, sha256
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from platform_catalog import PLATFORMS, default_operator_config, operator_selection_from_file, resolve_hardware
+from platform_catalog import PLATFORMS, RECIPES, default_operator_config, operator_selection_from_file, resolve_hardware
 from graphcast_operator_config import frontend_call_check
 
-POLICY = json.loads((ROOT / "configs/inference/rollout_metrics.json").read_text())
+POLICY = json.loads((ROOT / RECIPES["inference"]["standard"]["rollout_policy"]).read_text())
 H100 = POLICY["h100_native_reference"]
 
 
@@ -100,11 +100,19 @@ def timing_result(times, platform, reference):
                 h100_reference=reference["id"], h100_summary_sha256=reference["sha256"], passed=relative >= 80)
 
 
-def accuracy_rows(diagnostics, measured):
-    require(diagnostics["schema"] == "graphcast.fixed_baseline_diagnostics.v1"
-            and diagnostics["baseline"]["sha256"] == H100["baseline_npz_sha256"]
-            and diagnostics["baseline"]["metadata_sha256"] == H100["baseline_metadata_sha256"],
-            "accuracy must use the qualified inference reference pair and metadata")
+def accuracy_rows(diagnostics, measured, reference=None):
+    if reference:
+        expected = set(reference["predictions"])
+        digest_baseline = reference["sha256"]
+        require(diagnostics["schema"] == "graphcast.h100_tf32_diagnostics.v1"
+                and diagnostics["baseline"]["sha256"] == digest_baseline, "accuracy requires the same frozen H100 TF32 reference")
+    else:
+        expected = {"jax_fp32_no_bf16", "pytorch_gpu"}
+        digest_baseline = H100["baseline_npz_sha256"]
+        require(diagnostics["schema"] == "graphcast.fixed_baseline_diagnostics.v1"
+                and diagnostics["baseline"]["sha256"] == digest_baseline
+                and diagnostics["baseline"]["metadata_sha256"] == H100["baseline_metadata_sha256"],
+                "calibration requires the qualified FP32 pair and metadata")
     rows = diagnostics["runs"]
     require(len(rows) == len(measured) and {r["inputs"]["run_report_sha256"] for r in rows} == set(measured),
             "accuracy reports and the three timing runs do not match")
@@ -112,10 +120,13 @@ def accuracy_rows(diagnostics, measured):
     for r in rows:
         digest = r["inputs"]["run_report_sha256"]
         require(r["inputs"]["prediction_sha256"] == measured[digest]["artifacts"]["prediction"]["sha256"]
-                and r["inputs"]["baseline_sha256"] == H100["baseline_npz_sha256"], "prediction or baseline mismatch")
+                and r["inputs"]["baseline_sha256"] == digest_baseline, "prediction or baseline mismatch")
         comparisons = {v["reference"]: {k: v[k] for k in ("overall_mean_percent", "z500_percent")} for v in r["comparisons"]}
-        require(len(r["comparisons"]) == 2 and set(comparisons) == {"jax_fp32_no_bf16", "pytorch_gpu"},
-                "both references required")
+        require(len(r["comparisons"]) == len(expected) and set(comparisons) == expected,
+                "all distinct reference executions are required")
+        if reference:
+            require(all(v["prediction_sha256"] == reference["predictions"][v["reference"]] for v in r["comparisons"]),
+                    "H100 prediction mismatch")
         within = all(math.isfinite(x) and 0 <= x < 5 for v in comparisons.values() for x in v.values())
         results.append(dict(execution_id=measured[digest]["execution_id"], report_sha256=digest,
                             comparisons=comparisons, passed=within and r["acceptance_passed"] is True
@@ -167,7 +178,16 @@ def select_reference(path, source_sha256):
     reference = measured_h100(path.parent)
     require(json.loads(data) == reference, "frozen H100 reference differs from its timing or accuracy evidence")
     require(reference["contract"]["source_sha256"] == source_sha256, "H100 and candidate source revisions differ")
-    return dict(id="h100-native-retest", sha256=hashlib.sha256(data).hexdigest(), mfu_percent=reference["mfu_percent"])
+    # The original qualification summary links runs by report digest, not by execution ID.
+    predictions = {}
+    for i, digest in enumerate(reference["report_hashes"], 1):
+        report_path = path.parent / f"r{i}/report.json"
+        report_bytes = report_path.read_bytes()
+        require(hashlib.sha256(report_bytes).hexdigest() == digest, "H100 report changed")
+        report = json.loads(report_bytes)
+        predictions[report["execution_id"]] = report["artifacts"]["prediction"]["sha256"]
+    return dict(id="h100-native-retest", sha256=hashlib.sha256(data).hexdigest(),
+                mfu_percent=reference["mfu_percent"], predictions=predictions)
 
 
 def summarize(args):
@@ -180,13 +200,14 @@ def summarize(args):
             and all(manifest["contract"].get(k) == v for k, v in contract.items()),
             "FlagGems capture differs from timed code, inputs, precision or operator routing")
     diagnostics = read(args.accuracy)
-    accuracy = accuracy_rows(diagnostics, measured)
+    accuracy = accuracy_rows(diagnostics, measured, reference if args.h100_reference else None)
     performance = timing_result([r["measurement"]["e2e_seconds"] for r in reports], contract["platform"], reference)
     coverage = build_report(args.native, args.flaggems, args.output / "coverage", rules=args.rules)
     dispatch = frontend_dispatch(reports, contract["platform"])
     passed = (all(row["common"]["status"] == "passed" for row in dispatch)
               and all(row["passed"] for row in accuracy) and performance["passed"] and coverage["coverage_passed"] is True)
-    result = dict(platform=contract["platform"], model_source_sha256=contract["source_sha256"],
+    result = dict(accuracy_policy=("h100_native_tf32_3x3" if args.h100_reference else "historical_dual_fp32"),
+                  platform=contract["platform"], model_source_sha256=contract["source_sha256"],
                   operator_identity=operator, performance=performance, accuracy=accuracy, frontend_dispatch=dispatch,
                   accuracy_summary_sha256=sha256(args.accuracy), coverage={key: coverage[key] for key in
                   ("covered_type_count", "denominator_count", "full_coverage_percent", "partial_type_count",

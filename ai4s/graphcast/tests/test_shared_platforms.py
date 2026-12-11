@@ -62,9 +62,17 @@ def test_platform_edits_invalidate_integration_lock(monkeypatch, tmp_path, task,
     monkeypatch.setattr(operator_release, "ROOT", tmp_path)
     (tmp_path / "configs").mkdir()
     (tmp_path / "configs/platforms.json").write_text("{}")
-    pins = tmp_path / "configs/flaggems/sources/reproduction.json"
-    pins.parent.mkdir(parents=True)
+    recipes = tmp_path / "configs/operators/policies/standard.json"
+    recipes.parent.mkdir(parents=True)
+    recipes.write_text("{}")
+    pins = tmp_path / "configs/operators/sources.json"
+    pins.parent.mkdir(parents=True, exist_ok=True)
     pins.write_text("{}")
+    for record in operator_release.RECIPES[task].values():
+        for key in {"workload", "policy", "rollout_policy"}.intersection(record):
+            path = tmp_path / record[key]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
     scripts = tmp_path / "scripts"
     folder = scripts / "platforms"
     folder.mkdir(parents=True)
@@ -73,6 +81,14 @@ def test_platform_edits_invalidate_integration_lock(monkeypatch, tmp_path, task,
     adapter = folder / "ptg810e.py"
     adapter.write_text("value = 1")
     before = operator_release.integration_digest(task)
+    if task == "inference":
+        rollout = tmp_path / operator_release.RECIPES[task]["standard"]["rollout_policy"]
+        rollout.write_text('{"steps": 1}')
+        assert operator_release.integration_digest(task) != before
+        rollout.write_text("")
+    recipes.write_text('{"changed": true}')
+    assert operator_release.integration_digest(task) != before
+    recipes.write_text("{}")
     pins.write_text('{"graphcast": "changed"}')
     assert operator_release.integration_digest(task) != before
     pins.write_text("{}")
@@ -143,9 +159,9 @@ def test_default_recipe_uses_only_its_own_modes(monkeypatch):
     assert training_recipe_for_mode("PPU-ZW810E", "train") is None
     with pytest.raises(ValueError, match="no default recipe"):
         training_recipe_for_mode("910C", "short8")
-    monkeypatch.setitem(CATALOG["models"]["910C"], "default_training_recipe", "910c-v16-hybrid-mm")
+    monkeypatch.setitem(CATALOG["models"]["910C"], "train", "910c-v16-hybrid-mm")
     assert training_recipe_for_mode("910C", "short8") == "910c-v16-hybrid-mm"
-    monkeypatch.setitem(CATALOG["models"]["910C"], "default_training_recipe", "c550-c03e")
+    monkeypatch.setitem(CATALOG["models"]["910C"], "train", "c550-c03e")
     with pytest.raises(ValueError, match="invalid default"):
         training_recipe_for_mode("910C", "train")
 
@@ -252,3 +268,24 @@ def test_legacy_operator_path_selects_identical_plan(tmp_path, task, model, conf
         ))
 
     assert preview(base / config) == preview(base / group / config)
+
+
+def test_training_workloads_get_their_operator_policy_from_the_registry(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from training import training_profile
+
+    for name, path in training_profile.PROFILES.items():
+        assert "operator_runtime" not in json.loads(path.read_text())
+        profile, runtime = training_profile.load_profile(name)
+        registered = training_profile.RECIPES["training"][name]["policy"]
+        assert profile["operator_runtime"] == registered
+        assert runtime["operator_config_sha256"]
+
+
+def test_training_rejects_swapped_workloads(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from training import training_profile
+
+    monkeypatch.setitem(training_profile.PROFILES, "s5000-matrix90", training_profile.PROFILES["s5000-0e8"])
+    with pytest.raises(ValueError, match="different recipe"):
+        training_profile.load_profile("s5000-matrix90")

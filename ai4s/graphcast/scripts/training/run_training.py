@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from platform_catalog import default_operator_config, platform_selection, training_cli_modes
 from launch_settings import add_launch_options
-from operator_release import bind_release, fingerprint, training_sources, graphcast_checkout
+from operator_release import bind_release, preview_operators, fingerprint, training_sources, graphcast_checkout
 from platforms.common import DEFAULT_FAMILY, PLATFORMS
 from training.training_platform import platform_policy
 from training_profile import (
@@ -34,7 +34,7 @@ def parser():
                    help="Select a pinned operator recipe for comparison")
     p.add_argument("--diagnostic-runtime", type=Path, help="Frozen runtime package directory for recipes that require it")
     p.add_argument("--check-profile", action="store_true", help="Read-only CPU source/input preflight; do not start training")
-    p.add_argument("--config", default=str(ROOT / "configs/inference/google_graphcast_operational_25km.yaml"))
+    p.add_argument("--config", default=str(ROOT / FORMAL38["model_config"]))
     p.add_argument("--corpus")
     p.add_argument("--stats")
     checkpoints = p.add_mutually_exclusive_group()
@@ -160,7 +160,7 @@ def plan_training(args):
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
-    raw = json.loads((ROOT / "configs/training/official_2_to_12.json").read_text())
+    raw = json.loads((ROOT / "configs/workloads/training/official_2_to_12.json").read_text())
     for phase, count in zip(raw["phases"], (args.warmup_updates, args.one_step_updates, args.curriculum_updates)):
         phase["updates"] = count
     raw["phases"][2]["rollout"]["every_updates"] = args.curriculum_updates // 11
@@ -218,6 +218,7 @@ def plan_training(args):
     if args.backend == "flaggems" and (profile_data or contract.get("operator_policy")):
         if profile_data:
             recipe, runtime = profile_data
+            contract["training_profile"]["operator_runtime"] = recipe["operator_runtime"]
             routing = dict(adapters=recipe["adapters"], environment=recipe["environment"], runtime=runtime)
         else:
             from platform_catalog import automatic_training_policy
@@ -242,6 +243,7 @@ def main(argv=None):
         if runner.accepts_diagnostic_runtime:
             contract["worker_release"] = worker_source_status(args.training_profile, args.diagnostic_runtime)
         if args.dry_run or args.write_operator_lock:
+            selected["operators"] = preview_operators("training", contract, selected)
             contract["platform_selection"] = selected
             print(json.dumps(contract, sort_keys=True))
             return 0

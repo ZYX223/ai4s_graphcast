@@ -206,7 +206,7 @@ Explicit public CLI overrides win. Source allocator, Ascend launch blocking,
 MUSA descriptor limit and T-Head process teardown settings are retained.
 Runtime installation remains the caller's responsibility.
 
-`configs/training/official_2_to_12.json` serializes the built-in source recipe:
+`configs/workloads/training/official_2_to_12.json` serializes the built-in source recipe:
 1000 warmup, 299000 half-cosine, 11000 curriculum, 2–12 leads with equal budgets.
 The public training launcher fixes the phase budgets at 6, 10 and 22 updates
 and keeps the same learning-rate rules. Stopping a prefix preserves that 38-update schedule identity. The superseded operational_tf32_schedule.json is removed.
@@ -242,9 +242,10 @@ It is a project-team diagnostic, not a Google GraphCast weather-skill standard.
 The original file is unchanged; its historical small-1deg JAX baseline CSV is
 not imported or silently used for operational 25km training.
 
-The reused loss metric is `sum(abs(candidate-reference))/sum(abs(reference))*100`,
-with the original inclusive `<= 5%` default. Per-step relative mean/max remain
-explanatory metrics, not replacements for that ratio of sums. Adaptations are:
+Current formal38 acceptance uses the frozen H100 Native TF32 log and its matching
+start metadata. The gate is the equally weighted mean of per-update absolute relative
+errors (≤5%). Historical reports used a ratio of sums. P95 (nearest rank), the maximum
+and its update number, and the number of updates above 5% are diagnostics.
 
 - Require an explicit reference and inclusive optimizer-step interval, reject
   incomplete coverage, duplicate/nonintegral steps and nonfinite loss/gradient
@@ -279,9 +280,8 @@ The standalone diagnostic imports only the Python standard library. It does
 not run training, load checkpoints or allocate accelerator memory, and it does
 not compute weather ACC or declare trained-checkpoint weather acceptance.
 
-The inclusive 5% boundary allows only 8 binary64 ULPs around 5 (about 7.1e-15
-percentage points) to avoid rejecting hand-derived `[2,4]` versus `[2.1,4.2]`.
-The ratio-of-sums definition is unchanged; genuine excess still fails.
+Near the inclusive boundary, the evaluator resolves floating-point rounding using
+the recorded decimal losses. An exact 5% passes.
 
 ### Opt-in call observer (Task 3)
 

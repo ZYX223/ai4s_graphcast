@@ -98,11 +98,11 @@ def test_training_merge_does_not_upgrade_810e_inference():
 def test_public_worker_package_verifies_model_and_bundle(tmp_path, monkeypatch):
     from training import training_profile as profile
 
-    sources = tmp_path / "configs/flaggems/sources"
+    sources = tmp_path / "configs/operators/provenance"
     sources.mkdir(parents=True)
     remote = "https://github.com/ZYX223/ai4s_graphcast.git"
     pins = {"repositories": {"graphcast": remote}, "graphcast": "a" * 40}
-    (sources / "reproduction.json").write_text(json.dumps(pins))
+    (sources.parent / "sources.json").write_text(json.dumps(pins))
     directory = tmp_path / "workers"
     model = directory / "model"
     model.mkdir(parents=True)
