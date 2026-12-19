@@ -12,7 +12,21 @@
 | S5000 | `zyx-local/graphcast:s5000-py-e36f2af` | 3.3.5-server | 内置 FlagTree 和 MUPTI 1.0.8。仅采集覆盖率时预加载 MUPTI。 |
 | 910C | `zyx-local/graphcast:910c-py-e36f2af` | 26.2.rc1 | 按 `mounts` 只读映射驱动、固件及安装信息。内置指定版 FlagTree 和 pybind11 3.0.4。 |
 
-这些标签尚未发布到镜像仓库。换机时可请平台管理员导出完整镜像，例如在 C550 源节点执行 `docker image save -o graphcast-c550.tar zyx-local/graphcast:c550-py-e36f2af`，传到目标节点后执行 `docker image load -i graphcast-c550.tar`。若拿到的是增量构建包，需按随包说明用相同的基础镜像重建。重建后镜像 ID 可能变化，需另行记录并核对环境。
+`zyx-local/graphcast` 是节点本地标签，尚未发布到镜像仓库。若任务平台已预置镜像，选择对应型号后直接核对镜像 ID。新节点可向平台管理员申请完整镜像归档。以下命令以 C550 为例。
+
+```bash
+# 源节点导出完整镜像并生成校验文件
+docker image save -o graphcast-c550.tar zyx-local/graphcast:c550-py-e36f2af &&
+  sha256sum graphcast-c550.tar > graphcast-c550.tar.sha256
+```
+
+将两个文件传至目标节点，在同一目录校验后导入。
+
+```bash
+sha256sum -c graphcast-c550.tar.sha256 && docker image load -i graphcast-c550.tar
+```
+
+增量构建包只含 Dockerfile、依赖及校验清单，不能直接用 `docker image load` 导入。需按随包说明使用相同的基础镜像重建。重建后镜像 ID 可能变化，需另行记录并核对环境。
 
 在已加载完整镜像的宿主机上，用 Bash、Python 3.10+ 和 `jq` 从 `ai4s/GraphCast` 目录核对镜像 ID。将 `platform` 改为[目标型号](../README.md#预览启动计划)。
 

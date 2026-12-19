@@ -2,7 +2,7 @@
 
 本目录提供 GraphCast Operational 的 PyTorch 实现。训练从预训练权重开始，在固定 ERA5 样本上连续更新 38 步。推理以两帧气象场为输入，每次预报 6 小时，滚动 40 步至第 10 天。两项任务独立运行，共用初始权重。
 
-在 `ai4s/GraphCast` 目录执行。五个国产平台各用一份[本地训推镜像](docs/environments.md)，Python 依赖已内置。按[复现指南](docs/reproduction.md)挂载模型、[FlagGems 源码](configs/operators/README.md)、输入和 H100 参考包。
+在 `ai4s/GraphCast` 目录执行。正式运行时，向平台管理员申请目标型号的[预置镜像或完整镜像归档](docs/environments.md)，向项目数据管理员申请[输入包和 H100 参考包](docs/reproduction.md#1-按清单准备文件)。模型和 [FlagGems 源码](configs/operators/README.md)在镜像外单独准备。
 
 ## 预览启动计划
 

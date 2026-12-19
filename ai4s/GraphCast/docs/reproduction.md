@@ -4,28 +4,29 @@
 
 ## 1. 按清单准备文件
 
-将 `git rev-parse HEAD` 的结果和下表两份清单交给项目数据交付方，申请同一版 GraphCast Operational 0.25° 输入包和 H100 参考包的只读访问权限。仓库未提供这两份固定数据包的公开下载地址。清单按相对路径记录字节数和 SHA-256。
+五个平台共用下表两份归档。请向项目数据管理员申请对应文件或已解压目录的只读访问权限。归档名中的 `2104a5c` 标识本批数据对应的模型版本。仓库提供[归档校验值](../configs/assets/SHA256SUMS)和逐文件清单，大文件单独分发。
 
-| 清单 | 建议挂载点 | 内容 |
+| 归档 | 解压目录 → 容器只读挂载点 | 文件清单与解压后大小 |
 | --- | --- | --- |
-| [inputs.json](../configs/assets/inputs.json) | `/data` | 9 个文件，约 7.40 GiB。训练与推理共用权重和三份归一化统计量 |
-| [h100.json](../configs/assets/h100.json) | `/reference/h100` | 16 条路径，约 988 MiB。训练 v2 精度与性能记录、三轮推理报告及末帧 |
+| `graphcast-inputs-2104a5c.tar.gz` | `data/` → `/data` | [9 个文件](../configs/assets/inputs.json)，7.40 GiB。训练索引和分片、推理输入、共用权重及归一化统计量 |
+| `graphcast-h100-2104a5c.tar.gz` | `reference/h100/` → `/reference/h100` | [16 个文件](../configs/assets/h100.json)，约 988 MiB。训练 v2 的 38 步 loss、两轮性能记录、三轮 40 步推理报告和末帧 |
 
-输入包括 2017 年 1 月 1 至 7 日的 ERA5 训练分片和 2021 年 1 月 1 日 00、06 时的推理输入。保留训练索引与分片的相对路径，使用清单中的 PyTorch 权重 `weights.pt`。仅重建 H100 推理基准时需要[双参考校准](../tools/inference_reference/README.md)。
+训练使用 2017 年 1 月 1 至 7 日的 ERA5 分片。推理使用 2021 年 1 月 1 日 00、06 时两个输入时次。两者共用 `weights.pt`，原始 GraphCast 权重采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 许可，详见[权重配置](../configs/workloads/inference/google_graphcast_operational_25km.yaml)。仅重建 H100 推理基准时需要[双参考校准](../tools/inference_reference/README.md)。
 
-可直接按表中路径只读挂载。需要本地副本时，先将 `GRAPHCAST_DATA_SOURCE` 和 `GRAPHCAST_H100_SOURCE` 分别指向含 `corpora/` 和 `training/` 的共享目录，再按清单复制。
+若已有解压目录，按表中路径只读挂载，跳过解压步骤。若收到压缩包，将两份归档放入宿主机的 `$HOME/graphcast-archives/`，在 `ai4s/GraphCast` 下执行以下命令。解压需要约 8.37 GiB 可用空间。
 
 ```bash
 set -euo pipefail
-: "${GRAPHCAST_DATA_SOURCE:?}" "${GRAPHCAST_H100_SOURCE:?}"
+archives="$HOME/graphcast-archives"
+checks="$PWD/configs/assets/SHA256SUMS"
+(cd "$archives" && sha256sum -c "$checks")
 dest=$(mktemp -d "$HOME/graphcast-assets.XXXXXX")
+tar -xzf "$archives/graphcast-inputs-2104a5c.tar.gz" -C "$dest"
+tar -xzf "$archives/graphcast-h100-2104a5c.tar.gz" -C "$dest"
 echo "$dest"
-mkdir "$dest/data" "$dest/h100"
-jq -r 'keys[]' configs/assets/inputs.json | rsync -aL --files-from=- "$GRAPHCAST_DATA_SOURCE/" "$dest/data/"
-jq -r 'keys[]' configs/assets/h100.json | rsync -aL --files-from=- "$GRAPHCAST_H100_SOURCE/" "$dest/h100/"
 ```
 
-若使用本地副本，将 `$dest/data` 和 `$dest/h100` 按表中路径挂载。在模型目录复制两份配置。
+将 `$dest/data` 和 `$dest/reference/h100` 按表中路径只读挂载。保留训练索引与分片的相对路径。在模型目录复制两份配置。
 
 ```bash
 cp -n configs/machine.example.json machine.json
@@ -38,7 +39,7 @@ cp -n configs/workloads/inference/retest-case.example.json rollout.json
 bash scripts/prepare.sh train --settings machine.json --flaggems-source-root "$HOME/graphcast-ops"
 ```
 
-在容器内核对文件。若使用其他挂载点，同步修改两份配置中的路径。
+在容器内核对两份清单中每个文件的大小和 SHA-256。默认挂载下应返回 `status=verified` 和 `count=25`。若使用其他挂载点，同步修改两份配置中的路径和下方的 `--reference`。
 
 ```bash
 python3 tools/validate.py inputs --settings machine.json --reference /reference/h100
