@@ -19,6 +19,51 @@ def fingerprint(value):
     return checksum(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
 
+def training_source_digest(*, adapters=False):
+    # Offline report code and inference collectors do not execute in the Native worker.
+    engine = ROOT / "scripts/training"
+    sources = [
+        engine / name
+        for name in (
+            "run_official_epoch_training.py",
+            "matrix_diagnostics.py",
+            "official_epoch_training_file_validation.py",
+            "training_support.py",
+        )
+    ]
+    sources.extend(engine.glob("epoch_*.py"))
+    sources.extend(
+        p
+        for p in (ROOT / "src/graphcast_compat").glob("*.py")
+        if "inference" not in p.name and not p.name.endswith("_coverage.py")
+    )
+    sources.append(ROOT / "src/graphcast_compat/assets/google_mesh6_vertices.npy")
+    if adapters:
+        sources.extend(
+            p
+            for p in (ROOT / "scripts/platforms").glob("*.py")
+            if p.name not in {"rollout.py", "ppu_devices.py"}
+        )
+        sources.extend([engine / "pinned_formal38.py", ROOT / "src/graphcast_operator_config.py"])
+    return fingerprint({str(p.relative_to(ROOT)): checksum(p.read_bytes()) for p in sources})
+
+
+def release_identity(release):
+    source = release["public_sources"]
+    return {
+        "selection_sha256": release["selection_sha256"],
+        "commit": source["commit"],
+        "package_sha256": source["package_sha256"],
+    }
+
+
+def matches_pin(identity, key):
+    pinned = public_sources(key)
+    return bool(identity and identity.get("selection_sha256")) and all(
+        identity.get(k) == pinned[k] for k in ("commit", "package_sha256")
+    )
+
+
 def release_selection(task, plan, selection):
     env = plan["environment"]
     backend = plan["requested_backend"]
@@ -38,6 +83,15 @@ def release_selection(task, plan, selection):
     }
     if "operator_config_sha256" in selection:
         identity["yaml_sha256"] = selection["operator_config_sha256"]
+    if task == "training" and backend == "flaggems":
+        if plan["mode"] == "coverage":
+            identity["mode"] = "train"
+        identity.update(
+            execution=plan["execution"],
+            activation=plan.get("activation_policy"),
+            schedule=plan["schedule_digest"],
+            source=training_source_digest(adapters=True),
+        )
     if task == "inference":
         # Instrumentation changes the run mode, not the operator selection.
         identity["mode"] = "rollout"
@@ -294,6 +348,7 @@ def _bind_sources(plan, release, dry_run):
     task = release["task"]
     env = plan["environment"]
     env["GRAPHCAST_FLAGGEMS_PACKAGE_SHA256"] = ""
+    env["GRAPHCAST_OPERATOR_IDENTITY"] = ""
     if task == "inference":
         name = env["GRAPHCAST_INFERENCE_SOURCE_PROFILE"].lower()
     else:
@@ -312,6 +367,7 @@ def _bind_sources(plan, release, dry_run):
         registered = release["public_sources"] = public_sources(f"{task}/{name}")
         expected = registered["package_sha256"]
         env["GRAPHCAST_FLAGGEMS_PACKAGE_SHA256"] = expected
+        env["GRAPHCAST_OPERATOR_IDENTITY"] = json.dumps(release_identity(release))
         release["source_verification"] = "pending"
         if not dry_run or release.get("source_root"):
             verify_package(source, expected)

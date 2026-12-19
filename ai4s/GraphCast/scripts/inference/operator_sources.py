@@ -122,6 +122,8 @@ def operator_identity(runtime, sources, *, layernorm, feedback, fused_residual=F
         "gather": runtime.get("gather_backend"),
         "buffer_ops": runtime.get("hygon_amdgcn_use_buffer_ops"),
     }
+    if runtime.get("operator_release"):
+        policy["release"] = runtime["operator_release"]
     if runtime.get("rollout_fusion_sources"):
         policy["fusions"] = {
             name: (row["path"], row["function"], row["sha256"])
@@ -159,6 +161,8 @@ def inference_source_receipt(
     active = runtime.flagos.mode == "flaggems"
     sources = runtime_sources(runtime, profile)
     metadata = {**runtime.to_metadata(), "flagos_mode": runtime.flagos.mode}
+    if active and (identity := os.environ.get("GRAPHCAST_OPERATOR_IDENTITY")):
+        metadata["operator_release"] = json.loads(identity)
     config = os.environ.get("GRAPHCAST_FLAGGEMS_CONFIG") if active else None
     explicit_ops = active and any(
         op.strip() for op in os.environ.get("GRAPHCAST_FLAGGEMS_OPS", "").split(",")

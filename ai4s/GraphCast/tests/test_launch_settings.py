@@ -229,7 +229,7 @@ def test_recipe_alias_and_resume(tmp_path):
         )
 
 
-def test_inference_rollout_case_and_worker(tmp_path):
+def test_inference_rollout_case_and_worker(tmp_path, monkeypatch):
     cases = tmp_path / "cases"
     cases.mkdir()
     case = cases / "a.json"
@@ -253,20 +253,30 @@ def test_inference_rollout_case_and_worker(tmp_path):
     assert str(cases / "input file.nc") in plan["launch_command"]
     assert "--synthetic-grid" not in plan["launch_command"]
     assert not (tmp_path / "forecasts").exists()
-    stub = tmp_path / "capture"
-    stub.write_text('#!/bin/sh\nprintf \'%s\\n\' "$@" > "$CAPTURE"\n')
-    stub.chmod(0o755)
-    capture = tmp_path / "argv.txt"
-    result = subprocess.run(
-        ["bash", str(ROOT / "scripts/infer.sh"), *map(str, args)],
-        cwd=tmp_path,
-        env=dict(os.environ, PYTHON_BIN=str(stub), CAPTURE=str(capture)),
-        text=True,
-        capture_output=True,
-        timeout=15,
-    )
-    assert result.returncode == 0, result.stderr
-    assert capture.read_text().splitlines() == plan["launch_command"][1:]
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from inference import launch_inference
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["infer", *map(str, args)])
+    calls = []
+    monkeypatch.setattr(os, "execvpe", lambda exe, cmd, env: calls.append((exe, cmd, env)))
+    launch_inference.main()
+    ((exe, cmd, env),) = calls
+    assert Path.cwd() == ROOT
+    assert exe == sys.executable and cmd == plan["launch_command"]
+    assert env["GRAPHCAST_FLAGGEMS_CONFIG"] == plan["environment"]["GRAPHCAST_FLAGGEMS_CONFIG"]
+
+
+@pytest.mark.parametrize("task", ["train", "infer"])
+def test_explicit_device_cannot_expand_allocation(tmp_path, task):
+    args = ["--platform", "c550", "--dry-run"]
+    if task == "infer":
+        args.extend(["--case", CASE])
+    env = {"CUDA_VISIBLE_DEVICES": "3,1"}
+    error = call(tmp_path, task, *args, "--device", "2", env=env)
+    assert error.returncode == 2 and "outside the allocation" in error.stderr
+    allowed = call(tmp_path, task, *args, "--physical-devices", "1", env=env)
+    assert json.loads(allowed.stdout)["environment"]["CUDA_VISIBLE_DEVICES"] == "1"
 
 
 def test_invalid_inputs_fail_before_worker(tmp_path):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import random
@@ -662,6 +663,10 @@ def initialize_model_and_optimizer(runner: Any, args: Any, state: Any) -> None:
                 "backward_execution": "serial_musa" if serial_musa_backward else "runtime_default",
             },
         )
+        if operator_replacement["enabled"] and (
+            identity := os.environ.get("GRAPHCAST_OPERATOR_IDENTITY")
+        ):
+            start_record["operator_identity"] = json.loads(identity)
         runner.write_immutable_json(metrics_path.with_suffix(".start.json"), start_record)
         total = min(
             args.stop_after_global_step or planned_optimizer_updates, planned_optimizer_updates

@@ -1,5 +1,6 @@
 """Offline delivery checks. No accelerator or forecast data required."""
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -95,15 +96,60 @@ def test_env_native_does_not_require_flaggems(tmp_path, capsys):
     assert result["platform"] == "H100" and result["commit"] is None
 
 
-def test_training_and_trace_must_use_same_operators():
-    def row(*ops):
-        runtime = {
-            "backend": "metax",
-            "training_requested_ops": list(ops),
-            "flaggems_registered_ops": list(ops),
-        }
-        return {"flagos_replacement": {"runtime": runtime}}
+def test_training_coverage_requires_same_release_inputs_and_all_steps():
+    from operator_release import public_sources
 
-    validate.check_registration(row("add", "mm"), row("mm", "add"))
-    with pytest.raises(ValueError, match="neg"):
-        validate.check_registration(row("add", "mm"), row("add", "mm", "neg"))
+    release = {
+        "selection_sha256": "policy",
+        "public_sources": public_sources("training/c550-c03e"),
+    }
+    runtime = {
+        "backend": "metax",
+        "versions": {"torch": "2.10"},
+        "flaggems_source_root": "/ops",
+        "operator_sources": {"mm": {"module": "metax.mm", "file": "/ops/src/mm.py"}},
+        "training_requested_ops": ["add", "mm"],
+        "flaggems_registered_ops": ["add", "mm"],
+    }
+    start = {
+        "runtime_by_rank": [{"runtime": runtime}],
+        "resolved_precision": "tf32",
+        "corpus_index_sha256": "corpus",
+        "operator_identity": validate.release_identity(release),
+    }
+    other = copy.deepcopy(runtime)
+    other["training_requested_ops"].reverse()
+    other["flaggems_source_root"] = "/mounted"
+    other["operator_sources"]["mm"]["file"] = "/mounted/src/mm.py"
+    rows = [{"flagos_replacement": {"runtime": rt}} for rt in [runtime, other]]
+    validate.check_registration(start, start, rows, release)
+    outdated = copy.deepcopy(release)
+    outdated["public_sources"]["commit"] = "0" * 40
+    old_start = {**start, "operator_identity": validate.release_identity(outdated)}
+    with pytest.raises(ValueError, match="pinned FlagGems"):
+        validate.check_registration(old_start, old_start, rows, outdated)
+    for change in (
+        {"resolved_precision": "fp32"},
+        {"data_sha256": ["x"]},
+        {"operator_identity": {}},
+    ):
+        with pytest.raises(ValueError):
+            validate.check_registration(start, {**start, **change}, rows, release)
+    for key, value in (
+        ("selection_sha256", "changed"),
+        ("public_sources", {"commit": "other", "package_sha256": "other"}),
+    ):
+        with pytest.raises(ValueError, match="identities"):
+            validate.check_registration(start, start, rows, {**release, key: value})
+    for key, value in (
+        ("training_requested_ops", ["add"]),
+        ("operator_sources", {}),
+        ("versions", {"torch": "2.8"}),
+    ):
+        with pytest.raises(ValueError, match=key):
+            validate.check_registration(
+                start,
+                start,
+                rows + [{"flagos_replacement": {"runtime": {**runtime, key: value}}}],
+                release,
+            )

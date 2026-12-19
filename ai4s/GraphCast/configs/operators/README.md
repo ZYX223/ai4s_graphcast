@@ -33,8 +33,10 @@ bash scripts/infer.sh --settings machine.json --dry-run | jq '.platform_selectio
 | [C550](policies/c550.json) | Cat、SiLU 同时输出原值和最近偶数舍入副本。反向复用 dY，四组权重梯度走原生 | MetaX AddMM 和 IndexAdd，保留基础节点更新 |
 | [BW1101](policies/bw1101.json) | 保留前 15 层 Mesh 激活，复用舍入结果，特定 Grid 权重梯度走原生 | XF32、AddMM + SiLU、双 Gather 融合和节点归一化残差 |
 | [810E](policies/810e.json) | 复用激活、权重和 dY 舍入副本，使用平台 LayerNorm 前向 | 通用 LayerNorm 前向，按预报时效解码 |
-| [S5000](policies/s5000.json) | Matrix90 混合路由、舍入复用和批量范数 | TF32 AddMM、两种 SiLU 投影融合、静态索引和节点归一化残差 |
-| [910C](policies/910c.json) | HF32、分组累加、Mesh 投影和 Grid 混合路由 | 分组 AddMM、节点归一化残差、二维反馈乘法 |
+| [S5000](policies/s5000.json) | Matrix90 混合路由、舍入复用和批量范数 | TF32 AddMM、四项 SiLU 投影融合、静态索引和节点归一化残差 |
+| [910C](policies/910c.json) | HF32、分组累加、Mesh 投影和 Grid 混合路由 | 分组 AddMM、AddMM + SiLU、Add + Add + SiLU、节点归一化残差、二维反馈乘法 |
+
+S5000 推理启用 `silu_addmm`、`add_add_silu_addmm`、`addmm_silu_addmm` 和 `gather_gather_add_silu_addmm`。节点上的 `post_layer_norm_residual` 单独配置。
 
 五平台训练在 Mesh 中拆分边和两端节点的投影，完整边块可调用 `gather_gather_add`。C550 和 810E 还注册 `ge`、`lt`、`neg` 及七个 Foreach 重载。查询某个算子的来源时，结合 `ops`、`scoped_ops`、`fusions` 和平台原生路由查看。
 

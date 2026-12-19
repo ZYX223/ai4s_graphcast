@@ -21,6 +21,8 @@ bash scripts/train.sh --settings machine.json --resume-checkpoint runs/train/che
 
 ## 覆盖率试采
 
+仅五个国产平台的 FlagGems 配方采集训练覆盖率。H100 提供 Native 基准，支持正式训练、恢复和八步短测。
+
 ```bash
 bash scripts/train.sh --settings machine.json --mode coverage --coverage-pilot \
   --output-dir runs/pilot --dry-run

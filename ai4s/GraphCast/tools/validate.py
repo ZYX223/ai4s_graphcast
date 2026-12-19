@@ -17,6 +17,7 @@ sys.path[:0] = [
     str(ROOT / p) for p in (".", "scripts", "scripts/training", "src", "src/graphcast_compat")
 ]
 from operator_coverage import sha256  # noqa: E402
+from operator_release import matches_pin, release_identity  # noqa: E402
 from platforms.common import CATALOG, PLATFORMS, mfu_peak  # noqa: E402
 
 from scripts.inference import summarize_retest as forecast  # noqa: E402
@@ -150,15 +151,41 @@ def inputs(args):
     }
 
 
-def check_registration(timed, profiled):
-    runtime = timed["flagos_replacement"]["runtime"]
-    capture = profiled["flagos_replacement"]["runtime"]
-    if runtime["backend"] != capture["backend"]:
-        raise ValueError("training and coverage use different backends")
-    for key in ("training_requested_ops", "flaggems_registered_ops"):
-        difference = set(runtime[key]) ^ set(capture[key])
-        if difference:
-            raise ValueError(f"training and coverage differ in {key}: {sorted(difference)}")
+def registration(runtime):
+    # Install prefixes can differ between the timing and profiling containers.
+    root = runtime["flaggems_source_root"].rstrip("/") + "/"
+    sources = {
+        name: {**entry, "file": (entry["file"] or "").removeprefix(root)}
+        for name, entry in runtime["operator_sources"].items()
+    }
+    return {
+        "backend": runtime["backend"],
+        "versions": runtime["versions"],
+        "operator_sources": sources,
+        "training_requested_ops": set(runtime["training_requested_ops"]),
+        "flaggems_registered_ops": set(runtime["flaggems_registered_ops"]),
+    }
+
+
+def check_registration(timed, profiled, rows, release):
+    identity = release_identity(release)
+    if timed.get("operator_identity") != identity or profiled.get("operator_identity") != identity:
+        raise ValueError("training and coverage require matching source and operator identities")
+    if not matches_pin(identity, release["public_sources"]["key"]):
+        raise ValueError("training and coverage require the pinned FlagGems release")
+    if (
+        timed["resolved_precision"] != profiled["resolved_precision"]
+        or timed["corpus_index_sha256"] != profiled["corpus_index_sha256"]
+        or loss.source_context(timed) != loss.source_context(profiled)
+    ):
+        raise ValueError("training and coverage differ in inputs, precision or execution policy")
+    expected = registration(timed["runtime_by_rank"][0]["runtime"])
+    runtimes = [profiled["runtime_by_rank"][0]["runtime"]]
+    runtimes.extend(row["flagos_replacement"]["runtime"] for row in rows)
+    for runtime in runtimes:
+        for key, value in registration(runtime).items():
+            if value != expected[key]:
+                raise ValueError(f"training and coverage differ in {key}")
 
 
 def training(args):
@@ -223,7 +250,10 @@ def training(args):
         from scripts.training.summarize_retest import summarize
 
         capture = read(args.coverage / "run/summary.json")
-        check_registration(rows[0], capture["metrics"][0])
+        profiled = read(args.coverage / "run/metrics/segment_00000001.start.json")
+        release = read(args.coverage / "capture.json")["release"]
+        check_registration(start, profiled, rows + capture["metrics"], release)
+        result["operator_identity"] = start["operator_identity"]
         audit = summarize(
             argparse.Namespace(
                 output=args.output / "audit",

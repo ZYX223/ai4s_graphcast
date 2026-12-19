@@ -163,6 +163,8 @@ def test_offline_capture_uses_recorded_sources_and_matching_inputs(tmp_path, cov
             for i in (1, 2)
         ]
         summary = tmp_path / folder / "summary.json"
+        for name in ("run_config.json", "environment.json"):
+            (summary.parent / name).write_text("{}")
         summary.write_text(
             json.dumps({"status": "DIAGNOSTIC", "profiled_steps": [2], "metrics": rows})
         )
@@ -191,6 +193,13 @@ def test_offline_capture_uses_recorded_sources_and_matching_inputs(tmp_path, cov
         "add": {"fg_add": 1}
     }
     manifest = json.loads((tmp_path / "capture.json").read_bytes())
+    for side, label in (("run", "FlagGems"), ("native-control/run", "Native")):
+        path = next((tmp_path / side).rglob("trace.json"))
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        with pytest.raises(ValueError, match=label + " coverage files changed"):
+            capture.audit(tmp_path, manifest)
+        path.write_bytes(original)
     rows[-1]["origins_by_rank"] = [[99]]
     summary.write_text(json.dumps({"status": "DIAGNOSTIC", "profiled_steps": [2], "metrics": rows}))
     with pytest.raises(ValueError, match="changed training summary"):

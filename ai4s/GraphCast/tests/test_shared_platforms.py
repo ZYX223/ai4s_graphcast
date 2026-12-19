@@ -143,15 +143,15 @@ def test_training_override_order(monkeypatch):
         platform_policy(args)
 
 
-def test_original_package_imports():
+def test_platform_package_imports():
     subprocess.run(
         [
             sys.executable,
             "-S",
             "-c",
             """
-from scripts.inference.ppu_devices import MASK
-from scripts.inference.rollout_adapters import rollout_adapter
+from scripts.platforms.ppu_devices import MASK
+from scripts.platforms.rollout import rollout_adapter
 from scripts.training.training_platform import PLATFORMS
 assert rollout_adapter("s5000").index_add_execution == "prevalidated-static"
 assert PLATFORMS["mthreads"].device == "musa"

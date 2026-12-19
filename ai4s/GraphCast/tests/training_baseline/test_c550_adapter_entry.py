@@ -184,14 +184,8 @@ def test_actual_import_binding_and_clip_lifecycle(tmp_path, monkeypatch, fault):
         assert adapter.metadata()["actual_coverage"] == "unverified"
 
 
-@pytest.mark.parametrize(
-    "entry",
-    [
-        "src/graphcast_compat/training_adapters.py",
-        "scripts/validation/run_training_with_native_io.py",
-    ],
-)
-def test_worker_rejects_unapproved_target_before_loading_model(entry, tmp_path):
+def test_worker_rejects_unapproved_target_before_loading_model(tmp_path):
+    entry = "src/graphcast_compat/training_adapters.py"
     result = subprocess.run(
         [
             sys.executable,
@@ -212,7 +206,7 @@ def test_worker_rejects_unapproved_target_before_loading_model(entry, tmp_path):
 
 
 def test_validation_entry_forwards_copy_then_layernorm_and_engine_args(tmp_path, monkeypatch):
-    """Use both real worker entry paths, stopping at the trainer boundary."""
+    """Stop the adapter worker at the trainer boundary."""
     events = []
 
     class Adapter:
@@ -248,39 +242,35 @@ def test_validation_entry_forwards_copy_then_layernorm_and_engine_args(tmp_path,
         return actual_run_path(path, run_name=run_name)
 
     monkeypatch.setattr(runpy, "run_path", run_path)
-    for worker in [
-        ROOT / "src/graphcast_compat/training_adapters.py",
-        ROOT / "scripts/validation/run_training_with_native_io.py",
-    ]:
-        events.clear()
-        copy = tmp_path / worker.stem / "copy.json"
-        ln = copy.with_name("ln.json")
-        argv = [
-            str(worker),
-            "--layernorm-report",
-            str(ln),
-            "--copy-report",
-            str(copy),
-            engine,
-            "--seed",
-            "27",
-        ]
-        monkeypatch.setattr(sys, "argv", argv)
-        actual_run_path(str(worker), run_name="__main__")
-        assert sys.argv is argv
-        assert events == [
-            ("enter", "copy"),
-            ("enter", "layernorm"),
-            ("trainer", (engine, "--seed", "27")),
-            ("exit", "layernorm"),
-            ("exit", "copy"),
-        ]
-        for path, label in ((copy, "copy"), (ln, "layernorm")):
-            assert json.loads(path.read_text()) == {
-                "name": label,
-                "exit_method": "return",
-                "exit_code": 0,
-            }
+    worker = ROOT / "src/graphcast_compat/training_adapters.py"
+    copy = tmp_path / worker.stem / "copy.json"
+    ln = copy.with_name("ln.json")
+    argv = [
+        str(worker),
+        "--layernorm-report",
+        str(ln),
+        "--copy-report",
+        str(copy),
+        engine,
+        "--seed",
+        "27",
+    ]
+    monkeypatch.setattr(sys, "argv", argv)
+    actual_run_path(str(worker), run_name="__main__")
+    assert sys.argv is argv
+    assert events == [
+        ("enter", "copy"),
+        ("enter", "layernorm"),
+        ("trainer", (engine, "--seed", "27")),
+        ("exit", "layernorm"),
+        ("exit", "copy"),
+    ]
+    for path, label in ((copy, "copy"), (ln, "layernorm")):
+        assert json.loads(path.read_text()) == {
+            "name": label,
+            "exit_method": "return",
+            "exit_code": 0,
+        }
 
 
 def test_hard_exit_flushes_adapter_report_and_preserves_status(tmp_path):

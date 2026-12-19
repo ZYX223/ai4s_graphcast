@@ -651,7 +651,7 @@ def test_coverage_pilot_reuses_only_matching_native(model, tmp_path, monkeypatch
         json.dumps(
             {
                 "native_identity": baseline["native_identity"],
-                "native_files": capture.native_files(native),
+                "native_files": capture.capture_files(native),
             }
         )
     )

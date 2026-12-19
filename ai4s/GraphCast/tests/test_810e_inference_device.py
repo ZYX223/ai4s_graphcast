@@ -264,12 +264,13 @@ buses = ["0001:c9:00.0", "0001:c8:00.0"]
 ppu_devices.require_host_pid_view = lambda: None
 ppu_devices.visible_pci = lambda env: [buses[1]] if env.get("CUDA_VISIBLE_DEVICES") == "1" else buses
 ppu_devices.idle_devices = lambda: set(buses[1:])
+sys.executable = os.environ["TEST_WORKER"]
 main()
 """
     env = {
         **os.environ,
         "PYTHONPATH": str(ROOT / "scripts"),
-        "PYTHON_BIN": str(worker),
+        "TEST_WORKER": str(worker),
         "GRAPHCAST_810E_LOCK_DIR": str(tmp_path),
     }
     for key in ("CUDA_VISIBLE_DEVICES", "DEVICE", "GRAPHCAST_FLAGGEMS_SOURCE_ROOT"):

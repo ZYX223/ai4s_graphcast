@@ -149,6 +149,24 @@ def test_receipt_records_portable_identity_actual_version_and_config(
     )
 
 
+def test_package_and_commit_bind_identity_even_when_registered_files_match(installed, monkeypatch):
+    *_, runtime = installed
+    release = {"selection_sha256": "a" * 64, "commit": "b" * 40, "package_sha256": "c" * 64}
+
+    def receipt(**changes):
+        monkeypatch.setenv("GRAPHCAST_OPERATOR_IDENTITY", json.dumps({**release, **changes}))
+        return sources.inference_source_receipt(runtime)
+
+    result = receipt()
+    assert result["operator_release"] == release
+    for name, value in release.items():
+        changed = receipt(**{name: "d" * len(value)})
+        assert changed["registered_operator_sources"] == result["registered_operator_sources"]
+        assert changed["operator_identity"] != result["operator_identity"]
+    runtime.flagos.mode = "off"
+    assert "operator_release" not in receipt()
+
+
 def test_failed_custom_registration_cannot_reuse_a_previous_registrar(installed):
     root, gems, fn, runtime = installed
     runtime.flagos.status = "failed"

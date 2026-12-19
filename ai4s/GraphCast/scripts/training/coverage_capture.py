@@ -72,11 +72,12 @@ def capture_manifest(plan, root):
 
 def save_capture(plan, root):
     manifest = capture_manifest(plan, root)
+    manifest["flaggems_files"] = capture_files(root)
+    manifest["native_files"] = plan.get("native_files") or capture_files(root / "native-control")
     if "native_identity" in plan:
         check_runtime(root, root / "native-control")
         workload(root, manifest)
         manifest["native_identity"] = plan["native_identity"]
-        manifest["native_files"] = plan.get("native_files") or native_files(root / "native-control")
         manifest["reused_from"] = plan["native_control"].get("reuse_from")
     with (root / "capture.json").open("x") as stream:
         json.dump(manifest, stream, indent=2)
@@ -186,14 +187,14 @@ def compare_window(r, candidate, native, sources):
     }
 
 
-def audit(root, manifest):
+def audit(root, manifest, *, archived=False):
     from training_trace import read_trace
 
-    if (
-        "native_files" in manifest
-        and native_files(root / "native-control") != manifest["native_files"]
-    ):
-        raise ValueError("Native coverage files changed")
+    if not archived:
+        if capture_files(root) != manifest.get("flaggems_files"):
+            raise ValueError("FlagGems coverage files changed or missing capture-time hashes")
+        if capture_files(root / "native-control") != manifest.get("native_files"):
+            raise ValueError("Native coverage files changed or missing capture-time hashes")
     relative = Path("processes/from_00000001/rank_0/hotspot_profile")
     records = []
     for sequence, r in enumerate(workload(root, manifest), 1):
@@ -205,18 +206,19 @@ def audit(root, manifest):
     return records
 
 
-def native_files(directory):
+def capture_files(directory):
     run = directory / "run"
     traces = run / "processes/from_00000001/rank_0/hotspot_profile"
     files = [run / name for name in ("summary.json", "run_config.json", "environment.json")]
+    files.extend((run / "metrics").glob("segment_*.start.json"))
     files.extend(p for p in traces.rglob("*") if p.is_file())
     return {str(p.relative_to(directory)): digest(p) for p in files}
 
 
 def prepare_native(plan):
     from coverage_reuse import device_identity
-    from operator_release import fingerprint
-    from training.training_profile import FORMAL38, ROOT
+    from operator_release import fingerprint, training_source_digest
+    from training.training_profile import FORMAL38
 
     control = plan["native_control"]
     command = list(control["launch_command"])
@@ -228,24 +230,6 @@ def prepare_native(plan):
         raise ValueError("coverage requires --corpus")
     corpus = Path(plan["inputs"]["corpus"])
     shards = json.loads(corpus.read_bytes())["shards"]
-    # Offline report code and inference collectors do not execute in the Native worker.
-    engine = ROOT / "scripts/training"
-    sources = [
-        engine / name
-        for name in (
-            "run_official_epoch_training.py",
-            "matrix_diagnostics.py",
-            "official_epoch_training_file_validation.py",
-            "training_support.py",
-        )
-    ]
-    sources.extend(engine.glob("epoch_*.py"))
-    sources.extend(
-        p
-        for p in (ROOT / "src/graphcast_compat").glob("*.py")
-        if "inference" not in p.name and not p.name.endswith("_coverage.py")
-    )
-    sources.append(ROOT / "src/graphcast_compat/assets/google_mesh6_vertices.npy")
     identity = {
         "platform": plan["hardware_model"],
         "sampling": plan["sampling"],
@@ -254,7 +238,7 @@ def prepare_native(plan):
         "inputs": FORMAL38["input_sha256"],
         "engine": fingerprint(command),
         "schedule": plan["schedule_digest"],
-        "source": fingerprint({str(p.relative_to(ROOT)): digest(p) for p in sources}),
+        "source": training_source_digest(),
         "shards": [digest(corpus.parent / item["path"]) for item in shards],
     }
     plan["native_identity"] = identity
@@ -266,7 +250,7 @@ def verify_native(source, identity, current=None):
     manifest = json.loads((source.parent / "capture.json").read_bytes())
     if not isinstance(manifest, dict) or manifest.get("native_identity") != identity:
         raise ValueError("Native coverage platform, device, source, inputs or schedule differ")
-    files = native_files(source)
+    files = capture_files(source)
     if files != manifest["native_files"]:
         raise ValueError("Native coverage files changed")
     if current is not None:

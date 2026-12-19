@@ -10,8 +10,10 @@ import hashlib
 import inspect
 import json
 import os
+import shutil
 import sys
 import threading
+from contextlib import ExitStack
 from pathlib import Path
 
 import torch
@@ -248,26 +250,22 @@ class InferenceCoverage:
     def __enter__(self):
         if self.mode == "native" and any(name in sys.modules for name in ("flag_gems", "flagcx")):
             raise RuntimeError("Native coverage requires a clean process without FlagGems/FlagCX")
-        self.profiler = device_profiler(self.device_type, record_shapes=self.record_shapes)
-        self.profiler.start()
-        try:
-            self.scope = torch.profiler.record_function(WINDOW)
-            self.scope.__enter__()
-            self.observer.__enter__()
-        except BaseException:
-            if hasattr(self, "scope"):
-                self.scope.__exit__(*sys.exc_info())
-            self.profiler.stop()
-            raise
+        with ExitStack() as stack:
+            if self.device_type == "npu":
+                # torch_npu exports under the worker's cwd. Each side owns a fresh trace directory.
+                stack.callback(os.chdir, Path.cwd())
+                os.chdir(self.directory)
+            profiler = device_profiler(self.device_type, record_shapes=self.record_shapes)
+            profiler.start()
+            stack.callback(profiler.export_chrome_trace, str(self.trace))
+            stack.callback(profiler.stop)
+            stack.enter_context(torch.profiler.record_function(WINDOW))
+            stack.enter_context(self.observer)
+            self.stack = stack.pop_all()
         return self
 
     def __exit__(self, *exc):
-        try:
-            self.observer.__exit__(*exc)
-        finally:
-            self.scope.__exit__(*exc)
-            self.profiler.stop()
-            self.profiler.export_chrome_trace(str(self.trace))
+        self.stack.__exit__(*exc)
         self.finished = exc[0] is None
         return False
 
@@ -297,6 +295,18 @@ class InferenceCoverage:
             "jit_launch_evidence": self.observer.evidence,
             "observer_scope": "current_python_thread; unobserved launches are unknown",
         }
+        if self.device_type == "npu" and self.mode == "flagos":
+            from .ascend_profile import ensure_msprof_database
+
+            exports = list(
+                (self.directory / "export_only_prof_dir").glob(f"*_{os.getpid()}_*_ascend_pt")
+            )
+            if len(exports) == 1:
+                source = ensure_msprof_database(
+                    exports[0], export_log=self.directory / "msprof.log"
+                )
+                db = shutil.copyfile(source, self.directory / "msprof.db")
+                record["msprof_sha256"] = file_sha256(db)
         manifest = self.directory / "capture.json"
         with manifest.open("x") as stream:
             json.dump(record, stream, indent=2, sort_keys=True, allow_nan=False)

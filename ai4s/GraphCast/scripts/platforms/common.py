@@ -1,6 +1,7 @@
 """Shared device properties and isolated caches. No accelerator imports."""
 
 import json
+import os
 from copy import deepcopy
 from functools import cache
 from pathlib import Path
@@ -13,6 +14,19 @@ class Hardware(NamedTuple):
     label: str
     visibility: str
     allocator: str
+
+
+def device_mask(visibility, requested, count):
+    """An explicit mask can narrow the scheduler's allocation, never expand it."""
+    inherited = os.environ.get(visibility)
+    if requested is None:
+        return inherited
+    cards = [item.strip() for item in requested.split(",")]
+    if not all(cards) or len(cards) != count or len(set(cards)) != count:
+        raise ValueError(f"--physical-devices requires {count} distinct device IDs")
+    if inherited is not None and not set(cards).issubset(map(str.strip, inherited.split(","))):
+        raise ValueError(f"device {requested} is outside the allocation {visibility}={inherited}")
+    return ",".join(cards)
 
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"

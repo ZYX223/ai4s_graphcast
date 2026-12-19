@@ -23,13 +23,6 @@ GRAPHCAST_ROOT = Path(__file__).resolve().parents[2]
 if str(GRAPHCAST_ROOT) not in sys.path:
     sys.path.insert(0, str(GRAPHCAST_ROOT))
 
-from scripts.inference.evaluate_forecast_skill import (  # noqa: E402
-    _canonical_forecast,
-    _initialization_times,
-    _validate_forecast_layout,
-    _validate_time_semantics,
-)
-
 THRESHOLD_PERCENT = 5.0
 MAX_REPEATABILITY_PERCENT = 0.1
 REFERENCE_KEYS = ("jax_fp32_no_bf16", "pytorch_gpu")
@@ -127,6 +120,110 @@ def _reference_qualified(metadata: dict) -> bool:
     ):
         raise ValueError("qualified reference is missing passing numerical evidence")
     return True
+
+
+def _canonical_spatial_names(dataset: xr.Dataset) -> xr.Dataset:
+    renames: dict[str, str] = {}
+    if "lat" in dataset.dims or "lat" in dataset.coords:
+        renames["lat"] = "latitude"
+    if "lon" in dataset.dims or "lon" in dataset.coords:
+        renames["lon"] = "longitude"
+    return dataset.rename(renames) if renames else dataset
+
+
+def _canonical_forecast(dataset: xr.Dataset) -> xr.Dataset:
+    dataset = _canonical_spatial_names(dataset)
+    renames: dict[str, str] = {}
+    if "time" in dataset.dims and "lead_time" not in dataset.dims:
+        renames["time"] = "lead_time"
+    if "batch" in dataset.dims and "init_time" not in dataset.dims:
+        renames["batch"] = "init_time"
+    dataset = dataset.rename(renames) if renames else dataset
+    if "datetime" in dataset.coords:
+        if "valid_time" in dataset.coords and not dataset["datetime"].equals(dataset["valid_time"]):
+            raise ValueError("datetime and valid_time coordinates differ")
+        if "valid_time" in dataset.coords:
+            dataset = dataset.drop_vars("datetime")
+        else:
+            dataset = dataset.rename({"datetime": "valid_time"})
+    if "valid_time" in dataset.coords and "lead_time" in dataset.coords:
+        leads = dataset["lead_time"]
+        valid_time = dataset["valid_time"]
+        if np.issubdtype(leads.dtype, np.timedelta64) and valid_time.dims == (
+            "init_time",
+            "lead_time",
+        ):
+            references = valid_time - leads
+            reference = references.isel(lead_time=0, drop=True)
+            expected, _ = xr.broadcast(reference, leads)
+            if not np.array_equal(np.asarray(references.values), np.asarray(expected.values)):
+                raise ValueError("valid_time must contain regular leads from one initialization")
+            canonical_reference = xr.DataArray(
+                np.asarray(reference.values),
+                dims=("init_time",),
+                coords={"init_time": dataset["init_time"]},
+            )
+            if "forecast_reference_time" in dataset.coords and not np.array_equal(
+                np.asarray(dataset["forecast_reference_time"].values),
+                np.asarray(canonical_reference.values),
+            ):
+                raise ValueError("forecast_reference_time conflicts with valid_time and lead_time")
+            dataset = dataset.assign_coords(forecast_reference_time=canonical_reference)
+    return dataset
+
+
+def _validate_forecast_layout(dataset: xr.Dataset, *, label: str) -> None:
+    if not dataset.data_vars:
+        raise ValueError(f"{label} requires a non-empty variable set")
+    for dimension in ("init_time", "lead_time", "latitude", "longitude"):
+        if dimension not in dataset.dims or int(dataset.sizes[dimension]) <= 0:
+            raise ValueError(f"{label} requires a non-empty {dimension} dimension")
+        if dimension not in dataset.coords:
+            raise ValueError(f"{label} requires a {dimension} coordinate")
+    allowed = {"init_time", "lead_time", "level", "latitude", "longitude"}
+    required = {"init_time", "lead_time", "latitude", "longitude"}
+    for name, variable in dataset.data_vars.items():
+        dimensions = set(variable.dims)
+        if not required.issubset(dimensions):
+            missing = ", ".join(sorted(required - dimensions))
+            raise ValueError(f"{label} variable {name!r} is missing dimensions: {missing}")
+        if not dimensions.issubset(allowed):
+            extra = ", ".join(sorted(dimensions - allowed))
+            raise ValueError(f"{label} variable {name!r} has unexpected dimensions: {extra}")
+        if "level" in dimensions and int(variable.sizes["level"]) <= 0:
+            raise ValueError(f"{label} variable {name!r} requires a non-empty level dimension")
+
+
+def _initialization_times(dataset: xr.Dataset) -> xr.DataArray:
+    if np.issubdtype(dataset["init_time"].dtype, np.datetime64):
+        if "forecast_reference_time" in dataset.coords:
+            reference = dataset["forecast_reference_time"]
+            if reference.dims != ("init_time",) or not np.array_equal(
+                np.asarray(reference.values), np.asarray(dataset["init_time"].values)
+            ):
+                raise ValueError("datetime init_time conflicts with valid_time minus lead_time")
+        return dataset["init_time"]
+    if "forecast_reference_time" in dataset.coords:
+        reference = dataset["forecast_reference_time"]
+        if reference.dims != ("init_time",) or not np.issubdtype(reference.dtype, np.datetime64):
+            raise ValueError("forecast_reference_time must be datetime64 over init_time")
+        return reference
+    raise ValueError("forecast diagnostics require auditable initialization times")
+
+
+def _validate_time_semantics(dataset: xr.Dataset, *, label: str) -> None:
+    leads = dataset["lead_time"]
+    if leads.dims != ("lead_time",) or not np.issubdtype(leads.dtype, np.timedelta64):
+        raise ValueError(f"{label} lead_time must be a one-dimensional duration")
+    initialization = _initialization_times(dataset)
+    expected, _ = xr.broadcast(initialization, leads)
+    expected = expected + leads
+    if "valid_time" in dataset.coords:
+        valid_time = dataset["valid_time"]
+        if valid_time.dims != expected.dims or not np.array_equal(
+            np.asarray(valid_time.values), np.asarray(expected.values)
+        ):
+            raise ValueError(f"{label} valid_time must equal init_time plus lead_time")
 
 
 def _select_prediction(

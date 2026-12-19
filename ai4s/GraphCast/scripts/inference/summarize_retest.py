@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src/graphcast_compat"))
 from operator_coverage import TYPE_METRICS, build_report, sha256, write_retest_summary  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scripts"))
+from operator_release import matches_pin  # noqa: E402
 from platform_catalog import (  # noqa: E402
     PLATFORMS,
     RECIPES,
@@ -267,8 +268,13 @@ def read_three_runs(directories, *, h100_native=False):
         "three independent executions required",
     )
     contract, operator = run_contract(reports[0], h100_native=h100_native)
+    release = reports[0]["runtime"].get("operator_release")
     require(
-        all(run_contract(r, h100_native=h100_native) == (contract, operator) for r in reports[1:]),
+        all(
+            run_contract(r, h100_native=h100_native) == (contract, operator)
+            and r["runtime"].get("operator_release") == release
+            for r in reports[1:]
+        ),
         "timing runs differ in workload, source or operators",
     )
     return measured, contract, operator
@@ -361,6 +367,7 @@ def evaluate_runs(timing, accuracy_path, h100_reference):
         "platform": contract["platform"],
         "model_source_sha256": contract["source_sha256"],
         "operator_identity": operator,
+        "operator_release": reports[0]["runtime"].get("operator_release"),
         "performance": performance,
         "accuracy": accuracy,
         "frontend_dispatch": dispatch,
@@ -373,6 +380,13 @@ def summarize(args):
     require(not args.output.exists(), "output directory already exists")
     contract, result = evaluate_runs(args.timing, args.accuracy, args.h100_reference)
     manifest = read(args.flaggems / "capture.json")
+    release = result["operator_release"]
+    _, model = resolve_hardware(contract["platform"])
+    require(
+        matches_pin(release, f"inference/{model.lower()}")
+        and manifest["runtime"].get("operator_release") == release,
+        "timing and coverage require the same operator selection and pinned FlagGems release",
+    )
     require(
         manifest["runtime"]["operator_identity"] == result["operator_identity"]
         and all(manifest["contract"].get(k) == v for k, v in contract.items()),

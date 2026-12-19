@@ -19,22 +19,21 @@
 也不替代 5%。可以预先收紧到低于 0.1%，不能调宽。不要求跨次逐位相同。
 至少两次独立执行，复制同一 execution ID 不算复跑。
 
-步骤数没有写死：`steps`、`step_hours`、`initialization_time`、`lead_hours` 由 case 指定。
-40 × 6h、选择 +240h 只是当前案例。按实际时效选帧，不按数组下标 39 选帧。
+当前正式参考固定为 40 步，每步 6 小时，取 +240 小时末帧。若单独校准其他时效，应按 `lead_hours` 选择对应预报帧。
 
 ## 1. 权重对应关系审计
 
-在项目 `ai4s/GraphCast` 目录中执行；该步骤只需要 CPU Torch，不运行模型：
+在 `ai4s/GraphCast` 下执行。使用[项目依赖](../../requirements.txt)和 CPU PyTorch。另需取得与交付权重对应的原始 JAX NPZ。该文件只用于校准，常规复现无需准备。
 
 ```bash
 python scripts/inference/audit_reference_conversion.py \
   --jax-weights /assets/GraphCast_operational_25km.npz \
-  --torch-weights /assets/google_graphcast_operational_25km_compat_state.pt \
+  --torch-weights /data/weights.pt \
   --output /evidence/new-reference/conversion.json
 ```
 
 只支持本项目现有的 bare state_dict 和 Haiku 命名映射。不靠相同 shape 猜参数对应关系。
-这是重新验证现有权重的对应关系，不声称找回了历史转换脚本，也不重写权重。
+审计只读取原始权重，不会执行转换。
 
 ## 2. 共享 case 资料
 
@@ -50,15 +49,15 @@ python scripts/inference/audit_reference_conversion.py \
   "assets": {
     "config": "/project/ai4s/GraphCast/configs/workloads/inference/google_graphcast_operational_25km.yaml",
     "jax_weights": "/assets/GraphCast_operational_25km.npz",
-    "weights": "/assets/google_graphcast_operational_25km_compat_state.pt",
+    "weights": "/data/weights.pt",
     "converter": "/project/ai4s/GraphCast/scripts/inference/audit_reference_conversion.py",
     "conversion": "/evidence/new-reference/conversion.json",
-    "inputs": "/assets/reviewed-case/inputs.nc",
-    "rollout_forcings": "/assets/reviewed-case/rollout_forcings.nc",
-    "target_template": "/assets/reviewed-case/target_template.nc",
-    "stats/mean_by_level.nc": "/assets/stats/mean_by_level.nc",
-    "stats/stddev_by_level.nc": "/assets/stats/stddev_by_level.nc",
-    "stats/diffs_stddev_by_level.nc": "/assets/stats/diffs_stddev_by_level.nc"
+    "inputs": "/data/inference/inputs.nc",
+    "rollout_forcings": "/data/inference/rollout_forcings.nc",
+    "target_template": "/data/inference/target_template.nc",
+    "stats/mean_by_level.nc": "/data/stats/mean_by_level.nc",
+    "stats/stddev_by_level.nc": "/data/stats/stddev_by_level.nc",
+    "stats/diffs_stddev_by_level.nc": "/data/stats/diffs_stddev_by_level.nc"
   }
 }
 ```
@@ -96,8 +95,7 @@ python tools/inference_reference/complete_metadata.py \
 终态 `metadata_audit.json` 绑定原/新哈希；它证明元数据变更过程，不证明单位来源本身真实。
 例如按 ERA5 通道约定补单位，必须明确说明这是约定声明，而非原 H5 自带属性。
 
-先对照此前运行报告的输入哈希选文件，再补元数据。代码包的旧输入可能与实际测试使用的
-`inputs_official_forcings.nc` 存在 forcing 数值差异，不能因为起报时间相同就当作同一 case。
+用[输入清单](../../configs/assets/inputs.json)核对原始文件。若需补齐元数据，将规格中的路径更新为补齐后的副本，再执行 `freeze`。
 
 ## 3. 分别运行官方 JAX 与 H100 Torch
 
@@ -117,7 +115,6 @@ python tools/inference_reference/complete_metadata.py \
 JAX 使用官方 `GraphCast → InputsAndResiduals → autoregressive.Predictor` 和
 [`chunked_prediction_generator`](https://github.com/google-deepmind/graphcast/blob/08cf73625c9d12bd9aaa038868bcb2fe488f2a22/graphcast/rollout.py)，
 FP32 参数/输入，无 BF16 wrapper；显式设置 `jax_default_matmul_precision=highest`，关闭 TF32 override。
-JAX 的 `jit` 是官方执行方式，不是本项目的 `torch.compile` 实验组。
 
 ```bash
 /envs/torch/bin/python scripts/inference/run_inference_reference.py \
@@ -135,6 +132,16 @@ JAX 的 `jit` 是官方执行方式，不是本项目的 `torch.compile` 实验�
 这两种执行都是诊断，**不得把有逐步检查/输出的时间填入性能 E2E/MFU 表**。
 
 ## 4. 资格检查、导出与使用
+
+另在 H100 上运行三轮正式 Native TF32 推理。`/config/machine.json` 的 `platform` 设为 `h100`，输入与上述校准使用同一批数据。前一步的严格 FP32 运行仅用于建立对照。
+
+```bash
+for i in 1 2 3; do
+  bash scripts/infer.sh --settings /config/machine.json --output-dir "/results/h100/r$i" || exit 1
+done
+```
+
+在 `ai4s/GraphCast` 下执行资格检查并校准三轮计时报告。
 
 ```bash
 python scripts/inference/inference_reference.py qualify \

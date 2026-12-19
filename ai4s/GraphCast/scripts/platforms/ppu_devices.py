@@ -31,10 +31,6 @@ def selection_policy(requested, inherited):
     if requested is not None:
         if not DEVICE_ID.fullmatch(requested):
             raise ValueError("--physical-devices requires one 810E device identifier")
-        if allowed is not None and requested not in allowed:
-            raise ValueError(
-                f"810E device {requested} is outside the allocation {MASK}={inherited}"
-            )
         return "explicit"
     if allowed is not None and len(allowed) == 1:
         return "assigned"

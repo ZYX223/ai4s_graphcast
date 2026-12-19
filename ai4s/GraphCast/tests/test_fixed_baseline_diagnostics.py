@@ -484,3 +484,52 @@ def test_v2_provenance_alone_cannot_promote_unqualified_reference(tmp_path):
     assert result["status"] == "unqualified_reference"
     assert result["acceptance_passed"] is False
     assert result["comparisons"][0]["overall_mean_percent"] == 0.0
+
+
+def test_runner_trajectory_matches_conventional_graphcast_truth_schema(
+    tmp_path: Path,
+) -> None:
+    diagnostic = module()
+    from scripts.inference.run_operational_40step_inference import TrajectoryNetCDFWriter
+
+    valid_times = xr.DataArray(
+        np.asarray([["2022-01-01T06", "2022-01-01T12"]], dtype="datetime64[h]"),
+        dims=("batch", "time"),
+        coords={"batch": [0], "time": np.asarray([6, 12], dtype="timedelta64[h]")},
+    )
+    truth = xr.Dataset(
+        {
+            "temperature": (
+                ("batch", "time", "lat", "lon"),
+                np.asarray([[[[1.0]], [[2.0]]]]),
+            )
+        },
+        coords={
+            "batch": [0],
+            "time": np.asarray([6, 12], dtype="timedelta64[h]"),
+            "lat": [0.0],
+            "lon": [0.0],
+            "datetime": (("batch", "time"), valid_times.values),
+        },
+    )
+    trajectory_path = tmp_path / "trajectory.nc"
+    writer = TrajectoryNetCDFWriter(
+        trajectory_path,
+        steps=2,
+        step_hours=6,
+        valid_times=valid_times,
+    )
+    writer.append(0, truth.isel(time=slice(0, 1)).drop_vars("datetime"))
+    writer.append(1, truth.isel(time=slice(1, 2)).drop_vars("datetime"))
+    writer.finalize()
+    with xr.open_dataset(trajectory_path) as dataset:
+        trajectory = dataset.load()
+
+    for forecast in (truth, trajectory):
+        canonical = diagnostic._canonical_forecast(forecast)
+        diagnostic._validate_forecast_layout(canonical, label="prediction")
+        diagnostic._validate_time_semantics(canonical, label="prediction")
+        np.testing.assert_array_equal(canonical.lead_time, valid_times.time)
+    wrong = canonical.assign_coords(valid_time=canonical.valid_time + np.timedelta64(1, "h"))
+    with pytest.raises(ValueError, match="valid_time"):
+        diagnostic._validate_time_semantics(wrong, label="prediction")

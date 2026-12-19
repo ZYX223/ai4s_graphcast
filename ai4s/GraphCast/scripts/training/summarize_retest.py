@@ -94,6 +94,8 @@ def publish(records, platform, output, *, manifest=None, audit_steps=None):
         minimum_rollout_steps=minimum["rollout_steps"],
     )
     if manifest:
+        if "flaggems_files" not in manifest:
+            coverage.update(acceptance_status="unverified", coverage_passed=None)
         audit_steps = output / "audit-steps.json"
         output.mkdir(parents=True, exist_ok=False)
         audit_steps.write_text(json.dumps(records, indent=2) + "\n")
@@ -144,7 +146,8 @@ def summarize(args):
     platform = manifest["platform"]
     if args.platform and args.platform.lower() != platform.lower():
         raise ValueError("platform differs from capture")
-    return publish(audit(args.capture, manifest), platform, args.output, manifest=manifest)
+    records = audit(args.capture, manifest, archived=bool(args.preview))
+    return publish(records, platform, args.output, manifest=manifest)
 
 
 def main():

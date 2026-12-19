@@ -3,6 +3,8 @@
 import copy
 import importlib.util
 import json
+import os
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -184,6 +186,129 @@ def test_ascend_hardware_flow_not_overlap_analysis():
     assert rows[0]["duration_us"] == 3
     assert rows[0]["device"] == "NPU 8"
     assert data[6]["cat"] == ""  # Raw event not mutated.
+
+
+@pytest.mark.parametrize("mode", ["native", "flagos"])
+def test_ascend_collector_keeps_only_its_own_new_database(tmp_path, monkeypatch, mode):
+    from graphcast_compat import inference_coverage
+
+    model = tmp_path / "model"
+    model.mkdir(mode=0o555)
+    monkeypatch.chdir(model)
+    collector = InferenceCoverage(
+        tmp_path / mode / "trace", device_type="npu", contract={}, mode=mode, runtime={}
+    )
+    db = Path("export_only_prof_dir") / f"host_{os.getpid()}_2_ascend_pt/PROF_1/msprof_1.db"
+
+    def export(path):
+        assert Path.cwd() == collector.directory
+        db.parent.mkdir(parents=True)
+        with sqlite3.connect(db) as con:
+            for table in ("TASK", "COMPUTE_TASK_INFO", "SESSION_TIME_INFO", "STRING_IDS"):
+                con.execute(f"CREATE TABLE {table} AS SELECT 1")
+        Path(path).write_text("[]")
+
+    profiler = SimpleNamespace(start=lambda: None, stop=lambda: None, export_chrome_trace=export)
+    monkeypatch.setattr(inference_coverage, "device_profiler", lambda *a, **kw: profiler)
+    with collector:
+        assert Path.cwd() == collector.directory
+    assert Path.cwd() == model and not list(model.iterdir())
+    collector.finalize(passed=True)
+    manifest = json.loads((collector.directory / "capture.json").read_text())
+    if mode == "native":
+        assert "msprof_sha256" not in manifest
+        return
+    assert (
+        coverage.sha256(collector.directory / "msprof.db")
+        == manifest["msprof_sha256"]
+        == coverage.sha256(collector.directory / db)
+    )
+
+
+def test_ascend_profiler_failure_restores_cwd(tmp_path, monkeypatch):
+    from graphcast_compat import inference_coverage
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("NPU profiler unavailable")
+
+    monkeypatch.setattr(inference_coverage, "device_profiler", fail)
+    original = Path.cwd()
+    with pytest.raises(RuntimeError, match="NPU profiler unavailable"):
+        with InferenceCoverage(
+            tmp_path / "trace", device_type="npu", contract={}, mode="flagos", runtime={}
+        ):
+            pytest.fail("unexpected capture")
+    assert Path.cwd() == original
+
+
+def test_ascend_mixed_task_requires_matching_cann_and_jit_evidence(tmp_path):
+    meta = metadata("flagos")
+    meta["device_type"] = "npu"
+    proof = meta["jit_launch_evidence"]["proof"]
+    proof["kernel_function"] = "addmm_grouped_kernel"
+    data = [
+        event(coverage.WINDOW, 0, 120),
+        event("aten::addmm", 5, 55),
+        event(coverage.MARKER + "proof", 10, 40),
+        event("addmm_grouped_kernel", 15, 25),
+        event("Enqueue@addmm_grouped_kernel", 17, 9, cat="enqueue", correlation_id=123),
+        event("Dequeue@addmm_grouped_kernel", 70, 10, cat="dequeue", tid=2, correlation_id=123),
+        {"ph": "M", "name": "process_name", "pid": 8, "args": {"name": "Ascend Hardware"}},
+        {"ph": "M", "name": "process_labels", "pid": 8, "args": {"labels": "NPU 0"}},
+        event(
+            "MIX_AIC",
+            90,
+            5,
+            cat="",
+            pid=8,
+            tid=46,
+            **{
+                "Task Type": "MIX_AIC",
+                "Physic Stream Id": 46,
+                "Task Id": 2372,
+                "Model Id": 0,
+            },
+        ),
+    ]
+    db = tmp_path / "msprof.db"
+    with sqlite3.connect(db) as con:
+        con.executescript("""
+            CREATE TABLE TASK(startNs,endNs,deviceId,streamId,taskId,modelId,connectionId,globalTaskId,taskType);
+            CREATE TABLE COMPUTE_TASK_INFO(globalTaskId,name);
+            CREATE TABLE STRING_IDS(id,value);
+            CREATE TABLE CANN_API(connectionId,startNs,endNs,globalTid);
+            INSERT INTO TASK VALUES(89000,97000,0,46,2372,0,42,3,7);
+            INSERT INTO COMPUTE_TASK_INFO VALUES(3,8);
+            INSERT INTO STRING_IDS VALUES(7,'KERNEL_MIX_AIC'),(8,'addmm_grouped_kernel');
+            INSERT INTO CANN_API VALUES(42,71000,74000,4294967298);
+        """)
+    meta["msprof_sha256"] = coverage.sha256(db)
+    directory = capture_dir(tmp_path / "trace", payload=data, meta=meta)
+    db = db.rename(directory / db.name)
+    _, rows, audit = coverage.load_capture(directory)
+    assert audit["device_capture_usable"] and audit["cann_linked_addmm_events"] == 1
+    assert [(r["operator_id"], r["provider"]) for r in rows] == [("aten::addmm", "flaggems")]
+    assert not coverage.parse_trace(data, meta)[1]["device_capture_usable"]
+    proof["kernel_function"] = "other"
+    assert not coverage.parse_trace(data, meta, msprof=db)[1]["device_capture_usable"]
+    proof["kernel_function"] = "addmm_grouped_kernel"
+    data[-1]["args"]["Task Id"] += 1
+    assert not coverage.parse_trace(data, meta, msprof=db)[1]["device_capture_usable"]
+    db.write_bytes(b"another capture")
+    with pytest.raises(ValueError, match="database SHA256"):
+        coverage.load_capture(directory)
+
+
+def test_ascend_index_add_requires_inplace_kernel_and_matching_counts():
+    native = [{"operator_id": "aten::index_add", "kernel_name": "out_of_place"}]
+    flagos = [{"operator_id": "aten::index_add_", "provider": "flaggems"}]
+    coverage.ascend.align_index_add(native, flagos)
+    assert native[0]["operator_id"] == "aten::index_add"
+    native[0]["kernel_name"] = coverage.ascend.INPLACE
+    coverage.ascend.align_index_add(native, flagos * 2)
+    assert native[0]["operator_id"] == "aten::index_add"
+    coverage.ascend.align_index_add(native, flagos)
+    assert native[0]["operator_id"] == "aten::index_add_"
 
 
 def test_external_id_fallback_recovers_api_not_fictitious_provenance():
@@ -827,7 +952,13 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     ):
         workload[key] = "fixture"
     op_id = "b" * 64
+    from operator_release import public_sources
+
+    pinned = public_sources("inference/ppu-zw810e")
+    release = {k: pinned[k] for k in ("commit", "package_sha256")}
+    release["selection_sha256"] = "d" * 64
     runtime = {
+        "operator_release": release,
         "flagos_mode": "flaggems",
         "backend": "thead",
         "device": "cuda:0",
@@ -916,7 +1047,8 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     for role in ("native", "flagos"):
         meta = metadata(role)
         meta.update(
-            contract=dict(contract, record_shapes=False), runtime={"operator_identity": op_id}
+            contract=dict(contract, record_shapes=False),
+            runtime={"operator_identity": op_id, "operator_release": release},
         )
         capture_dir(
             tmp_path / role,
@@ -935,6 +1067,7 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     )
     result = retest.summarize(args)
     assert result["passed"]
+    assert result["operator_release"] == release
     assert result["coverage"]["full_coverage_percent"] == 100
     for row in result["frontend_dispatch"]:
         assert row["common"] == {"status": "passed", "hits": 8, "total": 8, "missing_ops": []}
@@ -1063,8 +1196,22 @@ def test_retest_on_paired_synthetic_traces(tmp_path):
     with pytest.raises(ValueError, match="independent"):
         retest.summarize(args)
     args.timing = timing
+    last_report = timing[-1] / "report.json"
+    original = last_report.read_bytes()
+    different = json.loads(original)
+    different["runtime"]["operator_release"]["commit"] = "0" * 40
+    last_report.write_text(json.dumps(different))
+    with pytest.raises(ValueError, match="timing runs differ"):
+        retest.read_three_runs(timing)
+    last_report.write_bytes(original)
     candidate_manifest = args.flaggems / "capture.json"
     data = json.loads(candidate_manifest.read_text())
+    for changed in (None, {**release, "package_sha256": "0" * 64}, {**release, "commit": "0" * 40}):
+        data["runtime"]["operator_release"] = changed
+        candidate_manifest.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match="pinned FlagGems"):
+            retest.summarize(args)
+    data["runtime"]["operator_release"] = release
     data["runtime"]["operator_identity"] = "different"
     candidate_manifest.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="operator routing"):

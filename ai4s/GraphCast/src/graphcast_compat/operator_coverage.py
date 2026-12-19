@@ -14,6 +14,11 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+if __package__:
+    from . import ascend_inference_coverage as ascend
+else:
+    import ascend_inference_coverage as ascend
+
 WINDOW = "graphcast.coverage.measured_rollout"
 MARKER = "graphcast.coverage.flaggems_jit:"
 PROVIDERS = {"flaggems", "flagtree", "flagcx"}
@@ -216,7 +221,7 @@ def _ancestors(index, parents):
     return result
 
 
-def parse_trace(payload, capture):
+def parse_trace(payload, capture, *, msprof=None):
     """Chrome complete events in one measured window/rank; durations in us."""
     events = payload.get("traceEvents", []) if isinstance(payload, dict) else payload
     if not isinstance(events, list):
@@ -236,12 +241,13 @@ def parse_trace(payload, capture):
     window = windows[0]
     start, end = _stamp(window), _stamp(window) + _duration(window)
     parents, correlations, externals = _cpu_index(events)
+    grouped = ascend.grouped_launches(events, parents, msprof, MARKER) if msprof else {}
     rows, excluded_memory, suspect = [], 0, []
     evidence = capture.get("jit_launch_evidence", {})
     for index, event in enumerate(events):
         if event.get("ph") != "X":
             continue
-        cat = str(event.get("cat", "")).lower()
+        cat = "npu_kernel" if index in grouped else str(event.get("cat", "")).lower()
         if cat in MEMORY_CATEGORIES:
             excluded_memory += 1
             continue
@@ -270,7 +276,7 @@ def parse_trace(payload, capture):
             matches = externals.get(external, [])
             if len(matches) == 1:
                 launch = matches[0]
-        chain = _ancestors(launch, parents)
+        chain = _ancestors(grouped.get(index, launch), parents)
         aten = next(
             (events[i] for i in chain if str(events[i].get("name", "")).startswith("aten::")), None
         )
@@ -279,7 +285,7 @@ def parse_trace(payload, capture):
             for i in chain
             if str(events[i].get("name", "")).startswith(MARKER)
         ]
-        raw = str(event.get("name") or "")
+        raw = ascend.ADDMM if index in grouped else str(event.get("name") or "")
         proof = next(
             (
                 key
@@ -296,6 +302,11 @@ def parse_trace(payload, capture):
             ),
             None,
         )
+        if index in grouped and (
+            not proof or proof != markers[0] or evidence[proof]["kernel_function"] != raw
+        ):
+            suspect.append(index)
+            continue
         normalized = normalize_kernel(raw) if raw else f"unattributed:event:{index}"
         if aten:
             kind, operator = "aten", normalize_aten(aten["name"])
@@ -311,7 +322,9 @@ def parse_trace(payload, capture):
                 "execution_operator": aten["name"] if aten else "",
                 "kernel_name": raw,
                 "normalized_kernel": normalized,
-                "normalization_basis": "aten_api" if aten else "exact_name_device_rank_suffix_only",
+                "normalization_basis": "cann_task_jit"
+                if index in grouped
+                else ("aten_api" if aten else "exact_name_device_rank_suffix_only"),
                 "compile_module": "",
                 "device": _arg(event, "device") or str(event.get("pid")),
                 "rank": capture["rank"],
@@ -374,7 +387,21 @@ def verified_manifest(directory, *, native_for=None):
 def load_capture(directory):
     capture = verified_manifest(directory)
     trace = Path(directory) / capture["trace_file"]
-    rows, audit = parse_trace(json.loads(trace.read_text()), capture)
+    msprof = None
+    if (
+        capture["device_type"] == "npu"
+        and capture["mode"] == "flagos"
+        and "msprof_sha256" in capture
+    ):
+        msprof = Path(directory) / "msprof.db"
+        if sha256(msprof) != capture["msprof_sha256"]:
+            raise ValueError("CANN profiling database SHA256 mismatch")
+    rows, audit = parse_trace(json.loads(trace.read_text()), capture, msprof=msprof)
+    if msprof:
+        audit["msprof_sha256"] = capture["msprof_sha256"]
+        audit["cann_linked_addmm_events"] = sum(
+            r["normalization_basis"] == "cann_task_jit" for r in rows
+        )
     return capture, rows, audit
 
 
@@ -639,6 +666,11 @@ def build_report(native_dir, flagos_dir, output_dir, *, rules=None):
         )
     if any(r["provider"] in PROVIDERS for r in native):
         raise ValueError("Native trace contains FlagOS JIT launch evidence")
+    if (
+        a["device_type"] == "npu"
+        and a["contract"]["execution_profile"].get("index_add_execution") == "inline"
+    ):
+        ascend.align_index_add(native, flagos)
     fusions = apply_rules(native, flagos, rules, [a, b])
     summary, details = compare(native, flagos, fusions)
     eligible = native_audit["device_capture_usable"] and flagos_audit["device_capture_usable"]

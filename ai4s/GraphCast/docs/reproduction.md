@@ -4,12 +4,27 @@
 
 ## 1. 按清单准备文件
 
-从项目数据交付方取得以下两组文件，保留相对目录并只读挂载。Git 仓库保存相对路径、字节数和 SHA-256。权重、气象数据、参考输出和设备轨迹留在仓库外。
+将 `git rev-parse HEAD` 的结果和下表两份清单交给项目数据交付方，申请同一版 GraphCast Operational 0.25° 输入包和 H100 参考包的只读访问权限。仓库未提供这两份固定数据包的公开下载地址。清单按相对路径记录字节数和 SHA-256。
 
 | 清单 | 建议挂载点 | 内容 |
 | --- | --- | --- |
 | [inputs.json](../configs/assets/inputs.json) | `/data` | 9 个文件，约 7.40 GiB。训练与推理共用权重和三份归一化统计量 |
 | [h100.json](../configs/assets/h100.json) | `/reference/h100` | 16 条路径，约 988 MiB。训练 v2 精度与性能记录、三轮推理报告及末帧 |
+
+输入包包含 2017 年 1 月 1 至 7 日的 ERA5 训练分片和 2021 年 1 月 1 日 00、06 时的推理输入。必须使用清单中的 PyTorch 权重 `weights.pt`，原始 NPZ 权重不能直接替换。已有共享目录可直接按表中路径挂载。需要本地副本时，在宿主机设置 `GRAPHCAST_DATA_SOURCE` 和 `GRAPHCAST_H100_SOURCE`，分别指向包含 `corpora/` 和 `training/` 的共享目录。以下 Bash 命令仅复制清单中的文件。
+
+```bash
+set -euo pipefail
+: "${GRAPHCAST_DATA_SOURCE:?}" "${GRAPHCAST_H100_SOURCE:?}"
+dest=$(mktemp -d "$HOME/graphcast-assets.XXXXXX")
+echo "$dest"
+mkdir "$dest/data" "$dest/h100"
+jq -r 'keys[]' configs/assets/inputs.json | rsync -aL --files-from=- "$GRAPHCAST_DATA_SOURCE/" "$dest/data/"
+jq -r 'keys[]' configs/assets/h100.json | rsync -aL --files-from=- "$GRAPHCAST_H100_SOURCE/" "$dest/h100/"
+python tools/validate.py inputs --data "$dest/data" --reference "$dest/h100"
+```
+
+核对返回 `verified` 后，分别将 `$dest/data` 和 `$dest/h100` 只读挂载到下列位置。
 
 ```text
 /data/
@@ -38,7 +53,7 @@ python tools/validate.py inputs --data /data --reference /reference/h100
 
 ## 2. 核对运行环境
 
-五个国产平台在可写目录执行 `bash scripts/prepare.sh train --settings machine.json`，或按[源码准备说明](../configs/operators/README.md#获取与加载)在宿主机导出并挂载 FlagGems。训练和推理共用一份源码。按平台设置环境变量。先预览，再去掉 `--dry-run` 在目标镜像内检查。
+五个国产平台在可写目录执行 `bash scripts/prepare.sh train --settings machine.json`，或按[源码准备说明](../configs/operators/README.md#获取与加载)在宿主机导出并挂载 FlagGems。训练和推理共用一份源码。按平台设置环境变量。下列四条命令均为预览。要在目标镜像内核对实际依赖，只去掉前两条 `validate.py env` 命令中的 `--dry-run`。后两条去掉该参数会启动计算。
 
 ```bash
 python tools/validate.py env --settings machine.json --task train --dry-run
@@ -51,7 +66,7 @@ bash scripts/infer.sh --settings machine.json --output-dir runs/infer/r1 --dry-r
 
 ## 3. 生成正式结果
 
-复核已有结果时跳至第 4 节。以下命令用于五个国产平台，工作目录需可写。模型只读挂载时，将 `runs`、`reports` 和 `--output` 路径换成可写路径。计时与覆盖率使用相同的配置和输入，独立启动。
+复核已有结果时跳至第 4 节。以下命令用于五个国产平台。计时与覆盖率使用相同的配置和输入，独立启动。模型只读挂载时，将第 3、4 节的 `machine.json` 换成 `/config/machine.json`，`runs/` 和 `reports/` 换成可写的 `/out/runs/` 和 `/out/reports/`。
 
 ```bash
 set -e
@@ -74,7 +89,13 @@ python tools/validate.py infer --run runs/infer --reference /reference/h100 \
   --coverage runs/infer-coverage --output reports/infer
 ```
 
-训练 `--run` 指向含 `metrics/` 和 `summary.json` 的目录，`--coverage` 指向含 `capture.json` 的采集根目录。推理 `--coverage` 指向同时含 `native/trace` 和 `flaggems/trace` 的目录。训练会对照计时与采集记录中的后端、请求算子和注册算子。若清单不同，应分别报告，不能合并验收。需要人工核对的推理归属可加 `--rules`，规则须绑定对应轨迹。
+训练 `--run` 指向含 `metrics/` 和 `summary.json` 的目录，`--coverage` 指向含 `capture.json` 的采集根目录。合并验收时核对计时和采集的源码、算子注册记录、输入、精度和执行策略，并校验采集时保存的 Native 与 FlagGems 文件摘要。
+
+推理 `--run` 指向包含 `r1/`、`r2/`、`r3/` 的目录，`--coverage` 指向同时含 `native/trace` 和 `flaggems/trace` 的目录。三轮计时的版本记录也须一致。
+
+训推各自核对计时与 FlagGems 采集的算子选择摘要、Fork 提交和源码包 SHA-256。训练记录在启动文件的 `operator_identity`，推理记录在报告的 `runtime.operator_release`。提交和源码包须匹配[仓库版本锁](../configs/operators/sources.json)。旧记录缺少这些证据时，省略 `--coverage` 可单独核对性能和精度。
+
+910C 采集需加载 CANN 环境，确保 `msprof` 在 `PATH` 中。Native 和 FlagGems 分别在各自的 `trace/` 目录导出，模型目录可只读。采集器将当前 FlagGems 进程唯一匹配的数据库保存为 `flaggems/trace/msprof.db`，并在 `capture.json` 记录 SHA-256。离线核对用它关联 `MIX_AIC` 设备任务和带源码证据的 JIT 调用，无法确认时保留待核对状态。人工核对可加 `--rules`，规则须绑定对应轨迹。
 
 | 指标 | 训练 | 推理 |
 | --- | --- | --- |

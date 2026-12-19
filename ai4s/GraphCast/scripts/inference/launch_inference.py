@@ -36,7 +36,7 @@ from platform_catalog import (  # noqa: E402
     task_settings,
 )
 from platforms import PLATFORMS, inference_device, inference_scope  # noqa: E402
-from platforms.common import mfu_peak  # noqa: E402
+from platforms.common import device_mask, mfu_peak  # noqa: E402
 from platforms.rollout import NATIVE_TRACE_ENV, rollout_adapter  # noqa: E402
 
 ROLLOUT_FIELDS = ("inputs", "target_template", "rollout_forcings")
@@ -65,13 +65,11 @@ def build_plan(args):
         kind, vendor, visibility = hardware.device, hardware.vendor, hardware.visibility
         if device != "auto" and device.split(":")[0] != kind:
             raise ValueError(f"DEVICE={device} conflicts with --platform {args.platform}")
+        mask = device_mask(visibility, args.physical_devices, 1)
         if args.physical_devices is not None:
-            if not args.physical_devices.strip() or "," in args.physical_devices:
-                raise ValueError("inference selects one device in the launch environment")
             if device not in ("auto", kind, kind + ":0"):
                 raise ValueError(f"DEVICE={device} is outside the selected single-device mask")
-            env[visibility] = args.physical_devices
-        mask = env.get(visibility, os.environ.get(visibility))
+            env[visibility] = mask
         device = kind if device == "auto" else device
     elif args.physical_devices is not None:
         raise ValueError("--physical-devices requires a platform in --settings or --platform")
@@ -202,7 +200,7 @@ def configure_rollout(plan, args, backend, inputs, recipe, policy):
     )
     stats = settings.get("stats_dir") or inherited("STATS_DIR", "stats")
     cmd = [
-        inherited("PYTHON_BIN", "python"),
+        sys.executable,
         f"scripts/inference/{worker}",
         "--device",
         plan["device"],

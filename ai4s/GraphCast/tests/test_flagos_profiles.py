@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import types
@@ -506,38 +508,25 @@ def test_flaggems_never_falls_back_to_enabling_all_operators(
     assert "only_enable" in state.error
 
 
-def test_inference_shell_runs_from_graphcast_root(tmp_path: Path) -> None:
-    capture_path = tmp_path / "invocation.txt"
-    python_stub = tmp_path / "python-stub"
-    python_stub.write_text(
-        "#!/usr/bin/env bash\n"
-        'printf "%s\\n" "$PWD" > "$CAPTURE_PATH"\n'
-        'printf "%s\\n" "$GRAPHCAST_FLAGGEMS_CONFIG" >> "$CAPTURE_PATH"\n',
-        encoding="utf-8",
-    )
-    python_stub.chmod(0o755)
-    env = os.environ.copy()
-    env.update(
-        {
-            "CAPTURE_PATH": str(capture_path),
-            "PYTHON_BIN": str(python_stub),
-            "GRAPHCAST_FLAGOS_MODE": "off",
-            "GRAPHCAST_FLAGGEMS_CONFIG": "",
-            "GRAPHCAST_FLAGGEMS_OPS": "",
-            "GRAPHCAST_FLAGGEMS_SOURCE_ROOT": "",
-            "GRAPHCAST_FLAGGEMS_VARIANT": "installed",
-            "FLAGGEMS_RUNTIME_DEST": "",
-        }
-    )
-
-    subprocess.run(
+@pytest.mark.parametrize("explicit", [False, True])
+def test_inference_shell_uses_one_interpreter(tmp_path, explicit):
+    for tool in ("bash", "dirname"):
+        (tmp_path / tool).symlink_to(shutil.which(tool))
+    python = tmp_path / ("custom-python" if explicit else "python3")
+    python.symlink_to(sys.executable)
+    env = dict(os.environ, PATH=str(tmp_path))
+    env.pop("PYTHON_BIN", None)
+    if explicit:
+        env["PYTHON_BIN"] = str(python)
+    run = subprocess.run(
         [
             "bash",
-            str(GRAPHCAST_ROOT / "scripts/inference/run_25km_inference.sh"),
+            str(GRAPHCAST_ROOT / "scripts/infer.sh"),
             "--platform",
             "h100",
             "--case",
             str(GRAPHCAST_ROOT / "configs/workloads/inference/retest-case.example.json"),
+            "--dry-run",
         ],
         check=True,
         cwd=tmp_path,
@@ -545,12 +534,7 @@ def test_inference_shell_runs_from_graphcast_root(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-
-    cwd, config_path = capture_path.read_text(encoding="utf-8").splitlines()
-    assert Path(cwd) == GRAPHCAST_ROOT
-    assert Path(config_path).samefile(
-        GRAPHCAST_ROOT / "configs/operators/policies/inference/graphcast_inference.yaml"
-    )
+    assert Path(json.loads(run.stdout)["launch_command"][0]).samefile(python)
 
 
 def test_launch_catalog_matches_runtime_profiles(backend_module, monkeypatch):

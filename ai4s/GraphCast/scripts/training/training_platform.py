@@ -4,10 +4,10 @@ import os
 
 if __package__ == "scripts.training":
     from ..platforms import TRAINING_DEFAULTS
-    from ..platforms.common import DEFAULT_FAMILY, PLATFORMS
+    from ..platforms.common import DEFAULT_FAMILY, PLATFORMS, device_mask
 else:
     from platforms import TRAINING_DEFAULTS
-    from platforms.common import DEFAULT_FAMILY, PLATFORMS
+    from platforms.common import DEFAULT_FAMILY, PLATFORMS, device_mask
 
 
 def training_platform(args):
@@ -26,13 +26,9 @@ def platform_policy(args):
         "GRAPHCAST_BACKEND": backend,
         allocator: os.environ.get(allocator, "expandable_segments:True"),
     }
-    if visibility in os.environ:
-        env[visibility] = os.environ[visibility]
-    if args.physical_devices:
-        cards = args.physical_devices.split(",")
-        if len(cards) != args.mp * args.dp or len(set(cards)) != len(cards):
-            raise ValueError("--physical-devices must select exactly MP * DP distinct cards")
-        env[visibility] = args.physical_devices
+    mask = device_mask(visibility, args.physical_devices, args.mp * args.dp)
+    if mask is not None:
+        env[visibility] = mask
     values = {
         "gradient_sync": "manual" if args.mp in (1, 4) else "ddp",
         "mesh_split_step": 8,
