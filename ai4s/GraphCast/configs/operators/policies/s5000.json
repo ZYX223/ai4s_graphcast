@@ -1,0 +1,167 @@
+{
+  "training": {
+    "device_name": "MTT S5000",
+    "files": {
+      "_index_put_impl_": "src/flag_gems/runtime/backend/_mthreads/ops/index_put.py",
+      "addmm": "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+      "all": "src/flag_gems/runtime/backend/_mthreads/ops/all.py",
+      "arange": "src/flag_gems/runtime/backend/_mthreads/ops/arange.py",
+      "div_mode": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "div_mode_": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "gather": "src/flag_gems/runtime/backend/_mthreads/ops/gather.py",
+      "index_add": "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+      "index_add_": "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+      "index_select": "src/flag_gems/runtime/backend/_mthreads/ops/index_select.py",
+      "layer_norm_backward": "src/flag_gems/runtime/backend/_mthreads/ops/layernorm.py",
+      "mm": "src/flag_gems/runtime/backend/_mthreads/ops/mm.py",
+      "mul": "src/flag_gems/runtime/backend/_mthreads/ops/mul.py",
+      "true_divide": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "true_divide_": "src/flag_gems/runtime/backend/_mthreads/ops/div.py",
+      "cat": "src/flag_gems/runtime/backend/_mthreads/ops/cat.py",
+      "pow_tensor_scalar": "src/flag_gems/runtime/backend/_mthreads/ops/pow.py",
+      "silu": "src/flag_gems/runtime/backend/_mthreads/ops/silu.py",
+      "silu_backward": "src/flag_gems/runtime/backend/_mthreads/ops/silu.py",
+      "zero_": "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py",
+      "_foreach_norm": "src/flag_gems/runtime/backend/_mthreads/ops/_foreach_norm.py"
+    },
+    "native_routes": [
+      {
+        "when": "PH1 TF32, hybrid and Matrix90 enabled, exact NN strides",
+        "shapes_mkn": [
+          "131072x512x1536",
+          "327660x512x1536"
+        ],
+        "file": "ai4s/GraphCast/src/graphcast_compat/s5000_gemm.py",
+        "symbol": "_MM_NN",
+        "targets": {
+          "mm": "aten.mm.out"
+        }
+      },
+      {
+        "when": "PH1 TF32, hybrid and Matrix90 enabled, exact TN strides",
+        "shapes_mkn": [
+          "512x131072x1536",
+          "512x327660x1536"
+        ],
+        "file": "ai4s/GraphCast/src/graphcast_compat/s5000_gemm.py",
+        "symbol": "_MM_TN",
+        "targets": {
+          "mm": "aten.mm.out"
+        }
+      },
+      {
+        "when": "PH1 TF32, hybrid and Matrix90 enabled, exact NT strides, contiguous vector bias, alpha=beta=1",
+        "shapes_mkn": [
+          "131072x1536x512",
+          "327660x1536x512"
+        ],
+        "file": "ai4s/GraphCast/src/graphcast_compat/s5000_gemm.py",
+        "symbol": "_ADDMM_NT",
+        "targets": {
+          "addmm": "aten.addmm.out"
+        }
+      },
+      {
+        "when": "Eligible PH1 feature rows (width 512), hybrid enabled in Matrix90 and vendor out available; for the mesh case only when a grouping plan is unavailable.",
+        "rows_length_src_stride": [
+          "40962x45881x512",
+          "40962x131072x512",
+          "1038240x100064x512",
+          "1038240x131072x512"
+        ],
+        "mesh_signature": "40962x327660x512",
+        "file": "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+        "symbol": "_ADD_NATIVE",
+        "targets": {
+          "index_add_": "aten.index_add.out"
+        }
+      },
+      {
+        "when": "Eligible PH1 feature rows (width 512), hybrid enabled in Matrix90 and vendor out available; for the mesh case only when a grouping plan is unavailable.",
+        "rows_length_src_stride": [
+          "40962x45881x1536",
+          "40962x493280x512",
+          "40962x524288x512",
+          "1038240x45881x1536",
+          "1038240x493280x512",
+          "1038240x524288x512"
+        ],
+        "mesh_signature": "40962x327660x1536",
+        "file": "src/flag_gems/runtime/backend/_mthreads/ops/grouped_index_accumulate.py",
+        "symbol": "_PUT_NATIVE",
+        "targets": {
+          "_index_put_impl_": "aten.index_add.out"
+        }
+      }
+    ],
+    "fusions": {
+      "gather_add_add": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/training_model.py",
+        "callsite": "GoogleSmallGraphNet._edge_chunk",
+        "file": "src/flag_gems/fused/gather_gather_add.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_mthreads/ops/gather_gather_add.py"
+      },
+      "cat_rne": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/s5000_gemm.py",
+        "callsite": "cat",
+        "file": "src/flag_gems/runtime/backend/_mthreads/ops/cat.py"
+      },
+      "silu_rne": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/s5000_gemm.py",
+        "callsite": "silu",
+        "file": "src/flag_gems/runtime/backend/_mthreads/ops/silu.py"
+      },
+      "backward_dy_reuse": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/precision.py",
+        "callsite": "_EdgeLinear.backward",
+        "file": "ai4s/GraphCast/src/graphcast_compat/s5000_gemm.py"
+      }
+    },
+    "extra_groups": [
+      "clip",
+      "zero_",
+      "neg",
+      "foreach"
+    ],
+    "legacy_list": "s5000_dual80_ln_training.yaml",
+    "adapters": [
+      "layernorm"
+    ]
+  },
+  "inference": {
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_mthreads/ops/addmm.py",
+      "index_add_": "src/flag_gems/runtime/backend/_mthreads/ops/index_add.py",
+      "all": "src/flag_gems/runtime/backend/_mthreads/ops/all.py",
+      "mul": "src/flag_gems/runtime/backend/_mthreads/ops/mul.py",
+      "zero_": "src/flag_gems/runtime/backend/_mthreads/ops/zeros.py",
+      "cat": "src/flag_gems/runtime/backend/_mthreads/ops/cat.py",
+      "silu": "src/flag_gems/runtime/backend/_mthreads/ops/silu.py"
+    },
+    "rollout": {
+      "index_add_execution": "prevalidated-static"
+    },
+    "fusions": {
+      "post_layer_norm_residual": {
+        "file": "src/flag_gems/fused/post_layer_norm_residual.py",
+        "rollout_default": true
+      },
+      "silu_addmm": {
+        "file": "src/flag_gems/fused/silu_addmm.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_mthreads/ops/silu_addmm.py"
+      },
+      "add_add_silu_addmm": {
+        "file": "src/flag_gems/fused/add_add_silu_addmm.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_mthreads/ops/add_add_silu_addmm.py"
+      },
+      "addmm_silu_addmm": {
+        "file": "src/flag_gems/fused/addmm_silu_addmm.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_mthreads/ops/addmm_silu_addmm.py"
+      },
+      "gather_gather_add_silu_addmm": {
+        "file": "src/flag_gems/fused/gather_gather_add_silu_addmm.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_mthreads/ops/gather_gather_add_silu_addmm.py"
+      }
+    }
+  }
+}

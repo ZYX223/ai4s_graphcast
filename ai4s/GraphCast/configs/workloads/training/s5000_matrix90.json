@@ -1,0 +1,15 @@
+{
+  "name": "s5000-matrix90",
+  "variant": "s5000-matrix90",
+  "arguments": {
+    "mesh_edge_input_projection": "factorized",
+    "single_step_rollout_checkpoint": "disabled"
+  },
+  "environment": {
+    "S5000_HYBRID_NATIVE_MATRIX": "1",
+    "S5000_HYBRID_OBSERVE": "0",
+    "FLAGTREE_BACKEND": "mthreads",
+    "S5000_MATRIX90": "1",
+    "S5000_STATIC_INDICES": "1"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "inputs": "/data/inference/inputs.nc",
+  "target_template": "/data/inference/target_template.nc",
+  "rollout_forcings": "/data/inference/rollout_forcings.nc"
+}

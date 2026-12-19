@@ -1,0 +1,27 @@
+version: 3
+profile: graphcast_training
+scope: forward
+
+# Minimal training forward allowlist for generic family-only FlagGems launches.
+ops:
+  - silu
+  - add
+
+additional_ops_by_backend:
+  ascend:
+    - addmm
+    - native_layer_norm
+    - cat
+    - index
+  hygon:
+    - addmm
+    - native_layer_norm
+    - index
+  ptg:
+    - addmm
+    - native_layer_norm
+    - index
+
+exclude_ops_by_backend:
+  hygon:
+    - add

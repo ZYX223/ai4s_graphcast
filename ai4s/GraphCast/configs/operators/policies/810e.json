@@ -1,0 +1,89 @@
+{
+  "training": {
+    "name": "810e-clip-six",
+    "device_name": "PPU-ZW810E",
+    "environment": {
+      "GEMS_VENDOR": "thead",
+      "GRAPHCAST_TRAINING_FLAGGEMS_RUNTIME": "corrections",
+      "GRAPHCAST_RNE_PROJECTIONS": "1"
+    },
+    "adapters": [
+      "ptg_clip",
+      "layernorm"
+    ],
+    "scoped_operators": {
+      "ptg_clip": [
+        "aten.clamp.default",
+        "aten.eq.Scalar",
+        "aten.logical_or.default",
+        "aten.reciprocal.default",
+        "aten._foreach_norm.Scalar",
+        "aten._foreach_mul_.Tensor"
+      ]
+    },
+    "delegates": {
+      "addmm": {
+        "addmm_kernel": "src/flag_gems/ops/addmm.py"
+      },
+      "mm": {
+        "mm_rne": "src/flag_gems/runtime/backend/_thead/ops/mm.py"
+      }
+    },
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_thead/ops/addmm.py",
+      "native_layer_norm": "src/flag_gems/runtime/backend/_thead/ops/layernorm.py",
+      "layer_norm": "src/flag_gems/runtime/backend/_thead/ops/layernorm.py"
+    },
+    "fusions": {
+      "cat_rne_pair": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "cat",
+        "file": "src/flag_gems/fused/cat_rne_pair.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      },
+      "silu_rne_pair": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "silu",
+        "file": "src/flag_gems/fused/silu_rne_pair.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      },
+      "backward_dy_reuse": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "_rounded_dy",
+        "file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      },
+      "projection_xw_reuse": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "_Projection.backward",
+        "file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      }
+    },
+    "extra_groups": [
+      "index_bounds",
+      "neg",
+      "foreach_official"
+    ]
+  },
+  "inference": {
+    "delegates": {
+      "addmm": {
+        "addmm_kernel": "src/flag_gems/ops/addmm.py"
+      }
+    },
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_thead/ops/addmm.py"
+    },
+    "rollout": {
+      "tf32_flag": "--np26-compat",
+      "comparison_config": "configs/operators/policies/inference/810e_np26_inference.yaml",
+      "forcing_time_decode": "cf_lead_units"
+    },
+    "fusions": {
+      "post_layer_norm_residual": {
+        "file": "src/flag_gems/fused/post_layer_norm_residual.py"
+      }
+    }
+  }
+}

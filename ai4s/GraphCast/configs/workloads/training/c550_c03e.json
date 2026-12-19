@@ -1,0 +1,24 @@
+{
+  "name": "c550-c03e",
+  "variant": "mesh4",
+  "description": "C550 row-512 index addition, dense TF32 RNE and four native weight-gradient MM shapes.",
+  "arguments": {
+    "mesh_edge_input_projection": "factorized",
+    "single_step_rollout_checkpoint": "disabled"
+  },
+  "resume_config_by_content": true,
+  "environment": {
+    "GRAPHCAST_RNE_PROJECTIONS": "1",
+    "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"
+  },
+  "coverage_requirement": {
+    "metric": "actual normalized operator types across forward/backward and long R",
+    "comparison": ">",
+    "threshold_percent": 80,
+    "registration_is_not_coverage": true
+  },
+  "cp36_training_shards_sha256": [
+    "f277accdd54a8d652b2357035fde107fc80f7cdcfceb71d0ba155ed92b3c02a3"
+  ],
+  "cp36_resume_sha256": "211b19a84964215a65694d4ad1a7d88299c19c60cffe9636d142f406ef13935f"
+}

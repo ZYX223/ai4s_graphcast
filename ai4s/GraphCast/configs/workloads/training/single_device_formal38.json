@@ -1,0 +1,62 @@
+{
+  "arguments": {
+    "backend": "flaggems",
+    "mp": 1,
+    "dp": 1,
+    "global_batch_size": 2,
+    "micro_batch_size_per_rank": 1,
+    "seed": 27,
+    "precision": "fp32",
+    "tensor_core": "enabled",
+    "warmup_updates": 6,
+    "one_step_updates": 10,
+    "curriculum_updates": 22,
+    "checkpoint_every": 3,
+    "edge_gather_group_size": 4,
+    "resident_training_inputs": "enabled",
+    "gradient_sync": "manual",
+    "mesh_split_step": 16,
+    "mesh_checkpoint_granularity": "step",
+    "mesh_edge_input_projection": "concatenated",
+    "edge_chunk_size": 131072,
+    "grid_node_chunk_size": 16384,
+    "mesh_edge_chunk_size": 524288,
+    "loss_grid_chunk_size": 65536,
+    "grid2mesh_stage_device": "primary",
+    "grid2mesh_node_stage_device": "stage",
+    "grid2mesh_stage_checkpoint": "enabled",
+    "mesh2grid_stage_device": "output",
+    "mesh2grid_node_stage_device": "primary",
+    "mesh2grid_decoder_stage_device": "primary",
+    "mesh2grid_stage_checkpoint": "disabled",
+    "single_step_rollout_checkpoint": "enabled",
+    "rollout_checkpoint_implementation": "reentrant",
+    "split_cache_max_gib": 16.0,
+    "data_prefetch_depth": 1,
+    "flaggems_variant": "installed",
+    "training_start": "",
+    "training_end": ""
+  },
+  "environment": {
+    "OMP_NUM_THREADS": "8",
+    "OPENBLAS_NUM_THREADS": "8",
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUNBUFFERED": "1",
+    "NUMPY_MADVISE_HUGEPAGE": "0",
+    "PET_LOCAL_ADDR": "127.0.0.1",
+    "GRAPHCAST_TRAINING_FLAGGEMS_RUNTIME": "corrections"
+  },
+  "model_config": "configs/workloads/inference/google_graphcast_operational_25km.yaml",
+  "default_max_updates": 38,
+  "input_sha256": {
+    "config": "7ffbc9cc000dad8576d1c8e4be6a66a51897c8ebc20239e9ceb49448ceeeab5d",
+    "initial": "2bd1786e197b432d0f471ce4118f34b231c73c322dbaba0684e5f71097e010b4",
+    "corpus": "f403e33365d38e9683a94788fec0745cf825794a5d072b38bad47649b40d5f4d",
+    "stats": {
+      "diffs_stddev_by_level.nc": "e688fc51fe72e1dc897678ef5ce9889add64e28e13f3cec4758d8e47d429c1ce",
+      "stddev_by_level.nc": "29f941d8c34906b87a1745f93b2308d1e169ec9bbdc4c5491479c771fe92c3cb",
+      "mean_by_level.nc": "e6e724b94cd27707903cdc5cf5784d420bab306f722e631f4455e25c96da9931"
+    }
+  }
+}

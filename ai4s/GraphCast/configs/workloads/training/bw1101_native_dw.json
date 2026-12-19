@@ -1,0 +1,17 @@
+{
+  "name": "bw1101-native-dw",
+  "description": "BW1101 split Mesh projection, SiLU RNE reuse and native Grid weight gradient.",
+  "variant": "bw1101-native-dw",
+  "arguments": {
+    "single_step_rollout_checkpoint": "disabled",
+    "mesh_edge_input_projection": "factorized"
+  },
+  "environment": {
+    "GRAPHCAST_PLATFORM_LABEL": "BW1101",
+    "AMDGCN_USE_BUFFER_OPS": "0",
+    "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+    "HIP_VISIBLE_DEVICES": "0",
+    "ROCR_VISIBLE_DEVICES": "0",
+    "CUDA_VISIBLE_DEVICES": "0"
+  }
+}

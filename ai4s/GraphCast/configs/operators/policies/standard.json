@@ -1,0 +1,275 @@
+{
+  "training": {
+    "list": "configs/operators/policies/training/graphcast_training.yaml",
+    "full_list": "configs/operators/policies/training/graphcast_training_full.yaml",
+    "groups": {
+      "clip": ["clamp", "isinf", "isnan", "vector_norm", "logical_or", "reciprocal"],
+      "zero_": ["zero_"],
+      "zeros": ["zeros", "zeros_like", "new_zeros"],
+      "index_bounds": ["ge_scalar", "lt_scalar"],
+      "neg": ["neg"],
+      "foreach_official": [
+        "_foreach_add__Scalar",
+        "_foreach_addcdiv__ScalarList",
+        "_foreach_addcmul__Scalar",
+        "_foreach_div__ScalarList",
+        "_foreach_lerp__Scalar",
+        "_foreach_mul__Scalar",
+        "_foreach_sqrt",
+        "foreach_norm"
+      ],
+      "foreach": [
+        "_foreach_add__Scalar",
+        "_foreach_addcdiv__ScalarList",
+        "_foreach_addcmul__Scalar",
+        "_foreach_div__ScalarList",
+        "_foreach_lerp__Scalar",
+        "_foreach_mul__Scalar",
+        "_foreach_sqrt",
+        "_foreach_norm"
+      ]
+    },
+    "fusions": {
+      "gather_add_add": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/training_model.py",
+        "callsite": "GoogleSmallGraphNet._edge_chunk",
+        "file": "src/flag_gems/fused/gather_gather_add.py"
+      }
+    },
+    "scope_files": {
+      "project": ["ai4s/GraphCast/scripts/platforms/ascend910c.py"],
+      "clip": ["ai4s/GraphCast/src/graphcast_compat/training_clip_routing.py"],
+      "ptg_clip": [
+        "ai4s/GraphCast/src/graphcast_compat/training_clip_routing.py",
+        "ai4s/GraphCast/src/graphcast_compat/ptg_clip_routing.py"
+      ]
+    },
+    "scopes": {
+      "clip": {
+        "aten._foreach_norm.Scalar": [
+          "vector_norm"
+        ],
+        "aten.linalg_vector_norm.default": [
+          "vector_norm"
+        ],
+        "aten.isinf.default": [
+          "isinf"
+        ],
+        "aten.reciprocal.default": [
+          "reciprocal"
+        ],
+        "aten.logical_or.default": [
+          "logical_or"
+        ],
+        "aten.clamp.default": [
+          "clamp",
+          "isnan",
+          "where_self"
+        ]
+      },
+      "ptg_clip": {
+        "aten._foreach_norm.Scalar": [
+          "vector_norm"
+        ],
+        "aten.isinf.default": [
+          "abs",
+          "eq_scalar"
+        ],
+        "aten.reciprocal.default": [
+          "reciprocal"
+        ],
+        "aten.logical_or.default": [
+          "logical_or"
+        ],
+        "aten.clamp.default": [
+          "clamp",
+          "isnan",
+          "where_self"
+        ],
+        "aten.eq.Scalar": [
+          "eq_scalar"
+        ],
+        "aten._foreach_mul_.Tensor": [
+          "mul",
+          "copy_"
+        ]
+      },
+      "copy": {
+        "copy_": [
+          "copy_"
+        ]
+      },
+      "project": {
+        "aten.clone.default": [
+          "clone"
+        ],
+        "aten.stack.default": [
+          "cat",
+          "stack",
+          "copy_"
+        ],
+        "aten.slice_backward.default": [
+          "slice_backward",
+          "fill_scalar_",
+          "copy_"
+        ],
+        "aten._foreach_sqrt.default": [
+          "_foreach_sqrt"
+        ]
+      }
+    },
+    "guards": {
+      "src/flag_gems/ops/copy.py": {
+        "native_routes": [
+          {
+            "target": "aten.copy_.default",
+            "when": "Overlapping writes or cases sent to redispatch by copy_."
+          }
+        ]
+      },
+      "src/flag_gems/ops/mul.py": {
+        "native_routes": [
+          {
+            "target": "aten.mul.Tensor / aten.mul.out",
+            "when": "Broadcast multiply on a different device type."
+          }
+        ]
+      },
+      "src/flag_gems/runtime/backend/_ascend/ops/index.py": {
+        "native_routes": [
+          {
+            "target": "aten.index.Tensor",
+            "when": "Unsupported transpose-to-front or non-adjacent advanced indexing."
+          }
+        ]
+      },
+      "src/flag_gems/runtime/backend/_ascend/ops/index_add.py": {
+        "native_suboperations": [
+          {
+            "target": "aten.aminmax.default",
+            "when": "Index bounds check only."
+          }
+        ]
+      },
+      "src/flag_gems/runtime/backend/_hygon/ops/index_add.py": {
+        "native_suboperations": [
+          {
+            "target": "aten.aminmax.default",
+            "when": "Index bounds check only."
+          }
+        ]
+      },
+      "src/flag_gems/runtime/backend/_hygon/ops/mul.py": {
+        "native_routes": [
+          {
+            "target": "aten.mul.Tensor / aten.mul.out",
+            "when": "Broadcast multiply on a different device type."
+          }
+        ]
+      }
+    }
+  },
+  "inference": {
+    "list": "configs/operators/policies/inference/graphcast_inference.yaml",
+    "rollout_tf32_list": "configs/operators/policies/inference/graphcast_rollout.yaml",
+    "fusions": {
+      "post_layer_norm_residual": {
+        "entrypoint": "flag_gems.post_layer_norm_residual",
+        "enable_env": "GRAPHCAST_FUSE_POST_LAYER_NORM_RESIDUAL",
+        "default": false,
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "GoogleSmallGraphNet._apply_mlp_with_layer_norm_residual",
+        "file": "src/flag_gems/fused/post_layernorm_residual.py"
+      },
+      "addmm_silu": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "HaikuStyleMLP.forward"
+      },
+      "silu_addmm": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "HaikuStyleMLP.forward"
+      },
+      "add_add_silu": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "GoogleSmallGraphNet._apply_factorized_edge_projection"
+      },
+      "gather_gather_add_silu": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "GoogleSmallGraphNet._apply_factorized_edge_projection"
+      },
+      "add_add_silu_addmm": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "GoogleSmallGraphNet._apply_factorized_edge_projection"
+      },
+      "addmm_silu_addmm": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "HaikuStyleMLP.forward"
+      },
+      "gather_gather_add_silu_addmm": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/google_small.py",
+        "callsite": "GoogleSmallGraphNet._apply_factorized_edge_projection"
+      }
+    }
+  },
+  "files": {
+    "ge_scalar": "src/flag_gems/ops/ge.py",
+    "lt_scalar": "src/flag_gems/ops/lt.py",
+    "_foreach_add__Scalar": "src/flag_gems/ops/_foreach_binary.py",
+    "_foreach_addcdiv__ScalarList": "src/flag_gems/ops/_foreach_binary.py",
+    "_foreach_addcmul__Scalar": "src/flag_gems/ops/_foreach_binary.py",
+    "_foreach_div__ScalarList": "src/flag_gems/ops/_foreach_binary.py",
+    "_foreach_lerp__Scalar": "src/flag_gems/ops/_foreach_binary.py",
+    "_foreach_mul__Scalar": "src/flag_gems/ops/_foreach_binary.py",
+    "_foreach_sqrt": "src/flag_gems/ops/_foreach_unary.py",
+    "_index_put_impl_": "src/flag_gems/ops/index_put.py",
+    "abs": "src/flag_gems/ops/abs.py",
+    "add": "src/flag_gems/ops/add.py",
+    "add_": "src/flag_gems/ops/add.py",
+    "addmm": "src/flag_gems/ops/addmm.py",
+    "all": "src/flag_gems/ops/all.py",
+    "arange": "src/flag_gems/ops/arange.py",
+    "cat": "src/flag_gems/ops/cat.py",
+    "clamp": "src/flag_gems/ops/clamp.py",
+    "clamp_min": "src/flag_gems/ops/clamp.py",
+    "copy_": "src/flag_gems/ops/copy.py",
+    "div_mode": "src/flag_gems/ops/div.py",
+    "div_mode_": "src/flag_gems/ops/div.py",
+    "eq": "src/flag_gems/ops/eq.py",
+    "eq_scalar": "src/flag_gems/ops/eq.py",
+    "fill_scalar_": "src/flag_gems/ops/fill.py",
+    "fill_tensor_": "src/flag_gems/ops/fill.py",
+    "gather": "src/flag_gems/ops/gather.py",
+    "index": "src/flag_gems/ops/index.py",
+    "index_add": "src/flag_gems/ops/index_add.py",
+    "index_add_": "src/flag_gems/ops/index_add.py",
+    "index_select": "src/flag_gems/ops/index_select.py",
+    "isfinite": "src/flag_gems/ops/isfinite.py",
+    "isinf": "src/flag_gems/ops/isinf.py",
+    "isnan": "src/flag_gems/ops/isnan.py",
+    "layer_norm": "src/flag_gems/ops/layernorm.py",
+    "layer_norm_backward": "src/flag_gems/ops/layernorm.py",
+    "logical_or": "src/flag_gems/ops/logical_or.py",
+    "mean": "src/flag_gems/ops/mean.py",
+    "mm": "src/flag_gems/ops/mm.py",
+    "mul": "src/flag_gems/ops/mul.py",
+    "native_layer_norm": "src/flag_gems/ops/native_layer_norm.py",
+    "ne": "src/flag_gems/ops/ne.py",
+    "ne_scalar": "src/flag_gems/ops/ne.py",
+    "neg": "src/flag_gems/ops/neg.py",
+    "pow_scalar": "src/flag_gems/ops/pow.py",
+    "pow_tensor_scalar": "src/flag_gems/ops/pow.py",
+    "pow_tensor_tensor": "src/flag_gems/ops/pow.py",
+    "reciprocal": "src/flag_gems/ops/reciprocal.py",
+    "remainder": "src/flag_gems/ops/remainder.py",
+    "silu": "src/flag_gems/ops/silu.py",
+    "silu_backward": "src/flag_gems/ops/silu.py",
+    "sqrt": "src/flag_gems/ops/sqrt.py",
+    "sub": "src/flag_gems/ops/sub.py",
+    "sum": "src/flag_gems/ops/sum.py",
+    "true_divide": "src/flag_gems/ops/div.py",
+    "true_divide_": "src/flag_gems/ops/div.py",
+    "vector_norm": "src/flag_gems/ops/vector_norm.py",
+    "where_self": "src/flag_gems/ops/where.py",
+    "zero_": "src/flag_gems/ops/zeros.py"
+  }
+}

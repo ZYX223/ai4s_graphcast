@@ -1,0 +1,21 @@
+extend = "../../pyproject.toml"
+
+# Preserve the exact bytes of the upstream source and the H100 reference inputs.
+# tests/test_shared_platforms.py checks the frozen inference fingerprint.
+force-exclude = true
+extend-exclude = [
+    "src/third_party/weathernext",
+    "src/graphcast_compat/__init__.py",
+    "src/graphcast_compat/autoregressive_inference.py",
+    "src/graphcast_compat/backend.py",
+    "src/graphcast_compat/build_mesh.py",
+    "src/graphcast_compat/data.py",
+    "src/graphcast_compat/google_small.py",
+    "src/graphcast_compat/graph.py",
+    "src/graphcast_compat/inference_precision.py",
+    "src/graphcast_compat/normalization.py",
+    "scripts/platforms/rollout.py",
+    "scripts/inference/run_operational_40step_inference.py",
+    "scripts/inference/rollout_metrics.py",
+    "scripts/inference/rollout_output.py",
+]

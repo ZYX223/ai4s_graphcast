@@ -1,0 +1,29 @@
+{
+  "name": "910c-v16-hybrid-mm",
+  "variant": "910c-v16-hybrid-mm",
+  "arguments": {
+    "single_step_rollout_checkpoint": "disabled",
+    "mesh_edge_input_projection": "factorized"
+  },
+  "environment": {
+    "TRITON_ALL_BLOCKS_PARALLEL": "1",
+    "FLAGGEMS_RETAIN_BENCHMARK_CONTEXT": "0",
+    "GRAPHCAST_TRAINING_NATIVE_COPY_IO": "1",
+    "ASCEND_LAUNCH_BLOCKING": "0",
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "GRAPHCAST_OPT_FEEDBACK": "0",
+    "GRAPHCAST_V13_PATHS": "add,cat,clone,layer_norm,silu,silu_backward,slice_backward"
+  },
+  "engine_tail": [
+    "--profile-wait",
+    "1",
+    "--profile-warmup",
+    "1",
+    "--profile-active",
+    "1",
+    "--profile-repeat",
+    "1",
+    "--profile-top-k",
+    "1000"
+  ]
+}

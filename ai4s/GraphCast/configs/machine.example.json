@@ -1,0 +1,9 @@
+{
+  "platform": "c550",
+  "corpus": "/data/corpora/era5_2017-01-01_07_train.json",
+  "stats_dir": "/data/stats",
+  "initial_checkpoint": "/data/weights.pt",
+  "flaggems_source_root": "/runtime/FlagGems",
+  "inference_case_file": "rollout.json",
+  "inference_weights": "/data/weights.pt"
+}

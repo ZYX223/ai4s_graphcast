@@ -1,0 +1,516 @@
+{
+  "models": {
+    "H100": {
+      "rollout_platform": "h100",
+      "platform": "h100",
+      "backend": "native",
+      "train": "standard",
+      "infer": "standard",
+      "mfu": {
+        "peak_tflops": 480.61,
+        "basis": "H100 single-device dense TF32"
+      }
+    },
+    "C550": {
+      "rollout_platform": "c550",
+      "platform": "metax",
+      "backend": "flaggems",
+      "train": "c550-c03e",
+      "infer": "standard",
+      "mfu": {
+        "peak_tflops": 132.49,
+        "basis": "single C550 TF32"
+      },
+      "operators": "configs/operators/policies/c550.json",
+      "reference_environment": {
+        "image": "cr.metax-tech.com/public-library/maca-pytorch@sha256:1a10a6cc56741f5e84da5dd6f0aa9dc4cfd420d66188e43983c9a3efd9d85ab0",
+        "image_source": "registry",
+        "tested_image_id": "sha256:5f618159fbecf661457d79e4e16c62fb7224d4bfdc171a12473da763d349add9",
+        "architecture": "x86_64",
+        "driver": "KMD 3.3.12",
+        "python": "3.12.11",
+        "packages": {
+          "numpy": "1.26.4",
+          "scipy": "1.16.0",
+          "pandas": "2.2.3",
+          "xarray": "2026.4.0",
+          "PyYAML": "6.0.3",
+          "netCDF4": "1.7.4",
+          "cftime": "1.6.5",
+          "rtree": "1.4.1",
+          "trimesh": "4.12.2",
+          "sqlalchemy": "2.0.48",
+          "packaging": "26.2",
+          "typing_extensions": "4.14.0"
+        },
+        "mounts": {
+          "dependencies": "/inputs"
+        },
+        "pythonpath": [
+          "/inputs/training-profile-20261101/private-deps",
+          "/inputs/deps"
+        ],
+        "maca": "3.8.1",
+        "versions": {
+          "torch": "2.10.0+metax3.8.1.0",
+          "triton": "3.6.0+metax3.8.1.0"
+        },
+        "imported_versions": {
+          "triton": "3.6.0"
+        }
+      }
+    },
+    "BW1101": {
+      "rollout_platform": "bw1101",
+      "platform": "hygon",
+      "backend": "flaggems",
+      "train": "bw1101-native-dw",
+      "infer": "standard",
+      "mfu": {
+        "peak_tflops": 170.3936,
+        "basis": "project convention; dense TF32 at 1300 MHz"
+      },
+      "operators": "configs/operators/policies/bw1101.json",
+      "reference_environment": {
+        "image": "harbor.baai.ac.cn/flagos-dev/flagos@sha256:cc5aa42f13747eeb78b418849235a6f02d1f3ac47f426605f13fb70419197a6f",
+        "image_source": "registry",
+        "tested_image_id": "sha256:8c87b35aa80904dc8999923ea5959ccc5410e2e292012eb8c1681928ed934049",
+        "architecture": "x86_64",
+        "driver": "6.4.0-V1.7.0c",
+        "python": "3.10.12",
+        "runtime": "DTK 26.04",
+        "versions": {
+          "torch": "2.10.0+das.opt1.dtk2604.2606151054.g98b1a8",
+          "triton": "3.6.0",
+          "flagtree": "0.6.0+hcu.git46341ffa"
+        },
+        "packages": {
+          "numpy": "1.26.4",
+          "scipy": "1.15.3",
+          "pandas": "2.3.3",
+          "xarray": "2025.1.2",
+          "PyYAML": "6.0.1",
+          "netCDF4": "1.7.4",
+          "cftime": "1.6.5",
+          "rtree": "1.4.1",
+          "trimesh": "4.12.2",
+          "packaging": "26.0",
+          "typing_extensions": "4.15.0",
+          "sqlalchemy": "2.0.48"
+        },
+        "imported_versions": {
+          "torch": "2.10.0"
+        },
+        "mounts": {
+          "dependencies": "/deps",
+          "/usr/local/hyhal": "/opt/hyhal",
+          "compiler_hcu.py": "/usr/local/lib/python3.10/dist-packages/triton/backends/hcu/compiler_hcu.py",
+          "hcu_xf32_lowering.py": "/usr/local/lib/python3.10/dist-packages/triton/backends/hcu/hcu_xf32_lowering.py"
+        },
+        "sha256": {
+          "compiler_hcu.py": "3f40ce06786f6f6a2c510722e42cccebbc610e67c93f209b9e4795c73d9b851d",
+          "hcu_xf32_lowering.py": "052b7c8504408991c4aa24b4235abc3f98e0f8f84835e65ba4aee95b228a0e32"
+        },
+        "pythonpath": [
+          "/deps",
+          "/usr/local"
+        ]
+      }
+    },
+    "PPU-ZW810E": {
+      "rollout_platform": "810e",
+      "platform": "thead",
+      "aliases": [
+        "810e"
+      ],
+      "backend": "flaggems",
+      "train": "standard",
+      "infer": "standard",
+      "mfu": {
+        "peak_tflops": 59.81,
+        "basis": "project convention on 173/174; not independently hardware-qualified"
+      },
+      "operators": "configs/operators/policies/810e.json",
+      "reference_environment": {
+        "image": "harbor.baai.ac.cn/flagrelease-public/flagrelease-glm5.2-zhenwu-tree_none-gems_5.0.2-vllm_0.20.2_empty-plugin_0.2.0rc2.post1_g672dedc42-cx_none-python_3.12.3-torch_2.10.0-pcp_hggc13.0-gpu_pp001-arc_amd64-driver_1.3.2-d7f5a2@sha256:307ab15433b3f6775d8f204fc9a469e1e8b9989124dd8aea46ea60e9aa6429ec",
+        "image_source": "registry",
+        "tested_image_id": "sha256:605b66e7b5fc6e5cfd631e8191bc456477c4325e2a175cef573d109e91ac918f",
+        "architecture": "x86_64",
+        "driver": "alixpu 2.1.1-rbd225061717",
+        "python": "3.12.3",
+        "runtime": "PPU",
+        "versions": {
+          "torch": "2.10.0",
+          "triton": "3.5.0+gitcc5446cf"
+        },
+        "packages": {
+          "numpy": "1.26.4",
+          "scipy": "1.15.3",
+          "pandas": "2.2.3",
+          "xarray": "2025.6.1",
+          "PyYAML": "6.0.2",
+          "netCDF4": "1.7.2",
+          "cftime": "1.6.4.post1",
+          "h5py": "3.14.0",
+          "rtree": "1.4.1",
+          "trimesh": "4.7.4",
+          "packaging": "26.3",
+          "typing_extensions": "4.14.0",
+          "sqlalchemy": "2.0.48"
+        },
+        "imported_versions": {
+          "triton": "3.5.0"
+        },
+        "mounts": {
+          "dependencies": "/deps"
+        },
+        "pythonpath": [
+          "/deps"
+        ],
+        "env": {
+          "TORCH_DEVICE_BACKEND_AUTOLOAD": "0"
+        }
+      }
+    },
+    "S5000": {
+      "rollout_platform": "s5000",
+      "platform": "mthreads",
+      "backend": "flaggems",
+      "train": "s5000-matrix90",
+      "infer": "standard",
+      "mfu": {
+        "peak_tflops": 224.07,
+        "basis": "NP-25 single S5000 TF32"
+      },
+      "operators": "configs/operators/policies/s5000.json",
+      "reference_environment": {
+        "image": "registry.mthreads.com/mcconline/inference/sglang@sha256:45f364299d75b0df59735feb0e72d54d2ff79b993552902f78ad8aaf8a311e5e",
+        "image_source": "registry",
+        "tested_image_id": "sha256:56fa61f14be373dd03e8fa70ca41a0ab33f0d5f39b3e01f3101dfbc4248525fe",
+        "architecture": "x86_64",
+        "driver": "3.3.5-server",
+        "python": "3.10.12",
+        "runtime": "MUSA 4.3.5",
+        "versions": {
+          "torch": "2.9.0",
+          "triton": "3.6.0",
+          "flagtree": "0.6.0+mthreads3.6",
+          "torch_musa": "2.9.0"
+        },
+        "packages": {
+          "numpy": "1.26.1",
+          "scipy": "1.14.1",
+          "pandas": "2.2.3",
+          "xarray": "2025.1.2",
+          "PyYAML": "6.0.3",
+          "netCDF4": "1.7.4",
+          "cftime": "1.6.5",
+          "h5py": "3.14.0",
+          "rtree": "1.4.1",
+          "trimesh": "4.12.2",
+          "packaging": "26.2",
+          "typing_extensions": "4.16.0",
+          "sqlalchemy": "2.0.48"
+        },
+        "imported_versions": {
+          "torch_musa": "2.9.0+571893f"
+        },
+        "mounts": {
+          "dependencies": "/deps"
+        },
+        "pythonpath": [
+          "/deps/flagtree-0.6.0",
+          "/deps/graphcast-deps"
+        ],
+        "env": {
+          "FLAGTREE_BACKEND": "mthreads"
+        },
+        "coverage": {
+          "mupti": "1.0.8",
+          "mounts": {
+            "mupti": "/mupti"
+          },
+          "env": {
+            "LD_PRELOAD": "/mupti/libmupti.so.1.0"
+          }
+        }
+      }
+    },
+    "910C": {
+      "rollout_platform": "910c",
+      "platform": "ascend910c",
+      "backend": "flaggems",
+      "train": "910c-v16-hybrid-mm",
+      "infer": "standard",
+      "mfu": {
+        "peak_tflops": 182.565,
+        "basis": "FlagOS 365.13 / 2 per logical chip"
+      },
+      "operators": "configs/operators/policies/910c.json",
+      "reference_environment": {
+        "image": "torch-npu:2.10.0-cann9.0.0-a3-ubuntu22.04-py3.11",
+        "image_source": "offline",
+        "tested_image_id": "sha256:bc62ea64986749c839626ad480fc2b1cca7eda1cea84c113a24fb8ff21a37f40",
+        "architecture": "aarch64",
+        "driver": "26.2.rc1",
+        "python": "3.11.15",
+        "runtime": "CANN 9.0.0",
+        "versions": {
+          "torch": "2.10.0",
+          "triton": "3.5.1",
+          "flagtree": "0.6.0+ascend3.5.317f15a",
+          "torch_npu": "2.10.0"
+        },
+        "packages": {
+          "numpy": "2.4.4",
+          "scipy": "1.17.1",
+          "pandas": "3.0.3",
+          "xarray": "2026.4.0",
+          "PyYAML": "6.0.3",
+          "netCDF4": "1.7.4",
+          "cftime": "1.6.5",
+          "rtree": "1.4.1",
+          "trimesh": "4.12.2",
+          "packaging": "26.2",
+          "typing_extensions": "4.15.0",
+          "sqlalchemy": "2.0.48"
+        },
+        "imported_versions": {
+          "torch": "2.10.0+cpu"
+        },
+        "mounts": {
+          "/etc/ascend_install.info": "/etc/ascend_install.info",
+          "/usr/local/Ascend/driver": "/usr/local/Ascend/driver",
+          "/usr/local/Ascend/firmware": "/usr/local/Ascend/firmware",
+          "matrix": "/training-deps/matrix",
+          "flagtree": "/training-deps/flagtree",
+          "graphcast": "/training-deps/graphcast"
+        },
+        "pythonpath": [
+          "/training-deps/matrix",
+          "/training-deps/flagtree",
+          "/training-deps/graphcast"
+        ],
+        "setup_script": "/usr/local/Ascend/cann-9.0.0/set_env.sh",
+        "path_prepend": "/usr/local/python3.11.15/bin",
+        "training": {
+          "env": {
+            "TORCH_DEVICE_BACKEND_AUTOLOAD": "0"
+          }
+        },
+        "inference": {
+          "env": {
+            "TORCH_DEVICE_BACKEND_AUTOLOAD": "1"
+          }
+        }
+      }
+    }
+  },
+  "recipes": {
+    "training": {
+      "standard": {
+        "modes": {
+          "train": "standard",
+          "resume": "standard"
+        },
+        "platforms": {
+          "h100": {
+            "use_reference_execution": true,
+            "modes": {
+              "train": "standard",
+              "resume": "standard",
+              "short8": "standard-diagnostic"
+            },
+            "native": {
+              "variant": "h100-v2",
+              "peak_tflops": 495,
+              "basis": "NP16 fixed dense TF32 H100 peak 495 TFLOP/s per device",
+              "reference_mfu_percent": 11.2142
+            }
+          },
+          "thead": {
+            "use_reference_execution": true,
+            "flaggems": {
+              "variant": "mesh4",
+              "mesh_edge_input_projection": "factorized"
+            },
+            "modes": {
+              "train": "standard",
+              "resume": "standard",
+              "short8": "standard-diagnostic",
+              "coverage": "standard-diagnostic"
+            }
+          }
+        },
+        "workload": "configs/workloads/training/single_device_formal38.json"
+      },
+      "c550-c03e": {
+        "model": "C550",
+        "modes": {
+          "train": "c550",
+          "resume": "c550",
+          "short8": "c550-short8",
+          "coverage": "c550-coverage"
+        },
+        "workload": "configs/workloads/training/c550_c03e.json"
+      },
+      "bw1101-native-dw": {
+        "model": "BW1101",
+        "modes": {
+          "train": "pinned-formal38",
+          "resume": "pinned-formal38",
+          "short8": "matrix-diagnostic",
+          "coverage": "matrix-diagnostic"
+        },
+        "workload": "configs/workloads/training/bw1101_native_dw.json"
+      },
+      "s5000-matrix90": {
+        "model": "S5000",
+        "modes": {
+          "train": "pinned-formal38",
+          "resume": "pinned-formal38",
+          "short8": "matrix-diagnostic",
+          "coverage": "matrix-diagnostic"
+        },
+        "workload": "configs/workloads/training/s5000_matrix90.json"
+      },
+      "910c-v16-hybrid-mm": {
+        "model": "910C",
+        "modes": {
+          "train": "pinned-formal38",
+          "resume": "pinned-formal38",
+          "short8": "matrix-diagnostic",
+          "coverage": "matrix-diagnostic"
+        },
+        "workload": "configs/workloads/training/910c_v16.json"
+      }
+    },
+    "inference": {
+      "standard": {
+        "modes": {
+          "rollout": "run_operational_40step_inference.py",
+          "coverage": "run_operational_40step_inference.py"
+        },
+        "workload": "configs/workloads/inference/google_graphcast_operational_25km.yaml",
+        "rollout_policy": "configs/workloads/inference/rollout_metrics.json"
+      }
+    }
+  },
+  "default_family": {
+    "cuda": "h100",
+    "npu": "ascend910c",
+    "musa": "mthreads"
+  },
+  "platforms": {
+    "h100": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "nvidia",
+        "label": "NVIDIA H100",
+        "visibility": "CUDA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_ALLOC_CONF"
+      },
+      "model": "H100",
+      "backend_aliases": [
+        "cuda",
+        "native_cuda",
+        "nvidia_flagos",
+        "flagos_cuda",
+        "flagos_nvidia"
+      ]
+    },
+    "metax": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "metax",
+        "label": "MetaX C550",
+        "visibility": "CUDA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_CUDA_ALLOC_CONF"
+      },
+      "model": "C550",
+      "backend_aliases": [
+        "c550",
+        "native_metax",
+        "metax_native",
+        "metax_flagos",
+        "flagos_metax"
+      ]
+    },
+    "hygon": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "hygon",
+        "label": "Hygon",
+        "visibility": "HIP_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_CUDA_ALLOC_CONF"
+      },
+      "model": null,
+      "runtime_quirks": {
+        "amdgcn_use_buffer_ops": "0"
+      },
+      "backend_aliases": [
+        "bw1000",
+        "hip",
+        "native_hygon",
+        "hygon_native",
+        "hygon_flagos",
+        "flagos_hygon"
+      ]
+    },
+    "thead": {
+      "hardware": {
+        "device": "cuda",
+        "vendor": "ptg",
+        "label": "T-Head PPU-ZW810E",
+        "visibility": "CUDA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_ALLOC_CONF"
+      },
+      "model": "PPU-ZW810E",
+      "backend_aliases": [
+        "810e",
+        "pingtouge",
+        "native_ptg",
+        "ptg_native",
+        "ptg_flagos",
+        "flagos_ptg",
+        "flagos_pingtouge"
+      ]
+    },
+    "mthreads": {
+      "hardware": {
+        "device": "musa",
+        "vendor": "mthreads",
+        "label": "MThreads S5000",
+        "visibility": "MUSA_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_MUSA_ALLOC_CONF"
+      },
+      "model": "S5000",
+      "backend_aliases": [
+        "musa",
+        "s5000",
+        "native_mthreads",
+        "mthreads_native",
+        "mthreads_flagos",
+        "flagos_mthreads"
+      ]
+    },
+    "ascend910c": {
+      "hardware": {
+        "device": "npu",
+        "vendor": "ascend",
+        "label": "Ascend 910C",
+        "visibility": "ASCEND_RT_VISIBLE_DEVICES",
+        "allocator": "PYTORCH_NPU_ALLOC_CONF"
+      },
+      "model": "910C",
+      "backend_aliases": [
+        "npu",
+        "native_npu",
+        "ascend_native",
+        "flagos_ascend",
+        "flagos"
+      ]
+    }
+  },
+  "operators_policy": "configs/operators/policies/standard.json"
+}

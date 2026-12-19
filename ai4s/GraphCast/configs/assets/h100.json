@@ -1,0 +1,66 @@
+{
+  "training/loss/metrics/segment_00000001.start.json": {
+    "size": 7123,
+    "sha256": "3456ebe9fb1b7a1e8840121254f34b756724eddd0eccd402fb4b835065155264"
+  },
+  "training/loss/metrics/segment_00000001.jsonl": {
+    "size": 260775,
+    "sha256": "673cfbd46c56461aae8a5a00774948b8bd57a2f7684596d71dd2f5e939d573f6"
+  },
+  "training/performance/rebuilt-v2/metrics/segment_00000001.jsonl": {
+    "size": 260775,
+    "sha256": "673cfbd46c56461aae8a5a00774948b8bd57a2f7684596d71dd2f5e939d573f6"
+  },
+  "training/performance/rebuilt-v2/metrics/segment_00000001.start.json": {
+    "size": 7123,
+    "sha256": "3456ebe9fb1b7a1e8840121254f34b756724eddd0eccd402fb4b835065155264"
+  },
+  "training/performance/rebuilt-v2/summary.json": {
+    "size": 339239,
+    "sha256": "425c95a0f24b3a1d46c6421bce20be87a2a232ed49e2b12a380618a55cbfd767"
+  },
+  "training/performance/rebuilt-repeat/metrics/segment_00000001.jsonl": {
+    "size": 260843,
+    "sha256": "324df691b9153bdfb6566683ecdd05e615c25a65d8fe414f6b1a9e701667aac6"
+  },
+  "training/performance/rebuilt-repeat/metrics/segment_00000001.start.json": {
+    "size": 7123,
+    "sha256": "3456ebe9fb1b7a1e8840121254f34b756724eddd0eccd402fb4b835065155264"
+  },
+  "training/performance/rebuilt-repeat/summary.json": {
+    "size": 339304,
+    "sha256": "4ef8f78736e88f5bc6c62a77966a1692192c32cc1163d5bf1ee6aabe4ddad755"
+  },
+  "inference/h100-reference.json": {
+    "size": 4098,
+    "sha256": "784fd063a5c5de94e8621ca757667b4b610dfad1dc432d43de8b5895d1ec0138"
+  },
+  "inference/accuracy/summary.json": {
+    "size": 260317,
+    "sha256": "bb36e9fa108dce2eee83e54346d1642758ee6fe6acdef29d064454b716d6adfd"
+  },
+  "inference/r1/report.json": {
+    "size": 5513,
+    "sha256": "8098111cda98aae926452e81fd110cb6be8b63921da28548af0a2f67de6eea1e"
+  },
+  "inference/r2/report.json": {
+    "size": 5511,
+    "sha256": "8d3768b466ef3ba609f4ec46fe46bf978a6466a16444a312c7308c47ab6907df"
+  },
+  "inference/r3/report.json": {
+    "size": 5513,
+    "sha256": "37e687776f39841eeae13e63e7ce9d68f56fc1ef581ad3fdebfba2aec5b818cd"
+  },
+  "inference/r1/prediction.nc": {
+    "size": 344726266,
+    "sha256": "8bb77906d2e654efa04f3ddecb519e3d9a4fa4467b8f8ba0cda24e2f4df0e9f7"
+  },
+  "inference/r2/prediction.nc": {
+    "size": 344726266,
+    "sha256": "51347d887478afe460950832555b1b6b6054d97597e8e6d03da824ca9d34e42c"
+  },
+  "inference/r3/prediction.nc": {
+    "size": 344726266,
+    "sha256": "bf61bda2b7ccfac3666e307827ca92003f19d3f02778040228d686110169f50b"
+  }
+}

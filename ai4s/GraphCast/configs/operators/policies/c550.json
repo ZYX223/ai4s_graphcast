@@ -1,0 +1,95 @@
+{
+  "training": {
+    "adapters": [
+      "clip",
+      "layernorm"
+    ],
+    "upstream_functions": {
+      "layer_norm_backward": {
+        "commit": "feb68270d7caf8c42254c7820ef5631c0325c0c1",
+        "file": "src/flag_gems/runtime/backend/_metax/ops/layernorm.py",
+        "sha256": "a3be451c5e61f84cfd199f56c4db8ce607643be788f28a90eb2c71714e29de1f",
+        "symbol": "layer_norm_backward",
+        "symbol_sha256": "ba5bce1addea004414838a9b332d569836b5d7a9530e1f2d7517b33621e9aaab"
+      }
+    },
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+      "arange": "src/flag_gems/runtime/backend/_metax/ops/arange.py",
+      "index": "src/flag_gems/runtime/backend/_metax/ops/index.py",
+      "index_select": "src/flag_gems/runtime/backend/_metax/ops/index_select.py",
+      "layer_norm_backward": "src/flag_gems/runtime/backend/_metax/ops/layernorm.py",
+      "mm": "src/flag_gems/runtime/backend/_metax/ops/mm.py",
+      "silu": "src/flag_gems/runtime/backend/_metax/ops/silu.py",
+      "logical_or": "src/flag_gems/runtime/backend/_metax/ops/logical_or.py",
+      "index_add_": "src/flag_gems/runtime/backend/_metax/ops/index_add.py"
+    },
+    "native_routes": [
+      {
+        "when": "FP32 split-K eligible, transposed contiguous A and contiguous B",
+        "shapes_mkn": [
+          "512x131072x512",
+          "512x131072x1536",
+          "512x327660x512",
+          "512x327660x1536"
+        ],
+        "targets": {
+          "mm": "aten.mm.out"
+        }
+      }
+    ],
+    "delegates": {
+      "index_add_": {
+        "index_add_": "src/flag_gems/ops/index_add.py",
+        "index_add": "src/flag_gems/ops/index_add.py"
+      },
+      "index_select": {
+        "_index_select_feature_rows": "src/flag_gems/ops/index_select.py"
+      }
+    },
+    "fusions": {
+      "cat_rne_pair": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "cat",
+        "file": "src/flag_gems/fused/cat_rne_pair.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      },
+      "silu_rne_pair": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "silu",
+        "file": "src/flag_gems/fused/silu_rne_pair.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      },
+      "backward_dy_reuse": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "callsite": "_rounded_dy",
+        "file": "ai4s/GraphCast/src/graphcast_compat/projection_rne.py",
+        "enable_env": "GRAPHCAST_RNE_PROJECTIONS"
+      }
+    },
+    "extra_groups": [
+      "index_bounds",
+      "neg",
+      "foreach_official"
+    ],
+    "scoped_operators": {
+      "clip": [
+        "foreach_norm"
+      ]
+    }
+  },
+  "inference": {
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_metax/ops/addmm.py",
+      "index": "src/flag_gems/runtime/backend/_metax/ops/index.py",
+      "index_add_": "src/flag_gems/runtime/backend/_metax/ops/index_add.py",
+      "silu": "src/flag_gems/runtime/backend/_metax/ops/silu.py"
+    },
+    "delegates": {
+      "index_add_": {
+        "index_add_": "src/flag_gems/ops/index_add.py",
+        "index_add": "src/flag_gems/ops/index_add.py"
+      }
+    }
+  }
+}

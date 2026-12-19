@@ -1,0 +1,120 @@
+{
+  "training": {
+    "device_name": "Ascend910_9382",
+    "scoped_operators": {
+      "copy": [
+        "copy_"
+      ]
+    },
+    "files": {
+      "_foreach_norm": "src/flag_gems/ops/_foreach_reduction.py",
+      "_foreach_sqrt": "src/flag_gems/ops/_foreach_unary.py",
+      "_index_put_impl_": "src/flag_gems/runtime/backend/_ascend/ops/index_put.py",
+      "add": "src/flag_gems/runtime/backend/_ascend/ops/add.py",
+      "addmm": "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+      "all": "src/flag_gems/runtime/backend/_ascend/ops/all.py",
+      "arange": "src/flag_gems/runtime/backend/_ascend/ops/arange.py",
+      "cat": "src/flag_gems/runtime/backend/_ascend/ops/cat.py",
+      "clone": "src/flag_gems/runtime/backend/_ascend/ops/clone.py",
+      "fill_scalar_": "src/flag_gems/runtime/backend/_ascend/ops/fill.py",
+      "fill_tensor_": "src/flag_gems/runtime/backend/_ascend/ops/fill.py",
+      "gather": "src/flag_gems/runtime/backend/_ascend/ops/gather.py",
+      "index": "src/flag_gems/runtime/backend/_ascend/ops/index.py",
+      "index_add": "src/flag_gems/runtime/backend/_ascend/ops/index_add.py",
+      "index_add_": "src/flag_gems/runtime/backend/_ascend/ops/index_add.py",
+      "index_select": "src/flag_gems/runtime/backend/_ascend/ops/index_select.py",
+      "mean": "src/flag_gems/runtime/backend/_ascend/ops/mean.py",
+      "mm": "src/flag_gems/runtime/backend/_ascend/ops/mm.py",
+      "mul": "src/flag_gems/runtime/backend/_ascend/ops/mul.py",
+      "native_layer_norm": "src/flag_gems/runtime/backend/_ascend/ops/layernorm.py",
+      "new_zeros": "src/flag_gems/runtime/backend/_ascend/ops/new_zeros.py",
+      "pow_scalar": "src/flag_gems/runtime/backend/_ascend/ops/pow.py",
+      "pow_tensor_scalar": "src/flag_gems/runtime/backend/_ascend/ops/pow.py",
+      "pow_tensor_tensor": "src/flag_gems/runtime/backend/_ascend/ops/pow.py",
+      "silu": "src/flag_gems/runtime/backend/_ascend/ops/silu.py",
+      "silu_backward": "src/flag_gems/runtime/backend/_ascend/ops/silu_backward.py",
+      "slice_backward": "src/flag_gems/runtime/backend/_ascend/ops/slice_backward.py",
+      "stack": "src/flag_gems/runtime/backend/_ascend/ops/stack.py",
+      "true_divide": "src/flag_gems/runtime/backend/_ascend/ops/true_divide.py",
+      "vector_norm": "src/flag_gems/runtime/backend/_ascend/ops/vector_norm.py",
+      "where_self": "src/flag_gems/runtime/backend/_ascend/ops/where.py",
+      "zeros": "src/flag_gems/runtime/backend/_ascend/ops/zeros.py",
+      "zeros_like": "src/flag_gems/runtime/backend/_ascend/ops/zeros_like.py"
+    },
+    "extra_groups": [
+      "zeros",
+      "neg"
+    ],
+    "legacy_list": "910c_v16_training.yaml",
+    "native_cases": [
+      "addmm:131072x1536x512",
+      "addmm:131072x512x512",
+      "addmm:327660x1536x512",
+      "mm:131072x512x1536",
+      "mm:327660x512x1536"
+    ],
+    "adapters": [
+      "copy",
+      "layernorm",
+      "clip",
+      "project",
+      "hybrid_mm"
+    ],
+    "fusions": {
+      "gather_add_add": {
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/training_model.py",
+        "callsite": "GoogleSmallGraphNet._edge_chunk",
+        "file": "src/flag_gems/fused/gather_gather_add.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_ascend/ops/gather_gather_add.py"
+      },
+      "index_add_grouped_": {
+        "adapter": "project",
+        "model_file": "ai4s/GraphCast/src/graphcast_compat/training_backend.py",
+        "callsite": "aggregate_edges",
+        "file": "src/flag_gems/runtime/backend/_ascend/ops/index_add.py"
+      }
+    },
+    "scopes": {
+      "clip": {
+        "aten._foreach_norm.Scalar": [
+          "_foreach_norm"
+        ]
+      }
+    }
+  },
+  "inference": {
+    "files": {
+      "add": "src/flag_gems/runtime/backend/_ascend/ops/add.py",
+      "addmm": "src/flag_gems/runtime/backend/_ascend/ops/addmm.py",
+      "cat": "src/flag_gems/runtime/backend/_ascend/ops/cat.py",
+      "index": "src/flag_gems/runtime/backend/_ascend/ops/index.py",
+      "index_add_": "src/flag_gems/runtime/backend/_ascend/ops/index_add.py",
+      "native_layer_norm": "src/flag_gems/runtime/backend/_ascend/ops/layernorm.py",
+      "all": "src/flag_gems/runtime/backend/_ascend/ops/all.py",
+      "mul": "src/flag_gems/runtime/backend/_ascend/ops/mul.py",
+      "silu": "src/flag_gems/runtime/backend/_ascend/ops/silu.py"
+    },
+    "rollout": {
+      "tf32_flag": "--feedback-mul-2d"
+    },
+    "delegates": {
+      "addmm": {
+        "addmm_grouped": "src/flag_gems/runtime/backend/_ascend/ops/addmm.py"
+      }
+    },
+    "fusions": {
+      "post_layer_norm_residual": {
+        "file": "src/flag_gems/fused/post_layer_norm_residual.py",
+        "rollout_default": true
+      },
+      "addmm_silu": {
+        "file": "src/flag_gems/fused/addmm_silu.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_ascend/ops/addmm_silu.py"
+      },
+      "add_add_silu": {
+        "file": "src/flag_gems/fused/add_add_silu.py",
+        "vendor_file": "src/flag_gems/runtime/backend/_ascend/ops/add_add_silu.py"
+      }
+    }
+  }
+}

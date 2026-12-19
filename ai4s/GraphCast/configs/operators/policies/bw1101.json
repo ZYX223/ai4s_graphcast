@@ -1,0 +1,93 @@
+{
+  "training": {
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_hygon/ops/addmm/addmm.py",
+      "div_mode": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "div_mode_": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "fill_scalar_": "src/flag_gems/runtime/backend/_hygon/ops/fill.py",
+      "fill_tensor_": "src/flag_gems/runtime/backend/_hygon/ops/fill.py",
+      "index_add": "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+      "index_add_": "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+      "mm": "src/flag_gems/runtime/backend/_hygon/ops/mm.py",
+      "mul": "src/flag_gems/runtime/backend/_hygon/ops/mul.py",
+      "pow_scalar": "src/flag_gems/runtime/backend/_hygon/ops/pow.py",
+      "pow_tensor_scalar": "src/flag_gems/runtime/backend/_hygon/ops/pow.py",
+      "pow_tensor_tensor": "src/flag_gems/runtime/backend/_hygon/ops/pow.py",
+      "remainder": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "silu": "src/flag_gems/runtime/backend/_hygon/ops/silu.py",
+      "silu_backward": "src/flag_gems/runtime/backend/_hygon/ops/silu.py",
+      "true_divide": "src/flag_gems/runtime/backend/_hygon/ops/div.py",
+      "true_divide_": "src/flag_gems/runtime/backend/_hygon/ops/div.py"
+    },
+    "extra_groups": [
+      "index_bounds",
+      "neg",
+      "foreach_official"
+    ],
+    "scoped_operators": {
+      "clip": [
+        "foreach_norm"
+      ]
+    },
+    "native_dw": {
+      "autograd_node": "AddmmBackward0",
+      "m": 512,
+      "n": 1536,
+      "k": [
+        327660,
+        131072
+      ]
+    },
+    "adapters": [
+      "feature_fusion",
+      "native_dw",
+      "layernorm",
+      "clip"
+    ],
+    "fusions": {
+      "cat_rne": {
+        "model_file": "ai4s/GraphCast/scripts/platforms/bw1101_rne.py",
+        "callsite": "CatRneMode.__torch_dispatch__",
+        "file": "src/flag_gems/runtime/backend/_hygon/ops/cat_rne.py"
+      },
+      "silu_rne": {
+        "model_file": "ai4s/GraphCast/scripts/platforms/bw1101_silu.py",
+        "callsite": "Paired.forward",
+        "file": "src/flag_gems/runtime/backend/_hygon/ops/silu_rne.py"
+      }
+    }
+  },
+  "inference": {
+    "files": {
+      "addmm": "src/flag_gems/runtime/backend/_hygon/ops/addmm/addmm.py",
+      "index_add_": "src/flag_gems/runtime/backend/_hygon/ops/index_add.py",
+      "silu": "src/flag_gems/runtime/backend/_hygon/ops/silu.py",
+      "mul": "src/flag_gems/runtime/backend/_hygon/ops/mul.py"
+    },
+    "fusions": {
+      "post_layer_norm_residual": {
+        "file": "src/flag_gems/fused/post_layer_norm_residual.py",
+        "rollout_default": true
+      },
+      "addmm_silu": {
+        "file": "src/flag_gems/runtime/backend/_hygon/ops/addmm_silu.py"
+      },
+      "add_add_silu": {
+        "file": "src/flag_gems/fused/add_add_silu.py"
+      },
+      "gather_gather_add_silu": {
+        "file": "src/flag_gems/runtime/backend/_hygon/ops/gather_gather_add_silu.py"
+      }
+    },
+    "rollout": {
+      "tf32_environment": {
+        "HIPBLASLT_ALLOW_TF32": "1"
+      },
+      "tf32_overrides": {
+        "grid2mesh_edge_chunk_size": 524288,
+        "mesh2grid_edge_chunk_size": 524288,
+        "index_add_execution": "prevalidated-static"
+      }
+    }
+  }
+}
