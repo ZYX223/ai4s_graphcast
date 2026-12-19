@@ -1,16 +1,13 @@
-# GraphCast core dependencies (platform-agnostic)
-# torch / torch_npu / torch_musa are installed per-platform from vendor images
-# Canonical training also uses Torch distributed/checkpoint/profiler from that
-# existing vendor Torch build. No additional mandatory profiling dependency:
-# ijson is optional; the source trace reader has a standard-library fallback.
-numpy>=1.24,<3
-pandas>=1.5,<4
-scipy>=1.10,<2
-typing_extensions>=4.5
-xarray>=2023.1
-PyYAML>=6.0
-trimesh>=4.0
-rtree>=1.4
-netCDF4>=1.6
-h5py>=3.0
-cftime>=1.6
+# Standalone model dependencies, pinned to the BW1101 Python 3.10 package set.
+# Vendor images already include their own pins. See docs/environments.md.
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.15.3
+typing_extensions==4.15.0
+xarray==2025.1.2
+PyYAML==6.0.1
+trimesh==4.12.2
+rtree==1.4.1
+netCDF4==1.7.4
+h5py==3.14.0
+cftime==1.6.5

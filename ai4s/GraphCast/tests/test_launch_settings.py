@@ -120,6 +120,15 @@ def test_example_machine_plans(tmp_path, model):
     }
     assert train_env["tested_image_id"] == infer_env["tested_image_id"]
     assert train_env["tested_image_id"].startswith("sha256:")
+    pins = dict(
+        line.split("==")
+        for line in (ROOT / "requirements.txt").read_text().splitlines()
+        if line and not line.startswith("#")
+    )
+    assert train_env["packages"] == infer_env["packages"]
+    assert pins.keys() <= train_env["packages"].keys()
+    if model == "bw1101":
+        assert pins.items() <= train_env["packages"].items()
     for plan in (train, infer):
         assert plan["environment"]["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"] == str(tmp_path / "shared-ops")
         env = plan["reference_environment"]

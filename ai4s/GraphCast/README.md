@@ -35,7 +35,7 @@ bash scripts/train.sh --settings machine.json
 bash scripts/infer.sh --settings machine.json
 ```
 
-正式验收需要[一次训练、三轮推理和独立覆盖率采集](docs/reproduction.md#3-生成正式结果)。[validate.py](tools/validate.py) 核对相对 H100 的 MFU、精度和算子覆盖率。
+五个国产平台的正式验收需要[一次训练、三轮推理和独立覆盖率采集](docs/reproduction.md#3-生成正式结果)。[validate.py](tools/validate.py) 核对相对 H100 的 MFU、精度和算子覆盖率。H100 仅运行 Native 基准，使用随包参考结果时无需重跑。
 
 [训练短测与断点恢复](scripts/training/README.md) · [六平台实测记录](docs/results.md) · [源码说明](docs/training-source-provenance.md) · [Apache-2.0](../../LICENSE)
 

@@ -1,6 +1,6 @@
 # GraphCast 数据准备与验收
 
-先在宿主机[选择并核对镜像](environments.md#选择镜像)。模型仓库在镜像外，示例在可写的 `ai4s/GraphCast` 目录执行，输出写入 `runs/` 和 `reports/`。已有计时和覆盖率记录时，可直接[复核三项指标](#4-复核三项指标)。
+五个国产平台先在宿主机[选择并核对镜像](environments.md#选择镜像)。H100 使用 [Native 环境](environments.md#平台软件版本)。模型仓库在镜像外，示例在可写的 `ai4s/GraphCast` 目录执行，输出写入 `runs/` 和 `reports/`。已有计时和覆盖率记录时，可直接[复核三项指标](#4-复核三项指标)。
 
 ## 1. 按清单准备文件
 
@@ -65,7 +65,9 @@ python3 tools/validate.py env --settings machine.json --task infer
 
 ## 3. 生成正式结果
 
-计时与采集分开运行。S5000 仅在下面两条 `--mode coverage` 命令前加 `LD_PRELOAD=/mupti/libmupti.so.1.0`，使用镜像内置的 MUPTI。计时进程不加载它。
+### 计时（六个平台）
+
+以下命令在 `machine.json` 选定的平台上运行一次 38 步训练和三轮 40 步推理。使用随包 H100 参考结果时，只在待验收的国产平台上运行。若在 H100 上运行训练，先按[环境说明](environments.md#平台软件版本)编译训练扩展。
 
 ```bash
 set -e
@@ -73,6 +75,15 @@ bash scripts/train.sh --settings machine.json --output-dir runs/train
 for i in 1 2 3; do
   bash scripts/infer.sh --settings machine.json --output-dir "runs/infer/r$i"
 done
+```
+
+**H100 Native 到此结束。** H100 无需采集 FlagGems 覆盖率或执行第 4 节的候选验收。重建 H100 推理参考时另按[校准流程](../tools/inference_reference/README.md)生成基准。
+
+### 独立覆盖率采集（五个国产平台）
+
+S5000 仅在下面两条命令前加 `LD_PRELOAD=/mupti/libmupti.so.1.0`。910C 的训练采集会将 Native 对照的外层重算输入暂存到 CPU，降低长预报窗口的显存占用。FlagGems 采集和正式计时均不启用此设置。
+
+```bash
 bash scripts/train.sh --settings machine.json --mode coverage --output-dir runs/train-coverage
 bash scripts/infer.sh --settings machine.json --mode coverage --output-dir runs/infer-coverage
 ```
@@ -80,6 +91,8 @@ bash scripts/infer.sh --settings machine.json --mode coverage --output-dir runs/
 覆盖采集默认在相邻目录查找匹配的 Native 轨迹，未命中时重新采集。用 `--fresh-native` 强制重采，或用 `--reuse-native DIR` 指定已有采集目录。复用后保留原目录。
 
 ## 4. 复核三项指标
+
+仅适用于 C550、BW1101、810E、S5000 和 910C。两条命令均以 `/reference/h100` 中的冻结结果为基准。
 
 ```bash
 python3 tools/validate.py train --run runs/train --reference /reference/h100 \

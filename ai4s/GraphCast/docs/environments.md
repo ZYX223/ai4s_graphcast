@@ -41,6 +41,22 @@ jq '{image, tested_image_id, mounts}' <<<"$ref"
 
 在平台任务中选择核对过的镜像并分配设备。启动器只展示[部署配置](../configs/platforms.json)，不创建容器。`mounts` 只列额外的宿主运行库和驱动文件。保留镜像自带的 `PYTHONPATH`，无需另装或挂载 Python 包。模型、算子、数据和输出目录见[复现指南](reproduction.md)。
 
+## Python 依赖
+
+**使用预置镜像时跳过安装。** 仅在独立环境做 CPU 工具检查时，可用 `python -m pip install -r requirements.txt`。这份[通用依赖](../requirements.txt)采用 BW1101 的 Python 3.10 环境中实测的 11 个包版本，PyTorch 单独安装。
+
+重建国产平台环境时，先在宿主机从[平台清单](../configs/platforms.json)导出该型号训推共用的固定版本。以 C550 为例。
+
+```bash
+set -eo pipefail
+platform=c550
+mkdir -p runs
+bash scripts/train.sh --platform "$platform" --dry-run |
+  jq -er '.reference_environment.packages | to_entries[] | "\(.key)==\(.value)"' > "runs/requirements-$platform.txt"
+```
+
+将生成的文件复制到目标构建环境，执行 `python -m pip install -r requirements-c550.txt`。其他型号替换 `platform` 和文件名。保留厂商镜像的 PyTorch、设备插件和编译器。安装后按[复现指南](reproduction.md#2-核对运行环境)分别检查训推环境。
+
 ## 平台软件版本
 
 | 平台 | 架构 | Python | 运行库 | PyTorch 发行包 | Triton 模块 | FlagTree 发行包 |
