@@ -5,7 +5,7 @@
 ## 八步短测
 
 ```bash
-./quickstart train --settings machine.json --mode short8 --output-dir runs/short8 --dry-run
+bash scripts/train.sh --settings machine.json --mode short8 --output-dir runs/short8 --dry-run
 ```
 
 六个平台都支持 R1 × 3、R6 × 3、R12 × 2。R 表示单次训练更新的预报长度。第 1、4 步预热，另外 6 步用于估算。短测不保存检查点，预测 MFU 不能作为连续 38 步的实测值。
@@ -13,7 +13,7 @@
 ## 断点恢复
 
 ```bash
-./quickstart train --settings machine.json --resume-checkpoint runs/train/checkpoints/step_00000036.pt \
+bash scripts/train.sh --settings machine.json --resume-checkpoint runs/train/checkpoints/step_00000036.pt \
   --output-dir runs/resume --dry-run
 ```
 
@@ -22,7 +22,7 @@
 ## 覆盖率试采
 
 ```bash
-./quickstart train --settings machine.json --mode coverage --coverage-pilot \
+bash scripts/train.sh --settings machine.json --mode coverage --coverage-pilot \
   --output-dir runs/pilot --dry-run
 ```
 

@@ -43,8 +43,8 @@ python tools/validate.py inputs --data /data --reference /reference/h100
 ```bash
 python tools/validate.py env --settings machine.json --task train --dry-run
 python tools/validate.py env --settings machine.json --task infer --dry-run
-./quickstart train --settings machine.json --output-dir runs/train --dry-run
-./quickstart infer --settings machine.json --output-dir runs/infer/r1 --dry-run
+bash scripts/train.sh --settings machine.json --output-dir runs/train --dry-run
+bash scripts/infer.sh --settings machine.json --output-dir runs/infer/r1 --dry-run
 ```
 
 `env` 复用启动器的配方和源码检查。实际检查会导入运行库，区分安装包版本与模块版本，并核对 FlagGems 导入路径。H100 未登记厂商包版本，只报告 PyTorch 导入信息。镜像标识、驱动和设备分配仍需在作业平台核对。预览的 `pending` 表示尚未验证源码。
@@ -55,12 +55,12 @@ python tools/validate.py env --settings machine.json --task infer --dry-run
 
 ```bash
 set -e
-./quickstart train --settings machine.json --output-dir runs/train
+bash scripts/train.sh --settings machine.json --output-dir runs/train
 for i in 1 2 3; do
-  ./quickstart infer --settings machine.json --output-dir "runs/infer/r$i"
+  bash scripts/infer.sh --settings machine.json --output-dir "runs/infer/r$i"
 done
-./quickstart train --settings machine.json --mode coverage --output-dir runs/train-coverage
-./quickstart infer --settings machine.json --mode coverage --output-dir runs/infer-coverage
+bash scripts/train.sh --settings machine.json --mode coverage --output-dir runs/train-coverage
+bash scripts/infer.sh --settings machine.json --mode coverage --output-dir runs/infer-coverage
 ```
 
 覆盖采集默认在相邻目录查找匹配的 Native 轨迹，未命中时重新采集。用 `--fresh-native` 强制重采，或用 `--reuse-native DIR` 指定已有采集目录。复用后保留原目录。短测和恢复见[训练说明](../scripts/training/README.md)。只有更新 H100 推理基准时才需要[双参考校准](../tools/inference_reference/README.md)。

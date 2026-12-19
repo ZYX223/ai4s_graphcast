@@ -24,8 +24,8 @@ bash scripts/prepare.sh infer --settings machine.json
 [公共策略](policies/standard.json) 定义算子分组、文件映射和融合入口。各型号的策略同时包含训练及推理差异。模型决定何时调用和哪些输入走原生路径，FlagGems 提供计算内核。预览的注册清单只用于检查配置，实际命中由设备轨迹判定。
 
 ```bash
-./quickstart train --settings machine.json --dry-run | jq '.platform_selection.operators'
-./quickstart infer --settings machine.json --dry-run | jq '.platform_selection.operators.fusions'
+bash scripts/train.sh --settings machine.json --dry-run | jq '.platform_selection.operators'
+bash scripts/infer.sh --settings machine.json --dry-run | jq '.platform_selection.operators.fusions'
 ```
 
 | 策略 | 训练 | 推理 |

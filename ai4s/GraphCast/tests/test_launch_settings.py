@@ -89,6 +89,54 @@ def test_shared_machine_settings(tmp_path, platform, vendor, mask):
         )
 
 
+@pytest.mark.parametrize("model", ["h100", "c550", "bw1101", "810e", "s5000", "910c"])
+def test_example_machine_plans(tmp_path, model):
+    settings = json.loads((ROOT / "configs/machine.example.json").read_text())
+    settings.update(platform=model, flaggems_source_root="shared-ops")
+    (tmp_path / "machine.json").write_text(json.dumps(settings))
+    (tmp_path / "rollout.json").write_bytes(CASE.read_bytes())
+    args = ["--settings", "machine.json", "--output-dir"]
+    train = preview(tmp_path, "train", *args, "runs/train")
+    infer = preview(tmp_path, "infer", *args, "runs/infer")
+    assert infer["mode"] == "rollout"
+    command = infer["launch_command"]
+    assert command[command.index("--steps") + 1] == "40"
+    assert (
+        train["requested_backend"]
+        == infer["requested_backend"]
+        == ("native" if model == "h100" else "flaggems")
+    )
+    if model == "h100":
+        assert "reference_environment" not in train and "reference_environment" not in infer
+        return
+    train_env, infer_env = train["reference_environment"], infer["reference_environment"]
+    for key in ("image", "tested_image_id", "python", "pythonpath"):
+        assert train_env[key] == infer_env[key]
+    assert train_env["image_source"] == ("offline" if model == "910c" else "registry")
+    assert ("@sha256:" in train_env["image"]) == (model != "910c")
+    for plan in (train, infer):
+        assert plan["environment"]["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"] == str(tmp_path / "shared-ops")
+        env = plan["reference_environment"]
+        assert env["mounts"] and env["pythonpath"] and env["packages"]["numpy"]
+        assert env["versions"]["torch"] and env["versions"]["triton"]
+    if model == "910c":
+        assert train_env["env"]["TORCH_DEVICE_BACKEND_AUTOLOAD"] == "0"
+        assert infer_env["env"]["TORCH_DEVICE_BACKEND_AUTOLOAD"] == "1"
+    else:
+        assert train_env == infer_env
+
+
+def test_relative_settings_and_overrides(tmp_path):
+    name = "machine settings.json"
+    (tmp_path / name).write_text(json.dumps({"platform": "c550"}))
+    train = preview(
+        tmp_path, "train", "--settings", name, "--mode", "short8", "--recipe", "c550-c03e"
+    )
+    infer = preview(tmp_path, "infer", "--settings", name, "--backend", "native", "--case", CASE)
+    assert train["mode"] == "short8" and train["training_profile"]["name"] == "c550-c03e"
+    assert infer["requested_backend"] == "native"
+
+
 def test_machine_field_names_preserve_train_and_infer_commands(tmp_path):
     case = tmp_path / "weather.json"
     case.write_text(
@@ -222,6 +270,9 @@ def test_inference_rollout_case_and_worker(tmp_path):
 
 
 def test_invalid_inputs_fail_before_worker(tmp_path):
+    for task in ("train", "infer"):
+        error = call(tmp_path, task, "--platform", "unknown-model", "--dry-run")
+        assert error.returncode != 0 and "unknown-model" in error.stderr
     machine = tmp_path / "machine.json"
     machine.write_text('{"platform":"metax","platfrom":"hygon"}')
     assert (

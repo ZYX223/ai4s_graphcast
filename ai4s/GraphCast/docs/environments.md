@@ -10,9 +10,9 @@
 set -o pipefail
 platform=c550
 case_file=configs/workloads/inference/retest-case.example.json
-./quickstart train --platform "$platform" --dry-run | jq -e '.reference_environment' > train-env.json
-./quickstart infer --platform "$platform" --case "$case_file" --dry-run | jq -e '.reference_environment' > infer-env.json
-./quickstart infer --platform "$platform" --case "$case_file" --mode coverage --dry-run | jq -e '.reference_environment' > infer-coverage-env.json
+bash scripts/train.sh --platform "$platform" --dry-run | jq -e '.reference_environment' > train-env.json
+bash scripts/infer.sh --platform "$platform" --case "$case_file" --dry-run | jq -e '.reference_environment' > infer-env.json
+bash scripts/infer.sh --platform "$platform" --case "$case_file" --mode coverage --dry-run | jq -e '.reference_environment' > infer-coverage-env.json
 jq '{image, runtime, versions, mounts, pythonpath, env}' train-env.json infer-env.json
 ```
 
@@ -117,8 +117,8 @@ source_mounts=(--mount "type=bind,src=$PWD,dst=/model,readonly"
 **容器内核对**　在 `/model` 下执行。下面的例子假设配置文件只读挂在 `/config`。若预览返回 `pending`，先核对挂载。验收时应看到两侧均为 `verified`，且路径、提交和包摘要一致。
 
 ```bash
-./quickstart train --settings /config/machine.json --dry-run > /out/train-plan.json
-./quickstart infer --settings /config/machine.json --dry-run > /out/infer-plan.json
+bash scripts/train.sh --settings /config/machine.json --dry-run > /out/train-plan.json
+bash scripts/infer.sh --settings /config/machine.json --dry-run > /out/infer-plan.json
 jq -es 'length == 2 and all(.[]; .operator_release.source_verification == "verified") and
   ([.[].operator_release | [.source_root, .public_sources.commit, .public_sources.package_sha256]] | unique | length == 1)' /out/train-plan.json /out/infer-plan.json
 ```

@@ -12,11 +12,11 @@
 
 ## 不用设备先看启动计划
 
-从 `ai4s/GraphCast` 运行。`--dry-run` 打印 JSON，不加载权重或启动计算。实际运行前按复现指南准备数据和运行环境。
+在 Python 3.10 或更新版本的环境中，从 `ai4s/GraphCast` 运行。`--dry-run` 打印 JSON，不加载权重或启动计算。实际运行前按复现指南准备数据和运行环境。
 
 ```bash
-./quickstart train --platform c550 --dry-run
-./quickstart infer --platform c550 --case configs/workloads/inference/retest-case.example.json --dry-run
+bash scripts/train.sh --platform c550 --dry-run
+bash scripts/infer.sh --platform c550 --case configs/workloads/inference/retest-case.example.json --dry-run
 ```
 
 `--platform` 选择型号和配方，设备类型自动推导。验收每次使用一张卡或一个 910C 单芯。
@@ -37,8 +37,8 @@
 按照[复现指南](docs/reproduction.md)填写一次 `machine.json`，训练和推理都可以省略平台与卡号。默认训练运行 38 步，单次推理运行 40 步。
 
 ```bash
-./quickstart train --settings machine.json
-./quickstart infer --settings machine.json
+bash scripts/train.sh --settings machine.json
+bash scripts/infer.sh --settings machine.json
 ```
 
 正式验收使用独立输出目录，推理起三个进程依次运行。覆盖率另行采集。
@@ -50,12 +50,12 @@ for i in 1 2 3; do
 done
 ```
 
-[quickstart](quickstart) 直接转发到 [train.sh](scripts/train.sh) 或 [infer.sh](scripts/infer.sh)。训练引擎在 [scripts/training](scripts/training/)，推理入口在 [scripts/inference](scripts/inference/)，模型和数据处理在 [src/graphcast_compat](src/graphcast_compat/)，平台适配在 [scripts/platforms](scripts/platforms/)。用 [tools/validate.py](tools/validate.py) 离线核对 MFU、精度和算子覆盖率。
+[train.sh](scripts/train.sh) 调用[训练引擎](scripts/training/)，[infer.sh](scripts/infer.sh) 调用[推理执行器](scripts/inference/)。模型和数据处理在 [src/graphcast_compat](src/graphcast_compat/)，平台适配在 [scripts/platforms](scripts/platforms/)。用 [tools/validate.py](tools/validate.py) 离线核对 MFU、精度和算子覆盖率。
 
 ## 本地检查
 
 使用 Python 3.10 或更新版本和 pytest。以下检查无需加速卡，覆盖六个平台的启动参数、算子来源和验收逻辑。
 
 ```bash
-python -m pytest -q tests/test_launch_matrix.py tests/test_quickstart.py tests/test_validate.py
+python -m pytest -q tests/test_launch_matrix.py tests/test_launch_settings.py tests/test_validate.py
 ```
