@@ -380,7 +380,10 @@ def plan_training(args):
     if mode == "coverage":
         # Start the original engine without the platform adapter wrapper.
         contract["native_control"] = native_control(
-            command, env, Path(args.output_dir).resolve() / "native-control"
+            command,
+            env,
+            Path(args.output_dir).resolve() / "native-control",
+            model=args.hardware_model,
         )
     contract.update(
         mode=mode,

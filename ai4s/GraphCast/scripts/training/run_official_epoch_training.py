@@ -258,6 +258,7 @@ class EpochAutoregressiveModule(torch.nn.Module):
         checkpoint_single_step: bool,
         retain_last: bool = False,
         checkpoint_implementation: str = "non_reentrant",
+        save_rollout_inputs_on_cpu: bool = False,
         loss_grid_chunk_size: int = 0,
         resident_training_inputs: bool = False,
     ):
@@ -267,6 +268,7 @@ class EpochAutoregressiveModule(torch.nn.Module):
         self.checkpoint_single_step = checkpoint_single_step
         self.retain_last = retain_last
         self.checkpoint_implementation = checkpoint_implementation
+        self.save_rollout_inputs_on_cpu = save_rollout_inputs_on_cpu
         self.loss_grid_chunk_size = loss_grid_chunk_size
         self.resident_training_inputs = resident_training_inputs
 
@@ -298,6 +300,7 @@ class EpochAutoregressiveModule(torch.nn.Module):
             checkpoint_segments=active_checkpoint_segments,
             retain_last=self.retain_last,
             checkpoint_implementation=self.checkpoint_implementation,
+            save_rollout_inputs_on_cpu=self.save_rollout_inputs_on_cpu,
             loss_grid_chunk_size=self.loss_grid_chunk_size,
             collect_variable_diagnostics=collect_variable_diagnostics,
         )

@@ -541,6 +541,7 @@ def initialize_model_and_optimizer(runner: Any, args: Any, state: Any) -> None:
         retain_last=bool(args.training_variant),
         checkpoint_single_step=(args.single_step_rollout_checkpoint == "enabled"),
         checkpoint_implementation=(args.rollout_checkpoint_implementation),
+        save_rollout_inputs_on_cpu=args.save_rollout_inputs_on_cpu,
         loss_grid_chunk_size=args.loss_grid_chunk_size,
         resident_training_inputs=args.resident_training_inputs == "enabled",
     )

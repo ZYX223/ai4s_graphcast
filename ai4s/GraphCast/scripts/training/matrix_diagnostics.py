@@ -203,7 +203,7 @@ def configure_sampling(args, values, *, intercept_engine=False):
     return sampling
 
 
-def native_control(argv, env, output):
+def native_control(argv, env, output, *, model):
     """Use a separate, adapter-free worker for the coverage denominator."""
     for flag, path in (
         ("--run-dir", output / "run"),
@@ -226,6 +226,9 @@ def native_control(argv, env, output):
     )
     if env["GRAPHCAST_ACCELERATOR_TYPE"] == "musa":
         native.update(S5000_MATRIX90="0", S5000_STATIC_INDICES="0", S5000_HYBRID_NATIVE_MATRIX="0")
+    if model == "910C":
+        # Keeping the outer replay inputs on device exhausted Native memory at R9.
+        argv.append("--save-rollout-inputs-on-cpu")
     return {"launch_command": argv, "environment": native}
 
 

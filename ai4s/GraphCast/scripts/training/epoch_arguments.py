@@ -400,6 +400,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--deterministic", action="store_true")
     parser.add_argument("--formal", action="store_true")
     parser.add_argument("--diagnostic-mode", choices=("short8", "coverage"), help=argparse.SUPPRESS)
+    parser.add_argument("--save-rollout-inputs-on-cpu", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--profile-hotspots", action="store_true")
     parser.add_argument("--profile-wait", type=int, default=1)
     parser.add_argument("--profile-warmup", type=int, default=1)

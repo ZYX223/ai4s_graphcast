@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from functools import partial
 from typing import Any
@@ -406,6 +407,7 @@ def autoregressive_loss(
     *,
     checkpoint_segments: int = 0,
     checkpoint_implementation: str = "non_reentrant",
+    save_rollout_inputs_on_cpu: bool = False,
     retain_last: bool = False,
     loss_grid_chunk_size: int = 0,
     collect_variable_diagnostics: bool = True,
@@ -508,9 +510,12 @@ def autoregressive_loss(
             )
 
         if checkpoint_segments and not (retain_last and stop == rollout_steps):
-            current_input, segment_losses, segment_variable_losses = activation_checkpoint(
-                run_segment, current_input
-            )
+            with (
+                torch.autograd.graph.save_on_cpu() if save_rollout_inputs_on_cpu else nullcontext()
+            ):
+                current_input, segment_losses, segment_variable_losses = activation_checkpoint(
+                    run_segment, current_input
+                )
         else:
             current_input, segment_losses, segment_variable_losses = run_segment(current_input)
         all_lead_losses.append(segment_losses)

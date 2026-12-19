@@ -170,6 +170,7 @@ def test_coverage_uses_matching_engine_and_isolated_native_control(model, tmp_pa
     ]:
         parsed = epoch_arguments.parse_args(argv)
         assert parsed.diagnostic_mode == "coverage" and parsed.profile_hotspots
+        assert parsed.save_rollout_inputs_on_cpu == (model == "910C" and not fused)
         assert parsed.stop_after_global_step == 13 and parsed.profile_active == 12
         config = training_support.profile_config(parsed, run_dir=Path(parsed.run_dir), rank=0)
         assert not config.with_flops and not config.record_shapes

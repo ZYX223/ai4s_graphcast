@@ -135,6 +135,7 @@ def test_train(model, recipe, mode, revision, adapters, digest):
     assert (plan["mp"], plan["dp"], plan["global_batch_size"]) == (1, 1, 2)
     assert plan["requested_precision"] == "tf32_hf32"
     argv = plan["engine_argv"]
+    assert "--save-rollout-inputs-on-cpu" not in argv
     assert float(argv[argv.index("--peak-tflops-per-device") + 1]) == (
         495 if model == "H100" else MODELS[model][0]
     )
@@ -172,6 +173,8 @@ def test_train(model, recipe, mode, revision, adapters, digest):
         command = control["launch_command"]
         engine = str(ROOT / "scripts/training/run_official_epoch_training.py")
         expected = argv.copy()
+        if model == "910C":
+            expected.append("--save-rollout-inputs-on-cpu")
         for flag in ("--run-dir", "--save-checkpoint"):
             index = expected.index(flag) + 1
             assert "native-control" in Path(command[command.index(flag) + 1]).parts

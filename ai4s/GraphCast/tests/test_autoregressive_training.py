@@ -4,6 +4,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -355,8 +356,9 @@ def test_preparation_uses_requested_levels_and_sample_weights():
     assert prepared.channel_weights.tolist() == pytest.approx([2 / 3, 4 / 3])
 
 
-@pytest.mark.parametrize("steps", [1, 2, 6, 12])
-def test_retained_last_lead_preserves_gradients_and_skips_one_replay(steps):
+@pytest.mark.parametrize("steps", [1, 2, 6, 9, 12])
+@pytest.mark.parametrize("save_on_cpu", [False, True])
+def test_retained_last_lead_preserves_gradients_and_skips_one_replay(steps, save_on_cpu):
     batch = replace(
         _scalar_batch(),
         forcing_features=torch.empty(steps, 1, 1, 0),
@@ -370,13 +372,17 @@ def test_retained_last_lead_preserves_gradients_and_skips_one_replay(steps):
             return super().forward(features)
 
     model = RecordingModel(0.5)
-    result = training.autoregressive_loss(
-        model,
-        batch,
-        retain_last=True,
-        checkpoint_segments=12 if steps > 1 else 0,
-        checkpoint_implementation="reentrant",
-    )
+    graph = torch.autograd.graph
+    with patch.object(graph, "save_on_cpu", wraps=graph.save_on_cpu) as save:
+        result = training.autoregressive_loss(
+            model,
+            batch,
+            retain_last=True,
+            checkpoint_segments=12 if steps > 1 else 0,
+            checkpoint_implementation="reentrant",
+            save_rollout_inputs_on_cpu=save_on_cpu,
+        )
+    assert save.call_count == (steps - 1 if save_on_cpu else 0)
     result.loss.backward()
     assert calls == [(True, False)] * (steps - 1) + [(steps > 1, True)] * steps
     baseline = ScalarResidualModel(0.5)
