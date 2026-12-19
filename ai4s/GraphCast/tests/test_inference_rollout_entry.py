@@ -83,7 +83,7 @@ def test_public_rollout(tmp_path, model, worker, backend):
             "torch": "2.10.0+metax3.8.1.0",
             "triton": "3.6.0+metax3.8.1.0",
         }
-        assert reference["mounts"] == {"dependencies": "/inputs"}
+        assert reference["mounts"] == {}
         assert "environment_image" not in reference and "env" not in reference
     elif worker == "h100":
         assert "reference_environment" not in plan
@@ -322,8 +322,7 @@ def test_retest_plans_pair_inputs_and_pass_peak(tmp_path, model, peak):
             "FLAGTREE_BACKEND": "mthreads",
             "LD_PRELOAD": "/mupti/libmupti.so.1.0",
         }
-        assert capture["mounts"] == {"dependencies": "/deps", "mupti": "/mupti"}
-        assert "mupti" not in timed["reference_environment"]["mounts"]
+        assert capture["mounts"] == timed["reference_environment"]["mounts"] == {}
         assert "LD_PRELOAD" not in timed["reference_environment"]["env"]
     else:
         assert native.get("reference_environment") == timed.get("reference_environment")

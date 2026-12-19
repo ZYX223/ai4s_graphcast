@@ -1,6 +1,6 @@
 # GraphCast 数据准备与验收
 
-在 `ai4s/GraphCast` 目录执行。示例使用 Bash、`jq` 和[平台对应的 Python 环境](environments.md)。已有计时和覆盖率记录时，可直接[复核三项指标](#4-复核三项指标)。
+先在宿主机[选择并核对镜像](environments.md#选择镜像)。模型仓库在镜像外，示例在可写的 `ai4s/GraphCast` 目录执行，输出写入 `runs/` 和 `reports/`。已有计时和覆盖率记录时，可直接[复核三项指标](#4-复核三项指标)。
 
 ## 1. 按清单准备文件
 
@@ -25,33 +25,46 @@ jq -r 'keys[]' configs/assets/inputs.json | rsync -aL --files-from=- "$GRAPHCAST
 jq -r 'keys[]' configs/assets/h100.json | rsync -aL --files-from=- "$GRAPHCAST_H100_SOURCE/" "$dest/h100/"
 ```
 
-若使用本地副本，将 `$dest/data` 和 `$dest/h100` 按表中路径挂载。在任务环境中复制两份配置。
+若使用本地副本，将 `$dest/data` 和 `$dest/h100` 按表中路径挂载。在模型目录复制两份配置。
 
 ```bash
 cp -n configs/machine.example.json machine.json
 cp -n configs/workloads/inference/retest-case.example.json rollout.json
 ```
 
-将 `machine.json` 的 `platform` 改为目标型号。若使用其他路径，同步修改这两份配置，再核对文件。
+将 `machine.json` 的 `platform` 改为目标型号。五个国产平台在宿主机执行以下命令，导出训练、推理共用的固定版 FlagGems。将 `$HOME/graphcast-ops` 只读挂载到容器内的 `/runtime/FlagGems`，保留 `machine.json` 的 `flaggems_source_root` 默认值。另见[离线导出](../configs/operators/README.md#获取与加载)。H100 使用 Native，跳过此步。
 
 ```bash
-python tools/validate.py inputs --settings machine.json --reference /reference/h100
+bash scripts/prepare.sh train --settings machine.json --flaggems-source-root "$HOME/graphcast-ops"
+```
+
+在容器内核对文件。若使用其他挂载点，同步修改两份配置中的路径。
+
+```bash
+python3 tools/validate.py inputs --settings machine.json --reference /reference/h100
 ```
 
 ## 2. 核对运行环境
 
-输入和参考包校验为 `verified` 后，五个国产平台按[获取与加载](../configs/operators/README.md#获取与加载)准备一次 FlagGems。H100 使用 Native，跳过源码准备。
+保留镜像的 `PYTHONPATH`。仅 910C 需在容器内先执行以下两行，并在每条训练命令前加 `TORCH_DEVICE_BACKEND_AUTOLOAD=0`，推理命令前加 `TORCH_DEVICE_BACKEND_AUTOLOAD=1`。环境核对和覆盖率采集也按对应任务设置。
 
 ```bash
-python tools/validate.py env --settings machine.json --task train
-python tools/validate.py env --settings machine.json --task infer
+source /usr/local/Ascend/cann-9.0.0/set_env.sh
+export PATH="/usr/local/python3.11.15/bin:$PATH"
 ```
 
-在各任务实际环境中执行。`env` 检查 Python、发行包、模块导入版本和 FlagGems 来源。H100 仅报告 PyTorch 导入信息。驱动、设备分配和编译器补丁需另行核对。加 `--dry-run` 只预览配置。
+在各任务的实际环境中执行。
+
+```bash
+python3 tools/validate.py env --settings machine.json --task train
+python3 tools/validate.py env --settings machine.json --task infer
+```
+
+`env` 检查 Python、发行包、模块导入版本和 FlagGems 来源。五个国产平台应返回 `passed: true`、`source_verification: verified`，确认 `flaggems` 来自外置目录。H100 仅报告 PyTorch 导入信息。`image` 显示配置的标签，实际镜像 ID 在宿主机核对。加 `--dry-run` 只预览配置。
 
 ## 3. 生成正式结果
 
-五个国产平台使用相同输入和配置，计时与采集分开运行。源码只读时，将配置和输出路径分别指向实际配置目录和可写目录。
+计时与采集分开运行。S5000 仅在下面两条 `--mode coverage` 命令前加 `LD_PRELOAD=/mupti/libmupti.so.1.0`，使用镜像内置的 MUPTI。计时进程不加载它。
 
 ```bash
 set -e
@@ -68,9 +81,9 @@ bash scripts/infer.sh --settings machine.json --mode coverage --output-dir runs/
 ## 4. 复核三项指标
 
 ```bash
-python tools/validate.py train --run runs/train --reference /reference/h100 \
+python3 tools/validate.py train --run runs/train --reference /reference/h100 \
   --coverage runs/train-coverage --output reports/train
-python tools/validate.py infer --run runs/infer --reference /reference/h100 \
+python3 tools/validate.py infer --run runs/infer --reference /reference/h100 \
   --coverage runs/infer-coverage --output reports/infer
 ```
 

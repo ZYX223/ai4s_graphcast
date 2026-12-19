@@ -23,9 +23,9 @@
       },
       "operators": "configs/operators/policies/c550.json",
       "reference_environment": {
-        "image": "cr.metax-tech.com/public-library/maca-pytorch@sha256:1a10a6cc56741f5e84da5dd6f0aa9dc4cfd420d66188e43983c9a3efd9d85ab0",
-        "image_source": "registry",
-        "tested_image_id": "sha256:5f618159fbecf661457d79e4e16c62fb7224d4bfdc171a12473da763d349add9",
+        "image": "zyx-local/graphcast:c550-py-e36f2af",
+        "image_source": "local",
+        "tested_image_id": "sha256:70e8ec03fb028af2cb476a0f6b551c2d06b1fa7b57c5c60f6de9569336c58f40",
         "architecture": "x86_64",
         "driver": "KMD 3.3.12",
         "python": "3.12.11",
@@ -41,15 +41,10 @@
           "trimesh": "4.12.2",
           "sqlalchemy": "2.0.48",
           "packaging": "26.2",
-          "typing_extensions": "4.14.0"
+          "typing_extensions": "4.14.0",
+          "h5py": "3.14.0"
         },
-        "mounts": {
-          "dependencies": "/inputs"
-        },
-        "pythonpath": [
-          "/inputs/training-profile-20261101/private-deps",
-          "/inputs/deps"
-        ],
+        "mounts": {},
         "maca": "3.8.1",
         "versions": {
           "torch": "2.10.0+metax3.8.1.0",
@@ -72,9 +67,9 @@
       },
       "operators": "configs/operators/policies/bw1101.json",
       "reference_environment": {
-        "image": "harbor.baai.ac.cn/flagos-dev/flagos@sha256:cc5aa42f13747eeb78b418849235a6f02d1f3ac47f426605f13fb70419197a6f",
-        "image_source": "registry",
-        "tested_image_id": "sha256:8c87b35aa80904dc8999923ea5959ccc5410e2e292012eb8c1681928ed934049",
+        "image": "zyx-local/graphcast:bw1101-py-e36f2af",
+        "image_source": "local",
+        "tested_image_id": "sha256:47dd3ee687e8d44fed674653223b35e1ecf8532d0a83d359b63777d5f6d7a3a5",
         "architecture": "x86_64",
         "driver": "6.4.0-V1.7.0c",
         "python": "3.10.12",
@@ -96,25 +91,19 @@
           "trimesh": "4.12.2",
           "packaging": "26.0",
           "typing_extensions": "4.15.0",
-          "sqlalchemy": "2.0.48"
+          "sqlalchemy": "2.0.48",
+          "h5py": "3.14.0"
         },
         "imported_versions": {
           "torch": "2.10.0"
         },
         "mounts": {
-          "dependencies": "/deps",
-          "/usr/local/hyhal": "/opt/hyhal",
-          "compiler_hcu.py": "/usr/local/lib/python3.10/dist-packages/triton/backends/hcu/compiler_hcu.py",
-          "hcu_xf32_lowering.py": "/usr/local/lib/python3.10/dist-packages/triton/backends/hcu/hcu_xf32_lowering.py"
+          "/usr/local/hyhal": "/opt/hyhal"
         },
         "sha256": {
           "compiler_hcu.py": "3f40ce06786f6f6a2c510722e42cccebbc610e67c93f209b9e4795c73d9b851d",
           "hcu_xf32_lowering.py": "052b7c8504408991c4aa24b4235abc3f98e0f8f84835e65ba4aee95b228a0e32"
-        },
-        "pythonpath": [
-          "/deps",
-          "/usr/local"
-        ]
+        }
       }
     },
     "PPU-ZW810E": {
@@ -132,9 +121,9 @@
       },
       "operators": "configs/operators/policies/810e.json",
       "reference_environment": {
-        "image": "harbor.baai.ac.cn/flagrelease-public/flagrelease-glm5.2-zhenwu-tree_none-gems_5.0.2-vllm_0.20.2_empty-plugin_0.2.0rc2.post1_g672dedc42-cx_none-python_3.12.3-torch_2.10.0-pcp_hggc13.0-gpu_pp001-arc_amd64-driver_1.3.2-d7f5a2@sha256:307ab15433b3f6775d8f204fc9a469e1e8b9989124dd8aea46ea60e9aa6429ec",
-        "image_source": "registry",
-        "tested_image_id": "sha256:605b66e7b5fc6e5cfd631e8191bc456477c4325e2a175cef573d109e91ac918f",
+        "image": "zyx-local/graphcast:810e-py-e36f2af",
+        "image_source": "local",
+        "tested_image_id": "sha256:46d94898a82f3777d096749c8125395085801a1b0141970866e66158fd410f69",
         "architecture": "x86_64",
         "driver": "alixpu 2.1.1-rbd225061717",
         "python": "3.12.3",
@@ -161,12 +150,7 @@
         "imported_versions": {
           "triton": "3.5.0"
         },
-        "mounts": {
-          "dependencies": "/deps"
-        },
-        "pythonpath": [
-          "/deps"
-        ],
+        "mounts": {},
         "env": {
           "TORCH_DEVICE_BACKEND_AUTOLOAD": "0"
         }
@@ -184,9 +168,9 @@
       },
       "operators": "configs/operators/policies/s5000.json",
       "reference_environment": {
-        "image": "registry.mthreads.com/mcconline/inference/sglang@sha256:45f364299d75b0df59735feb0e72d54d2ff79b993552902f78ad8aaf8a311e5e",
-        "image_source": "registry",
-        "tested_image_id": "sha256:56fa61f14be373dd03e8fa70ca41a0ab33f0d5f39b3e01f3101dfbc4248525fe",
+        "image": "zyx-local/graphcast:s5000-py-e36f2af",
+        "image_source": "local",
+        "tested_image_id": "sha256:a603a258b053d4266c576b40a17d832e7ea585dd92125915583f58dcb3e49244",
         "architecture": "x86_64",
         "driver": "3.3.5-server",
         "python": "3.10.12",
@@ -215,21 +199,12 @@
         "imported_versions": {
           "torch_musa": "2.9.0+571893f"
         },
-        "mounts": {
-          "dependencies": "/deps"
-        },
-        "pythonpath": [
-          "/deps/flagtree-0.6.0",
-          "/deps/graphcast-deps"
-        ],
+        "mounts": {},
         "env": {
           "FLAGTREE_BACKEND": "mthreads"
         },
         "coverage": {
           "mupti": "1.0.8",
-          "mounts": {
-            "mupti": "/mupti"
-          },
           "env": {
             "LD_PRELOAD": "/mupti/libmupti.so.1.0"
           }
@@ -248,9 +223,9 @@
       },
       "operators": "configs/operators/policies/910c.json",
       "reference_environment": {
-        "image": "torch-npu:2.10.0-cann9.0.0-a3-ubuntu22.04-py3.11",
-        "image_source": "offline",
-        "tested_image_id": "sha256:bc62ea64986749c839626ad480fc2b1cca7eda1cea84c113a24fb8ff21a37f40",
+        "image": "zyx-local/graphcast:910c-py-e36f2af",
+        "image_source": "local",
+        "tested_image_id": "sha256:c352ef8efe83d1da8959927a459b27365bc320e2ee39cc3df01e0a96c2aca8ab",
         "architecture": "aarch64",
         "driver": "26.2.rc1",
         "python": "3.11.15",
@@ -273,7 +248,9 @@
           "trimesh": "4.12.2",
           "packaging": "26.2",
           "typing_extensions": "4.15.0",
-          "sqlalchemy": "2.0.48"
+          "sqlalchemy": "2.0.48",
+          "h5py": "3.14.0",
+          "pybind11": "3.0.4"
         },
         "imported_versions": {
           "torch": "2.10.0+cpu"
@@ -281,16 +258,8 @@
         "mounts": {
           "/etc/ascend_install.info": "/etc/ascend_install.info",
           "/usr/local/Ascend/driver": "/usr/local/Ascend/driver",
-          "/usr/local/Ascend/firmware": "/usr/local/Ascend/firmware",
-          "matrix": "/training-deps/matrix",
-          "flagtree": "/training-deps/flagtree",
-          "graphcast": "/training-deps/graphcast"
+          "/usr/local/Ascend/firmware": "/usr/local/Ascend/firmware"
         },
-        "pythonpath": [
-          "/training-deps/matrix",
-          "/training-deps/flagtree",
-          "/training-deps/graphcast"
-        ],
         "setup_script": "/usr/local/Ascend/cann-9.0.0/set_env.sh",
         "path_prepend": "/usr/local/python3.11.15/bin",
         "training": {

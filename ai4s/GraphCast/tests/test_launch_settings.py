@@ -110,16 +110,26 @@ def test_example_machine_plans(tmp_path, model):
         assert "reference_environment" not in train and "reference_environment" not in infer
         return
     train_env, infer_env = train["reference_environment"], infer["reference_environment"]
-    for key in ("image", "tested_image_id", "python", "pythonpath"):
-        assert train_env[key] == infer_env[key]
-    assert train_env["image_source"] == ("offline" if model == "910c" else "registry")
-    assert ("@sha256:" in train_env["image"]) == (model != "910c")
+    mounts = {
+        "bw1101": {"/usr/local/hyhal": "/opt/hyhal"},
+        "910c": {
+            "/etc/ascend_install.info": "/etc/ascend_install.info",
+            "/usr/local/Ascend/driver": "/usr/local/Ascend/driver",
+            "/usr/local/Ascend/firmware": "/usr/local/Ascend/firmware",
+        },
+    }
+    assert train_env["tested_image_id"] == infer_env["tested_image_id"]
+    assert train_env["tested_image_id"].startswith("sha256:")
     for plan in (train, infer):
         assert plan["environment"]["GRAPHCAST_FLAGGEMS_SOURCE_ROOT"] == str(tmp_path / "shared-ops")
         env = plan["reference_environment"]
-        assert env["mounts"] and env["pythonpath"] and env["packages"]["numpy"]
+        assert env["image"] == f"zyx-local/graphcast:{model}-py-e36f2af"
+        assert env["image_source"] == "local"
+        assert env["mounts"] == mounts.get(model, {}) and "pythonpath" not in env
+        assert env["python"] and env["packages"]["numpy"] and env["packages"]["h5py"] == "3.14.0"
         assert env["versions"]["torch"] and env["versions"]["triton"]
     if model == "910c":
+        assert train_env["packages"]["pybind11"] == "3.0.4"
         assert train_env["env"]["TORCH_DEVICE_BACKEND_AUTOLOAD"] == "0"
         assert infer_env["env"]["TORCH_DEVICE_BACKEND_AUTOLOAD"] == "1"
     else:

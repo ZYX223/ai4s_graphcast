@@ -21,7 +21,7 @@ bash scripts/train.sh --settings machine.json --resume-checkpoint runs/train/che
 
 ## 覆盖率试采
 
-适用于五个国产平台的 FlagGems 配方。
+适用于五个国产平台的 FlagGems 配方。S5000 试采与[正式采集](../../docs/reproduction.md#3-生成正式结果)一样，需在命令前加 `LD_PRELOAD=/mupti/libmupti.so.1.0`。
 
 ```bash
 bash scripts/train.sh --settings machine.json --mode coverage --coverage-pilot \
