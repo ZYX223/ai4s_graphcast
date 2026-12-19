@@ -17,11 +17,11 @@ bash scripts/train.sh --settings machine.json --resume-checkpoint runs/train/che
   --output-dir runs/resume --dry-run
 ```
 
-使用同平台、同配方的检查点及其 `.sha256` 文件。选择新的输出目录。从第 36 步恢复时只执行第 37、38 步。日志包含训练配置、优化器状态的恢复信息和从断点开始的指标。恢复段不计入连续训练验收。
+使用同平台、同配方的检查点及其 `.sha256` 文件，输出到新目录。上例仅执行第 37、38 步，恢复段不计入连续训练验收。
 
 ## 覆盖率试采
 
-仅五个国产平台的 FlagGems 配方采集训练覆盖率。H100 提供 Native 基准，支持正式训练、恢复和八步短测。
+适用于五个国产平台的 FlagGems 配方。
 
 ```bash
 bash scripts/train.sh --settings machine.json --mode coverage --coverage-pilot \
