@@ -4,29 +4,56 @@
 
 ## 1. 按清单准备文件
 
-五个平台共用下表两份归档。请向项目数据管理员申请对应文件或已解压目录的只读访问权限。归档名中的 `2104a5c` 标识本批数据对应的模型版本。仓库提供[归档校验值](../configs/assets/SHA256SUMS)和逐文件清单，大文件单独分发。
+六个平台使用相同的目录结构。请向项目数据管理员申请目标节点上 `GraphCast-data/` 的只读访问权限，或获取[两份离线包](#从离线包解压)。数据与模型源码分开存放。
 
-| 归档 | 解压目录 → 容器只读挂载点 | 文件清单与解压后大小 |
-| --- | --- | --- |
-| `graphcast-inputs-2104a5c.tar.gz` | `data/` → `/data` | [9 个文件](../configs/assets/inputs.json)，7.40 GiB。训练索引和分片、推理输入、共用权重及归一化统计量 |
-| `graphcast-h100-2104a5c.tar.gz` | `reference/h100/` → `/reference/h100` | [16 个文件](../configs/assets/h100.json)，约 988 MiB。训练 v2 的 38 步 loss、两轮性能记录、三轮 40 步推理报告和末帧 |
+```text
+GraphCast-data/
+├── data/
+│   ├── corpora/          # 训练索引
+│   ├── official_era5/    # 训练分片
+│   ├── inference/        # 推理输入、目标模板和预报强迫场
+│   ├── stats/            # 归一化统计量
+│   └── weights.pt        # 训练和推理共用的初始权重
+└── reference/h100/
+    ├── training/         # 训练 v2 的逐步 loss 和两轮性能记录
+    └── inference/        # 三轮 40 步推理报告和末帧
+```
 
 训练使用 2017 年 1 月 1 至 7 日的 ERA5 分片。推理使用 2021 年 1 月 1 日 00、06 时两个输入时次。两者共用 `weights.pt`，原始 GraphCast 权重采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 许可，详见[权重配置](../configs/workloads/inference/google_graphcast_operational_25km.yaml)。仅重建 H100 推理基准时需要[双参考校准](../tools/inference_reference/README.md)。
 
-若已有解压目录，按表中路径只读挂载，跳过解压步骤。若收到压缩包，将两份归档放入宿主机的 `$HOME/graphcast-archives/`，在 `ai4s/GraphCast` 下执行以下命令。解压需要约 8.37 GiB 可用空间。
+### 直接使用已解压目录
+
+在宿主机将示例路径替换为包含 `data/` 和 `reference/` 的目录，跳过解压步骤，直接[准备配置与算子源码](#准备配置与算子源码)。
+
+```bash
+export GC_ROOT=/path/to/GraphCast-data
+```
+
+### 从离线包解压
+
+将下表两份归档放入宿主机的 `$HOME/graphcast-archives/`。归档名中的 `2104a5c` 标识本批数据对应的模型版本。
+
+| 归档 | 解压目录 | 文件清单与解压后大小 |
+| --- | --- | --- |
+| `graphcast-inputs-2104a5c.tar.gz` | `data/` | [9 个文件](../configs/assets/inputs.json)，7.40 GiB |
+| `graphcast-h100-2104a5c.tar.gz` | `reference/h100/` | [16 个文件](../configs/assets/h100.json)，约 988 MiB |
+
+在宿主机的 `ai4s/GraphCast` 下按[仓库清单](../configs/assets/SHA256SUMS)校验归档，再解压到新目录。解压需要约 8.37 GiB 可用空间。
 
 ```bash
 set -euo pipefail
 archives="$HOME/graphcast-archives"
 checks="$PWD/configs/assets/SHA256SUMS"
 (cd "$archives" && sha256sum -c "$checks")
-dest=$(mktemp -d "$HOME/graphcast-assets.XXXXXX")
-tar -xzf "$archives/graphcast-inputs-2104a5c.tar.gz" -C "$dest"
-tar -xzf "$archives/graphcast-h100-2104a5c.tar.gz" -C "$dest"
-echo "$dest"
+GC_ROOT=$(mktemp -d "$HOME/GraphCast-data.XXXXXX")
+tar -xzf "$archives/graphcast-inputs-2104a5c.tar.gz" -C "$GC_ROOT"
+tar -xzf "$archives/graphcast-h100-2104a5c.tar.gz" -C "$GC_ROOT"
+echo "$GC_ROOT"
 ```
 
-将 `$dest/data` 和 `$dest/reference/h100` 按表中路径只读挂载。保留训练索引与分片的相对路径。在模型目录复制两份配置。
+### 准备配置与算子源码
+
+在宿主机的模型目录复制两份配置。
 
 ```bash
 cp -n configs/machine.example.json machine.json
@@ -38,6 +65,17 @@ cp -n configs/workloads/inference/retest-case.example.json rollout.json
 ```bash
 bash scripts/prepare.sh train --settings machine.json --flaggems-source-root "$HOME/graphcast-ops"
 ```
+
+### 只读挂载与校验
+
+两种数据准备方式共用以下挂载参数。启动容器时，在设置 `GC_ROOT` 的终端将这两项加到 `docker run` 的镜像名之前，或在平台任务中配置对应的只读挂载。
+
+```bash
+-v "$GC_ROOT/data:/data:ro" \
+-v "$GC_ROOT/reference/h100:/reference/h100:ro"
+```
+
+保留训练索引与分片的相对路径。使用随包参考结果时，无需重跑 H100。
 
 在容器内核对两份清单中每个文件的大小和 SHA-256。默认挂载下应返回 `status=verified` 和 `count=25`。若使用其他挂载点，同步修改两份配置中的路径和下方的 `--reference`。
 

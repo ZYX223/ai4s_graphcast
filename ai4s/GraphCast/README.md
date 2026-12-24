@@ -2,7 +2,9 @@
 
 本目录提供 GraphCast Operational 的 PyTorch 实现。训练从预训练权重开始，在固定 ERA5 样本上连续更新 38 步。推理以两帧气象场为输入，每次预报 6 小时，滚动 40 步至第 10 天。两项任务独立运行，共用初始权重。
 
-在 `ai4s/GraphCast` 目录执行。正式运行时，向平台管理员申请目标型号的[预置镜像或完整镜像归档](docs/environments.md)，向项目数据管理员申请[输入包和 H100 参考包](docs/reproduction.md#1-按清单准备文件)。模型和 [FlagGems 源码](configs/operators/README.md)在镜像外单独准备。
+在 `ai4s/GraphCast` 目录执行。正式运行前，向平台管理员申请目标型号的[预置镜像或完整镜像归档](docs/environments.md)。模型和 [FlagGems 源码](configs/operators/README.md)在镜像外单独准备。
+
+六个平台共用同一套数据。目标节点已有 `GraphCast-data/` 时，直接[只读挂载](docs/reproduction.md#直接使用已解压目录)训推数据和 H100 参考结果。新节点也可以[从离线包解压](docs/reproduction.md#从离线包解压)。
 
 ## 预览启动计划
 
@@ -28,7 +30,7 @@ bash scripts/infer.sh --platform c550 --case configs/workloads/inference/retest-
 
 ## 运行与验收
 
-按[任务环境设置](docs/reproduction.md#2-核对运行环境)填好 `machine.json` 并核对环境后，单次训练和推理分别运行以下命令。
+按[复现指南](docs/reproduction.md#准备配置与算子源码)准备 `machine.json` 和 `rollout.json`，核对运行环境后，单次训练和推理分别运行以下命令。
 
 ```bash
 bash scripts/train.sh --settings machine.json
